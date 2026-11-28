@@ -199,3 +199,18 @@ describe('createSimulatedPhones', () => {
     expect(timer.running()).toBe(0);
   });
 });
+
+describe('the history of the simulated phones is off (Req 22.20 (f), D26.12)', () => {
+  it('refuses a push and a back, and never reports a pop, so the real page keeps its history', () => {
+    const { phones } = phonesOf();
+    for (const phone of phones) {
+      const page = phone.environment.page;
+      let pops = 0;
+      const off = page.onPop(() => (pops += 1));
+      expect(page.pushEntry()).toBe(false);
+      expect(page.goBack()).toBe(false);
+      expect(pops).toBe(0);
+      off();
+    }
+  });
+});

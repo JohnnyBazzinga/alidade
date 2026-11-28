@@ -150,9 +150,29 @@ export interface FakePage {
     failing: boolean;
     /** `replaceState` returns without changing the address. */
     ignoring: boolean;
+    /** The stack of entries (their addresses) and the one the page is on: a browser's session history. */
+    readonly entries: string[];
+    index: number;
+    /**
+     * A real browser's `back()` is asynchronous: with this on, `back` only queues the pop and
+     * `flushPops` performs the oldest; a `pushState` while one is queued throws, because in a
+     * browser it would truncate the entry the pending pop is about to land on.
+     */
+    deferPops: boolean;
+    readonly pendingPops: (() => void)[];
+    flushPops(): void;
+    /** `pushState` and `back` throw. */
+    pushFailing: boolean;
+    backFailing: boolean;
+    /** Every `pushState` and `back`, in order, as `push` and `back`. */
+    readonly moves: ('push' | 'back')[];
+    /** The user's back button or edge swipe: as `back`, and it fires `popstate`. */
+    userBack(): void;
   };
   readonly events: EventsLike & {
     readonly listeners: Set<() => void>;
+    /** The listeners of `popstate`. */
+    readonly popListeners: Set<() => void>;
     /** Fires `hashchange` at every listener. */
     dispatch(): void;
   };
@@ -185,10 +205,22 @@ export function createFakePage(href = 'https://app.example.test/'): FakePage {
     },
   };
   const calls: FakePage['history']['calls'] = [];
+  const popListeners = new Set<() => void>();
   const history: FakePage['history'] = {
     calls,
     failing: false,
     ignoring: false,
+    entries: [href],
+    index: 0,
+    pushFailing: false,
+    backFailing: false,
+    deferPops: false,
+    pendingPops: [],
+    flushPops() {
+      const next = history.pendingPops.shift();
+      if (next !== undefined) next();
+    },
+    moves: [],
     replaceState(this: unknown, state: unknown, unused: string, url?: string) {
       if (this !== history) illegal();
       calls.push({ state, unused, url });
@@ -196,18 +228,47 @@ export function createFakePage(href = 'https://app.example.test/'): FakePage {
       if (history.ignoring || url === undefined) return;
       location.href = url;
       hashField = hashOf(url);
+      history.entries[history.index] = url;
+    },
+    pushState(this: unknown, _state: unknown, _unused: string, url?: string | null) {
+      if (this !== history) illegal();
+      history.moves.push('push');
+      if (history.pushFailing) throw named('SecurityError', 'denied');
+      if (history.pendingPops.length > 0) throw new Error('pushState while a back is pending');
+      history.entries.length = history.index + 1;
+      history.entries.push(url ?? location.href);
+      history.index += 1;
+    },
+    back(this: unknown) {
+      if (this !== history) illegal();
+      history.moves.push('back');
+      if (history.backFailing) throw named('SecurityError', 'denied');
+      if (history.index === 0) return;
+      const pop = (): void => {
+        history.index -= 1;
+        for (const listener of [...popListeners]) listener();
+      };
+      // With `deferPops` off, `popstate` fires inside the call, which an adapter must also bear.
+      if (history.deferPops) history.pendingPops.push(pop);
+      else pop();
+    },
+    userBack() {
+      history.back();
     },
   };
   const listeners = new Set<() => void>();
   const events: FakePage['events'] = {
     listeners,
+    popListeners,
     addEventListener(this: unknown, type, listener) {
       if (this !== events) illegal();
       if (type === 'hashchange') listeners.add(listener);
+      if (type === 'popstate') popListeners.add(listener);
     },
     removeEventListener(this: unknown, type, listener) {
       if (this !== events) illegal();
       if (type === 'hashchange') listeners.delete(listener);
+      if (type === 'popstate') popListeners.delete(listener);
     },
     dispatch() {
       for (const listener of [...listeners]) listener();

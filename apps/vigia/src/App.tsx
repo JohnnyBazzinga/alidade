@@ -14,6 +14,7 @@
 
 import { BODY_FONT_STACK, COLOURS } from '@alidade/ui';
 import { useEffect, useRef, useState } from 'react';
+import { BackHistoryProvider, useBackViews, type BackView } from './components/back-history';
 import { SENT_BACK_TEXT, SIM_HERE_LINE, SIM_MOVE_LINE } from './math/texts';
 import { EmergencyScreen } from './components/EmergencyScreen';
 import {
@@ -217,6 +218,36 @@ function Shell({
       <ReviewerPath postName={post.name} />
     ) : null;
 
+  const closeShare = (r: Extract<Route, { readonly kind: 'share' }>): void => {
+    // With one sighting and no position, the Smoke screen says what to wait for (Req 22.18),
+    // once something was shared while the sheet was open.
+    if (
+      r.back === 'smoke' &&
+      singleSighting &&
+      shareMark(snapshot.state, r.sightingId) !== r.mark
+    ) {
+      setRoute({ kind: 'tab', tab: 'smoke', line: SENT_BACK_TEXT });
+    } else {
+      toTab(r.back);
+    }
+  };
+  // The views that the phone's own Back closes (Req 22.20), each with its own control's handler.
+  const viewsOf = (r: Route): BackView[] => {
+    switch (r.kind) {
+      case 'tab':
+        return [];
+      case 'sight':
+        return [{ key: 'sight', onBack: () => toTab('smoke') }];
+      case 'share':
+        return [{ key: 'share', onBack: () => closeShare(r) }];
+      case 'inbox':
+        return [{ key: 'inbox', onBack: () => toTab(r.back) }];
+      case 'privacy':
+        return [...viewsOf(r.back), { key: 'privacy', onBack: () => setRoute(r.back) }];
+    }
+  };
+  useBackViews(viewsOf(route));
+
   let content;
   if (route.kind === 'sight') {
     content = (
@@ -233,15 +264,7 @@ function Shell({
     content = (
       <ShareSheet
         sightingId={route.sightingId}
-        onClose={() =>
-          // With one sighting and no position, the Smoke screen says what to wait for (Req 22.18),
-          // once something was shared while the sheet was open.
-          route.back === 'smoke' &&
-          singleSighting &&
-          shareMark(snapshot.state, route.sightingId) !== route.mark
-            ? setRoute({ kind: 'tab', tab: 'smoke', line: SENT_BACK_TEXT })
-            : toTab(route.back)
-        }
+        onClose={() => closeShare(route)}
         onPrivacy={privacy}
         {...(phoneInHand !== undefined && environment.mode === 'simulation'
           ? {
@@ -379,11 +402,13 @@ export function App({
   return (
     <EnvironmentProvider value={environment}>
       <StoreProvider value={store}>
-        <Shell
-          hasDeviceOrientation={hasDeviceOrientation}
-          {...(onModeChange === undefined ? {} : { onModeChange })}
-          {...(phoneInHand === undefined ? {} : { phoneInHand })}
-        />
+        <BackHistoryProvider page={environment.page}>
+          <Shell
+            hasDeviceOrientation={hasDeviceOrientation}
+            {...(onModeChange === undefined ? {} : { onModeChange })}
+            {...(phoneInHand === undefined ? {} : { phoneInHand })}
+          />
+        </BackHistoryProvider>
       </StoreProvider>
     </EnvironmentProvider>
   );

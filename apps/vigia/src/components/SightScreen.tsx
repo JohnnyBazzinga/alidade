@@ -21,6 +21,7 @@ import { IdleScene } from './art/IdleScene';
 import { HowToCards } from './HowToCards';
 import { LOOK } from './look';
 import { useStore, useVigia } from './store';
+import { useBackViews } from './back-history';
 import { useOpenAtTop } from './use-open-at-top';
 
 /** The icons of the docked bar's controls (Req 22.8, design D25.5), by the UI's control ids. */
@@ -85,6 +86,9 @@ export function SightScreen({
       ? session.captured
       : null;
   const smokeOpen = open !== null;
+  const asking = captured !== null && smokeOpen && fresh === captured;
+  // The question is a view of its own: the phone's Back is "Discard this sighting" (Req 22.20).
+  useBackViews(asking ? [{ key: 'question', onBack }] : []);
 
   // Neither answer is preselected (Req 4.3 as amended 2026-11-22, Req 22.1 (d), 22.9): the age of
   // the open smoke no longer changes the view.
@@ -126,7 +130,7 @@ export function SightScreen({
   // The question: a view of its own, in place of the camera, for a capture made in front of the
   // user only (2026-11-28, the reviewers' P1: the Simulator hands its last capture over again
   // when the panel reports, and "Move and sight again" opened the question on the old bearing).
-  if (captured !== null && smokeOpen && fresh === captured) {
+  if (asking) {
     return (
       // On a phone the Sight route has no padding (the docked column): the question has its own.
       <section

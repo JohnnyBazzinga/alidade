@@ -118,3 +118,64 @@ describe('onFragmentChange', () => {
     expect(heard).toBe(1);
   });
 });
+
+describe('the history of the views (Req 22.20)', () => {
+  it('pushEntry pushes one entry and leaves the address as it is', () => {
+    const { fake, page } = pageOf('https://app.example.test/p?q=1');
+    expect(page.pushEntry()).toBe(true);
+    expect(fake.history.entries).toEqual([
+      'https://app.example.test/p?q=1',
+      'https://app.example.test/p?q=1',
+    ]);
+    expect(fake.history.index).toBe(1);
+    expect(page.address()).toBe('https://app.example.test/p?q=1');
+  });
+
+  it('goBack goes one entry back', () => {
+    const { fake, page } = pageOf();
+    page.pushEntry();
+    page.pushEntry();
+    expect(page.goBack()).toBe(true);
+    expect(fake.history.index).toBe(1);
+    expect(fake.history.moves).toEqual(['push', 'push', 'back']);
+  });
+
+  it('calls the listener of onPop on every pop, the user\u2019s or its own, and not after unsubscribing', () => {
+    const { fake, page } = pageOf();
+    let pops = 0;
+    const off = page.onPop(() => (pops += 1));
+    page.pushEntry();
+    page.pushEntry();
+    fake.history.userBack();
+    page.goBack();
+    expect(pops).toBe(2);
+    off();
+    page.pushEntry();
+    fake.history.userBack();
+    expect(pops).toBe(2);
+    expect(fake.events.popListeners.size).toBe(0);
+  });
+
+  it('a history that refuses does not throw out of the adapter, and says so', () => {
+    const { fake, page } = pageOf();
+    fake.history.pushFailing = true;
+    expect(page.pushEntry()).toBe(false);
+    fake.history.pushFailing = false;
+    page.pushEntry();
+    fake.history.backFailing = true;
+    expect(page.goBack()).toBe(false);
+    expect(fake.history.index).toBe(1);
+  });
+
+  it('a listener that throws does not stop the others', () => {
+    const { fake, page } = pageOf();
+    const seen: string[] = [];
+    page.onPop(() => {
+      throw new Error('boom');
+    });
+    page.onPop(() => seen.push('second'));
+    page.pushEntry();
+    fake.history.userBack();
+    expect(seen).toEqual(['second']);
+  });
+});

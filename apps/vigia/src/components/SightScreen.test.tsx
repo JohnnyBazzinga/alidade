@@ -241,6 +241,39 @@ describe('the question with a smoke open is a view of its own (Req 4.3)', () => 
   });
 });
 
+describe('the phone\u2019s own Back on the question (Req 22.20)', () => {
+  it('pushes one entry for the question, and the browser\u2019s Back is "Discard this sighting": nothing is saved', async () => {
+    const s = mount({ stored: storedWith([postsIncident(['west', 'east'])]), withHistory: true });
+    const history = s.fake.page.history;
+    await s.captureOnCrosshair();
+    await s.settle();
+    expect(s.getByTestId('confirm-smoke')).toBeTruthy();
+    expect(history.moves).toEqual(['push']);
+    await s.settle(() => history.userBack());
+    expect(s.calls).toEqual(['back']);
+    expect(s.entries()).toBe(2);
+    expect(s.store.getSnapshot().state.incidents).toHaveLength(1);
+  });
+
+  it('answering the question pops its entry', async () => {
+    const s = mount({ stored: storedWith([postsIncident(['west', 'east'])]), withHistory: true });
+    await s.captureOnCrosshair();
+    await s.settle();
+    expect(s.fake.page.history.index).toBe(1);
+    fireEvent.click(s.getByRole('button', { name: 'The same smoke' }));
+    // The screen stays mounted here (the App is what leaves it); the question is gone.
+    await s.settle();
+    expect(s.fake.page.history.index).toBe(0);
+  });
+
+  it('pushes nothing on a capture that starts the smoke with no question', async () => {
+    const s = mount({ withHistory: true });
+    await s.captureOnCrosshair();
+    await s.settle();
+    expect(s.fake.page.history.moves).toEqual([]);
+  });
+});
+
 describe('SightScreen in Simulation mode (Req 3.3)', () => {
   it('renders the shell\u2019s sighting source and says the field of view and tap sigma are simulation values', () => {
     const listeners: ((session: Session) => void)[] = [];
