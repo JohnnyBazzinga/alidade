@@ -9,6 +9,7 @@ import {
   LEAVES_STATEMENT_TEXT,
   QR_ONE_LINE_TEXT,
   FIX_LIMITS_TEXT,
+  NOT_CALLING_LINE_TEXT,
   NOT_CALLING_TEXT,
   sightingGuidance,
   TWO_SMOKES_TEXT,
@@ -40,6 +41,13 @@ describe('the fixed sentences (Req 6.3, 14.5, 16.1, 16.2, 4.3)', () => {
     for (const text of [NOT_CALLING_TEXT, EMERGENCY_NOT_CALLING_TEXT]) {
       expect(text).not.toMatch(/\d{3}|tel:|dial/i);
     }
+  });
+
+  it('has the first sentence of the statement as the one line of the Smoke screen (Req 22.16 (c))', () => {
+    expect(NOT_CALLING_LINE_TEXT).toBe('This app does not call or notify anyone.');
+    expect(NOT_CALLING_TEXT.startsWith(`${NOT_CALLING_LINE_TEXT} `)).toBe(true);
+    expect(EMERGENCY_NOT_CALLING_TEXT.startsWith(`${NOT_CALLING_LINE_TEXT} `)).toBe(true);
+    expect(NOT_CALLING_LINE_TEXT).not.toMatch(/\d{3}|tel:|dial/i);
   });
 
   it('says how to aim at smoke, and adds the wind only when a wind reading is shown (Req 16.2, 13.5)', () => {

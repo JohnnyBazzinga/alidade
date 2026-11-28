@@ -4,7 +4,7 @@
 import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Incident } from '../math/incident/incident-state';
-import { NOT_CALLING_TEXT } from '../math/texts';
+import { NOT_CALLING_LINE_TEXT } from '../math/texts';
 import { postsIncident } from '../test-support/geometry-fixtures';
 import { renderScreen, storedWith } from '../test-support/render-screen';
 import { SmokeScreen } from './SmokeScreen';
@@ -27,19 +27,21 @@ const icon = (el: Element | null | undefined) =>
   el?.querySelector('svg')?.getAttribute('data-icon') ?? null;
 
 describe('the Smoke tab as cards (Req 22.6)', () => {
-  it('the not-calling statement is Mira\u2019s note at the foot: the danger tint, its words in dangerInk', () => {
+  it('the not-calling line is Mira\u2019s note, the first thing on the screen: the danger tint, its words in dangerInk, the shield', () => {
     const s = show([]);
     const p = s.getByTestId('not-calling');
-    expect(p.textContent).toBe(NOT_CALLING_TEXT);
+    expect(p.textContent).toBe(NOT_CALLING_LINE_TEXT);
+    expect(icon(p)).toBe('shield');
+    expect(p.style.fontSize).toBe('13px');
     expect(p.getAttribute('role')).toBe('note');
     expect(p.style.color).toBe('var(--alidade-dangerInk)');
     expect(p.style.background).toBe('var(--alidade-dangerTint)');
     expect(p.style.borderRadius).toBe('var(--alidade-tile-radius)');
-    // Its first sentence is the headline, bold; the rest is the instruction, not bold.
-    expect(p.querySelector('strong')?.textContent).toBe('This app does not call or notify anyone.');
-    expect(p.style.fontWeight).not.toBe('700');
-    // The last block of the screen.
-    expect(s.getByTestId('smoke-screen').lastElementChild).toBe(p);
+    // The one sentence is the headline, bold, and is not repeated at the foot (Req 22.16 (c)).
+    expect(p.querySelector('strong')?.textContent).toBe(NOT_CALLING_LINE_TEXT);
+    expect(s.getByTestId('smoke-screen').firstElementChild).toBe(p);
+    expect(s.getAllByTestId('not-calling')).toHaveLength(1);
+    expect(s.getByTestId('smoke-screen').lastElementChild).not.toBe(p);
   });
 
   it('a Fix is a card: the position with its radius after a pin, how many it rests on, then Show on map with a map icon', () => {

@@ -10,7 +10,7 @@ import {
   incidentStatement,
 } from '../math/assessment/statements';
 import { messageFor } from '../math/messages';
-import { NOT_CALLING_TEXT, HOME_LEAD, HOME_TITLE } from '../math/texts';
+import { NOT_CALLING_LINE_TEXT, HOME_LEAD, HOME_TITLE } from '../math/texts';
 import {
   entryOfBearing,
   incidentOfEntries,
@@ -73,9 +73,9 @@ const messageText = (reason: Parameters<typeof messageFor>[0]['reason']) => {
 describe('SmokeScreen in every state (design §9)', () => {
   // Task 21.3: the primary action is the screen's last control, which the App puts in its row
   // above the tabs (App.test.tsx); it was the first in the scrolling part.
-  it('no smoke: the not-calling statement, how to start, and Sight the smoke as the primary control', () => {
+  it('no smoke: the not-calling line, how to start, and Sight the smoke as the primary control', () => {
     const s = show();
-    expect(s.getByTestId('not-calling').textContent).toBe(NOT_CALLING_TEXT);
+    expect(s.getByTestId('not-calling').textContent).toBe(NOT_CALLING_LINE_TEXT);
     // Mira: the title and its line, and the dial's yellow button, the screen's first control.
     expect(s.text()).toContain(HOME_TITLE);
     expect(s.text()).toContain(HOME_LEAD);

@@ -125,7 +125,9 @@ describe('a sighting that waits is the next step (22.19 (c))', () => {
     await a.settle(() => void a.store.paste(code));
     const card = a.getByTestId('waiting-card');
     const screen = a.getByTestId('smoke-screen');
-    expect(screen.firstElementChild).toBe(card);
+    // The statement's line is first (Req 22.16 (c)); the card is the next element.
+    expect(screen.firstElementChild).toBe(a.getByTestId('not-calling'));
+    expect(screen.children[1]).toBe(card);
     expect(card.textContent).toContain('1 sighting waiting');
     expect(a.primaries()).toEqual(['1 sighting waiting: add']);
     // "Move and sight again" stays, as the second choice.
