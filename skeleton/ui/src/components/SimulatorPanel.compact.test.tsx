@@ -60,7 +60,7 @@ const before = (a: Element, b: Element) =>
   (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 describe('SimulatorPanel, compact presentation (task group 30)', () => {
-  it('puts the scene, the Station and Start first, and the Simulator controls in a closed disclosure after them', () => {
+  it('puts the Station and Start first, and the Scene chooser first inside the closed disclosure, before Play and Seed (Req 17.4 as amended 2026-11-28)', () => {
     const m = mount({ presentation: 'compact' });
     const scene = m.getByLabelText('Scene');
     const station = m.getByLabelText('Station');
@@ -70,21 +70,59 @@ describe('SimulatorPanel, compact presentation (task group 30)', () => {
     expect(disclosure.tagName).toBe('DETAILS');
     expect((disclosure as HTMLDetailsElement).open).toBe(false);
     expect(disclosure.querySelector('summary')?.textContent).toBe('Simulator controls');
-    // Neither chooser of what to sight is folded away.
-    expect(disclosure.contains(scene)).toBe(false);
+    // The Station stays outside; the Scene chooser is folded away, first among the controls.
     expect(disclosure.contains(station)).toBe(false);
+    expect(disclosure.contains(scene)).toBe(true);
+    const seed = m.getByLabelText('Seed');
     for (const label of ['Seed', 'Speed']) {
       expect(disclosure.contains(m.getByLabelText(label))).toBe(true);
     }
     for (const label of ['Play', 'Pause', 'Step', 'Restart']) {
       expect(disclosure.contains(m.getByText(label))).toBe(true);
     }
-    expect(before(scene, station)).toBe(true);
     expect(before(station, start)).toBe(true);
     expect(before(start, disclosure)).toBe(true);
+    expect(before(scene, seed)).toBe(true);
+    expect(before(scene, m.getByText('Play'))).toBe(true);
+    // The Scene chooser is the disclosure's first control.
+    expect(disclosure.querySelector('select')).toBe(scene);
     // The description and the truth (Req 17.7) are still shown, after the sighting screen.
     expect(before(start, m.getByTestId('scene-description'))).toBe(true);
     expect(before(start, m.getByTestId('truth'))).toBe(true);
+  });
+
+  it('shows `sceneNote` under the Scene chooser, inside the disclosure, in the dim text; with none, nothing', () => {
+    const note = 'Changing the scene starts again.';
+    const m = mount({ presentation: 'compact', sceneNote: note });
+    const disclosure = m.getByTestId('simulator-controls');
+    const shown = m.getByText(note);
+    expect(disclosure.contains(shown)).toBe(true);
+    expect(before(m.getByLabelText('Scene'), shown)).toBe(true);
+    expect(before(shown, m.getByLabelText('Seed'))).toBe(true);
+    expect(shown.getAttribute('data-part')).toBe('scene-note');
+    m.unmount();
+    const none = mount({ presentation: 'compact' });
+    expect(none.container.querySelector('[data-part="scene-note"]')).toBeNull();
+    none.unmount();
+    // No Scene chooser, no note under it.
+    const hidden = mount({
+      presentation: 'compact',
+      sceneNote: note,
+      hideSceneChooser: true,
+      selectedStationId: 'west',
+    });
+    expect(hidden.queryByText(note)).toBeNull();
+  });
+
+  it('leaves the full presentation as it was: the Scene and Station first, the note not shown', () => {
+    const m = mount({ sceneNote: 'Changing the scene starts again.' });
+    const scene = m.getByLabelText('Scene');
+    const start = m.container.querySelector('[data-control="start"]');
+    if (start === null) throw new Error('no Start');
+    expect(before(scene, m.getByLabelText('Station'))).toBe(true);
+    expect(before(scene, start)).toBe(true);
+    expect(m.queryByTestId('simulator-controls')).toBeNull();
+    expect(m.queryByText('Changing the scene starts again.')).toBeNull();
   });
 
   it('starts the script playing with Start: the Session reaches live with no Play', async () => {

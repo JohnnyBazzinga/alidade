@@ -196,7 +196,7 @@ Criteria no test cites by number are listed with what covers them.
 | 17.1 | components/catalogue-scenes |
 | 17.2 | components/catalogue-scenes |
 | 17.3 | components/catalogue-scenes |
-| 17.4 | components/SimulatorPanel, components/SimulatorPanel.compact (the compact presentation, Start that plays, the Station chosen by the app, D34), math/panel/panel-state |
+| 17.4 | components/SimulatorPanel, components/SimulatorPanel.compact (the compact presentation, Start that plays, the Station chosen by the app, D34), math/panel/panel-state; since 2026-11-28 the Scene chooser inside the disclosure and `sceneNote`) |
 | 17.5 | components/SimulatorPanel, math/hostile-map-scene.property, math/panel/panel-bounds, math/panel/panel-state |
 | 17.6 | components/SimulatorPanel, components/SimulatorPanel.failure |
 | 17.7 | components/SimulatorPanel |

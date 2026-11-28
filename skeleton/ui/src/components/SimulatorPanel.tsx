@@ -5,10 +5,10 @@
 // image replaces the camera image, and the truth of the scene is shown as text.
 //
 // Two presentations (task group 30, design D34). The full one, the Playground's, shows every
-// control at the top. The compact one is for a reviewer who has never seen the app: the scene and
-// the Station, then the sighting screen with its Start, then the description and the truth, and
-// the Simulator's own controls (seed, speed, play, pause, step, restart) in a closed disclosure
-// at the end; there Start also starts the script playing, since nothing would move otherwise. An
+// control at the top. The compact one is for a reviewer who has never seen the app: the Station,
+// then the sighting screen with its Start, then the description and the truth, and the scene chooser
+// and the Simulator's own controls (seed, speed, play, pause, step, restart) in a closed
+// disclosure at the end (the scene chooser first, Req 17.4 as amended 2026-11-28); there Start also starts the script playing, since nothing would move otherwise. An
 // app that shows its own Station chooser (Vigia's "You hold the phone at") passes
 // `selectedStationId`: the panel follows it and shows no chooser of its own.
 
@@ -83,6 +83,12 @@ export interface SimulatorPanelProps {
    * Playground are unchanged.
    */
   readonly hideSceneChooser?: boolean;
+  /**
+   * A short text under the Scene chooser, inside the compact presentation's disclosure, in the
+   * panel's dim text (Req 17.4 as amended 2026-11-28): an application says there what a change of
+   * scene costs. Nothing is shown without it, with no Scene chooser, or in the full presentation.
+   */
+  readonly sceneNote?: string;
 }
 
 /** The Station `wanted` if the scene has it, else its first. */
@@ -451,12 +457,7 @@ export function SimulatorPanel(props: SimulatorPanelProps) {
   if (compact) {
     return (
       <div data-testid="simulator-panel" style={{ background: COLOURS.bg }}>
-        {(sceneChooser !== null || stationChooser !== null) && (
-          <div style={row}>
-            {sceneChooser}
-            {stationChooser}
-          </div>
-        )}
+        {stationChooser !== null && <div style={row}>{stationChooser}</div>}
         {failureNotice}
         {screen}
         {description}
@@ -472,6 +473,24 @@ export function SimulatorPanel(props: SimulatorPanelProps) {
             color: labelStyle.color,
           }}
         >
+          {sceneChooser !== null && (
+            <div style={row}>
+              {sceneChooser}
+              {props.sceneNote !== undefined && props.sceneNote !== '' && (
+                <p
+                  data-part="scene-note"
+                  style={{
+                    ...labelStyle,
+                    flex: '1 1 100%',
+                    margin: 0,
+                    color: COLOURS.inkDim,
+                  }}
+                >
+                  {props.sceneNote}
+                </p>
+              )}
+            </div>
+          )}
           <div style={row}>{settings}</div>
           {clock}
         </Disclosure>
