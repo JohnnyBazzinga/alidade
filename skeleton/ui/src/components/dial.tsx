@@ -8,6 +8,7 @@
 // The crosshair is at the centre of the image, the Camera axis (Req 5.9), as the Reticle is.
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { bezelTurnDeg, DIAL_LENS_MAX_PX, DIAL_LENS_MIN_PX } from '../math/dial';
 import { formatAzimuthDeg, formatSignedDeg } from '../math/display-format';
 import { messageFor } from '../math/messages';
 import type { LiveReadout } from '../math/session/session';
@@ -23,15 +24,14 @@ import {
   SIZES,
 } from './theme';
 
-/** The lens's side at most, in CSS px: the design's 350 at 390 wide; and at least. */
-export const DIAL_LENS_MAX_PX = 350;
-export const DIAL_LENS_MIN_PX = 160;
 /**
  * What the column keeps for the parts around the lens, by state (the aiming row, the readout or the
  * hint, the north prompt, the tiles, the bar with the home indicator's inset): the lens takes the
  * rest of the height, between the two bounds above. Counted by Vigia's `sight-first-screen.test`.
  */
 export const DIAL_RESERVE_PX = { live: 380, prompt: 510, frozen: 430 } as const;
+
+export { DIAL_LENS_MAX_PX, DIAL_LENS_MIN_PX };
 
 /** The lens's side as CSS, at a reserve. */
 export function dialLensSize(reservePx: number): string {
@@ -66,7 +66,7 @@ export function DialRing({
   readonly northRad?: number | null;
 }) {
   const turnDeg =
-    northRad === null || !Number.isFinite(northRad) ? null : -(northRad * 180) / Math.PI;
+    northRad === null ? null : bezelTurnDeg({ northReference: 'true', azimuthRad: northRad });
   return (
     <svg
       data-part="dial-ring"

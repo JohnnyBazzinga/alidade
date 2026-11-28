@@ -254,5 +254,9 @@ Criteria no test cites by number are listed with what covers them.
 | 22.11 | components/Readout (two cards), components/SightingScreen.docked-budget (their heights) |
 | 22.12 | components/CaptureSummary (sigmaText) |
 | 22.13 | components/StatusCard (Field, Field night, Instrument; FailureNotice and YawStatusBar through it) |
-| 22.14 | playground/theme-entry, the Nonius suite unchanged (task 35.8) |
+| 22.14 | playground/theme-entry, the Nonius suite unchanged (task 35.8); since 2026-11-28 Nonius's theme-entry applies Mira (Nonius Req 16.1) |
 | 22.15 | components/SightingScreen.idle-image |
+| 22.16 | components/theme/themes (Mira's colours, shapes, fonts, flags and map), components/theme/palette (Mira's pairs at 7), components/theme/apply-theme, components/theme (the stacks as `var()` with the system's as fallback), components/ControlBar, components/Disclosure, components/StatusCard (the tile radius, the control's fill and edge) |
+| 22.17 | components/dial (the lens and its ring, the crosshair, no brackets, the numeral and caption, Details and the tiles, the Frozen badge, the bar's round Back; the lens's size), components/Icon, components/icon-use (an icon alone only with a name), math/dial.property (P-22.2, the lens's side); the status card at `15` and `13` and the sizes are by the same files, the reserves by Vigia's sight-first-screen |
+| 22.18 | components/dial ((a) the bezel turned, still, no north; (b) the flow layout in Mira), math/dial.property (P-22.1, the bezel's turn and its north tick), components/SceneImage ((c) the landscape, the plume, the label; the dark sky unchanged in Field) |
+| 22.19 | site-page ((b) Mira's colours, the two cards' words, the skeleton card, the fonts as data, fluid width by structure; the page's drawing and the sizes of its text are Device check 12), nonius theme-entry and fix-mira ((a) Nonius in Mira) |

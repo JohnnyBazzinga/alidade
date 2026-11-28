@@ -105,6 +105,7 @@ const SOURCES = [
   'src/math/camera-calibration.ts',
   'src/math/contrast.ts',
   'src/math/degrees.ts',
+  'src/math/dial.ts',
   'src/math/diagnostics/event-rate.ts',
   'src/math/display-format.ts',
   'src/math/image-geometry.ts',

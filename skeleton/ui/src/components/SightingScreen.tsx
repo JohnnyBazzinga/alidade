@@ -32,6 +32,7 @@
 import { wrapPi } from '@alidade/core';
 import { useRef, useState, type ReactNode } from 'react';
 import type { CameraCalibration } from '../math/camera-calibration';
+import { bezelTurnDeg } from '../math/dial';
 import type { ImageFit, ImageLayout, SourceSize } from '../math/image-layout';
 import type { SessionParameters } from '../math/session/parameters';
 import type { Session } from '../math/session/session';
@@ -215,9 +216,7 @@ export function SightingScreen(props: SightingScreenProps) {
   if (session.state === 'live') {
     const az = session.readout?.azimuth;
     bezel.current =
-      az !== undefined && az.ok && az.value.northReference !== 'relative'
-        ? az.value.azimuthRad
-        : null;
+      az !== undefined && az.ok && bezelTurnDeg(az.value) !== null ? az.value.azimuthRad : null;
   } else if (session.state !== 'frozen') {
     bezel.current = null;
   }
