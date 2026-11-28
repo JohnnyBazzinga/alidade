@@ -154,7 +154,7 @@ The repository root needs no new dependency. Its `eslint.config.js` gains one bl
 
 - **D24 — Vigia's use of the two font stacks (2026-11-21; skeleton-ui D36; task group 23).** `look.ts` takes `BODY_FONT_STACK` for text, buttons and titles and `NUMERIC_FONT_STACK` for `readout` (the position, the direction, the Emergency text, the grouped text code, the QR link). `TabBar`, `FailureNotice`, `App` and `PhoneInHandBar` take the body stack. `NUMERAL_STYLE` of UI is the numeric one. A number inside a sentence is in the sentence's stack. The `TabBar` test's arithmetic keeps `0.63 em`, now an upper bound. Sizes are unchanged: `BODY_TEXT_PX` is 16, readouts 20.
 
-- **D25 — Field and its screens (2026-11-22; Req 3.6, 3.7, 4.3, 7.4, 20.6, 22; skeleton-ui D37; task groups 24 and 25).** The lead's six references (private, outside the repository) are followed in organisation, colours and design; four departures are his decisions (Req 22.1). The Portuguese is ignored.
+- **D25 — Field and its screens (2026-11-22; Req 3.6, 3.7, 4.3, 7.4, 20.6, 22; skeleton-ui D37; task groups 24 and 25).** The lead's six references (private, outside the repository) are followed in organisation, colours and design; four departures are his decisions (Req 22.1). The Portuguese is ignored. *(Amended 2026-11-28 at Kiro's review: D26 supersedes it for Vigia, which wears Mira; D25's sizes, tab bar, brackets and readout cards describe Field.)*
   1. *The palette.* The three themes, role by role. The contrast is `ratio(text, background)` by the WCAG formula that `math/contrast.ts` has; I ran every pair listed here, and the test of skeleton-ui Req 22.3 must confirm them.
 
   | Role | Field | Field night | Use |
@@ -877,6 +877,8 @@ Damage on example A (each refused with `code_damaged`, run on the prototype): th
 ## 9. The screens on a phone (D17; Req 3, 4, 6, 7, 10, 14, 15, 16, 18)
 
 Portrait only, one column, designed for 360 CSS pixels of width. The controls that act are in the lower part of the screen, where the holding hand's thumb reaches: a bar of four tabs at the very bottom and, above it, the screen's primary action (at least 64 px tall; every other control at least 48 × 48 with 8 px between). Text is at least 20 px for readouts and 16 px for the rest; colours, sizes and fonts come from UI's exported `COLOURS`, `SIZES` and `FONT_STACK`, so the contrast of 7:1 holds by the skeleton's own test of its palette. Every failure on every screen is a `FailureNotice` that shows `messageFor` of Vigia and no code. In Simulation mode a banner stays at the top of every screen: "SIMULATION: invented scene, invented sensors; nothing here is a real place."
+
+*(Amended 2026-11-28 at Kiro's review: Vigia wears Mira (D26): its text runs from `11` (tab labels and captions) to `15`, every control is at least `44` and the primary `62`, so "at least 16 px", "48 × 48" and "64 px" above and in the paragraphs below are Field's. The table's Smoke row says the statement is at the top and the paragraphs below keep "Send this sighting" as the primary action; Requirement 22.16 (c) puts the statement at the foot, which is open (the review of 2026-11-28), and Requirements 22.18 and 22.19 (g) decide the primary action.)*
 
 | Screen | Reached from | What it shows, in words | What the thumb can do |
 |---|---|---|---|
