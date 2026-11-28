@@ -10,6 +10,7 @@ import {
 import { buildCatalogue, defaultSessionParameters } from '@alidade/ui';
 import { fireEvent } from '@testing-library/react';
 import type { SightingSource } from '../components/environment';
+import { BackHistoryProvider } from '../components/back-history';
 import { SightScreen } from '../components/SightScreen';
 import { FakeCameraSurface, fixedSize } from './fake-camera';
 import { createFakeEnvironment, type FakeEnvironmentOptions } from './fake-environment';
@@ -36,6 +37,8 @@ export interface DeviceSightOptions {
   readonly relative?: boolean;
   readonly windShown?: boolean;
   readonly onTrySimulator?: () => void;
+  /** The screen inside a history over the fake page (Req 22.20); off, as in most tests. */
+  readonly withHistory?: boolean;
 }
 
 /** The device-mode Sighting source on the Simulator and a fake camera, and what drives it. */
@@ -69,13 +72,20 @@ export function mountDeviceSight(options: DeviceSightOptions = {}) {
     storedItems: options.stored ?? {},
   });
   const calls: string[] = [];
-  const screen = renderScreen(
+  const sightScreen = (
     <SightScreen
       windShown={options.windShown ?? false}
       onBack={() => void calls.push('back')}
       onAdded={(id) => void calls.push(`added:${id}`)}
       {...(options.onTrySimulator === undefined ? {} : { onTrySimulator: options.onTrySimulator })}
-    />,
+    />
+  );
+  const screen = renderScreen(
+    options.withHistory === true ? (
+      <BackHistoryProvider page={fake.environment.page}>{sightScreen}</BackHistoryProvider>
+    ) : (
+      sightScreen
+    ),
     {},
     fake,
   );

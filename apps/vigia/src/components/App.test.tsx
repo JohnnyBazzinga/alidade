@@ -385,3 +385,139 @@ describe('the header by route (Req 22.2)', () => {
     ).toHaveLength(1);
   });
 });
+
+/** Lets the history controller's deferred step run (Req 22.20). */
+const settle = (): Promise<void> => act(async () => void (await Promise.resolve()));
+
+describe('the phone\u2019s own Back (Req 22.20)', () => {
+  const history = (a: ReturnType<typeof mount>) => a.fake.page.history;
+  const userBack = (a: ReturnType<typeof mount>) => act(() => history(a).userBack());
+  const openShare = (a: ReturnType<typeof mount>) => {
+    a.tab('Sightings');
+    const row = a.getAllByTestId('sighting-row')[0];
+    if (row === undefined) throw new Error('no row');
+    fireEvent.click(within(row).getByRole('button', { name: 'Share' }));
+  };
+
+  it('pushes nothing for a tab change', async () => {
+    const a = mount();
+    a.tab('Sightings');
+    await act(async () => a.tab('Map'));
+    a.tab('Emergency');
+    a.tab('Smoke');
+    await settle();
+    expect(history(a).moves).toEqual([]);
+  });
+
+  it('pushes one entry for the Sight screen, and the browser\u2019s Back is its Back', async () => {
+    const a = mount();
+    a.tap('Sight the smoke');
+    await settle();
+    expect(history(a).moves).toEqual(['push']);
+    userBack(a);
+    expect(a.getByTestId('smoke-screen')).toBeTruthy();
+    expect(a.tabs()).not.toBeNull();
+    expect(history(a).moves).toEqual(['push', 'back']);
+    expect(history(a).index).toBe(0);
+  });
+
+  it('pops the entry when the view is closed with its own control, so one more Back leaves the app', async () => {
+    const a = mount();
+    a.tap('Sight the smoke');
+    await settle();
+    a.tap('Back');
+    await settle();
+    expect(history(a).index).toBe(0);
+    expect(history(a).moves).toEqual(['push', 'back']);
+    userBack(a);
+    expect(a.getByTestId('smoke-screen')).toBeTruthy();
+    expect(history(a).moves).toEqual(['push', 'back', 'back']);
+  });
+
+  it('the Share sheet: Back is Close, and the privacy page from it has its own entry', async () => {
+    const a = mount();
+    openShare(a);
+    await settle();
+    expect(history(a).index).toBe(1);
+    a.tap('What leaves this phone');
+    await settle();
+    expect(a.getByTestId('privacy-page')).toBeTruthy();
+    expect(history(a).index).toBe(2);
+    userBack(a);
+    expect(a.getByTestId('share-sheet')).toBeTruthy();
+    await settle();
+    expect(history(a).index).toBe(1);
+    userBack(a);
+    expect(a.getByTestId('sightings-screen')).toBeTruthy();
+    await settle();
+    expect(history(a).index).toBe(0);
+  });
+
+  it('the privacy page from the Smoke tab: one entry, and Back returns to the tab', async () => {
+    const a = mount();
+    fireEvent.click(a.getByTestId('data-tile'));
+    a.tap('What leaves this phone');
+    await settle();
+    expect(history(a).index).toBe(1);
+    userBack(a);
+    expect(a.getByTestId('smoke-screen')).toBeTruthy();
+    expect(a.tabs()).not.toBeNull();
+  });
+
+  it('Close on the Share sheet pops its entry', async () => {
+    const a = mount();
+    openShare(a);
+    await settle();
+    expect(history(a).index).toBe(1);
+    a.tap('Close');
+    await settle();
+    expect(a.getByTestId('sightings-screen')).toBeTruthy();
+    expect(history(a).index).toBe(0);
+  });
+
+  it('a code in the address opens the Inbox sheet, cleans the address, and Back closes the sheet', async () => {
+    const { code } = canonicalOf(5, INCIDENT_ID, {}, 'received');
+    const a = mount({ href: `https://app.example.test/#${code}` });
+    await settle();
+    expect(a.getByTestId('inbox-sheet')).toBeTruthy();
+    expect(history(a).calls.map((c) => c.url)).toEqual(['https://app.example.test/']);
+    expect(history(a).index).toBe(1);
+    userBack(a);
+    expect(a.getByTestId('smoke-screen')).toBeTruthy();
+    expect(a.fake.page.location.href).toBe('https://app.example.test/');
+  });
+
+  it('a Back with no view open leaves the screen as it is', async () => {
+    const a = mount();
+    await settle();
+    userBack(a);
+    expect(a.getByTestId('smoke-screen')).toBeTruthy();
+  });
+
+  it('the QR view: Back is its Back to the Share sheet, then Close', async () => {
+    const a = mount();
+    openShare(a);
+    await settle();
+    await act(async () => {
+      fireEvent.click(a.getByRole('button', { name: 'Show QR code (someone beside you)' }));
+      await Promise.resolve();
+    });
+    expect(a.getByTestId('qr-view')).toBeTruthy();
+    await settle();
+    expect(history(a).index).toBe(2);
+    userBack(a);
+    expect(a.getByTestId('share-sheet')).toBeTruthy();
+    await settle();
+    expect(history(a).index).toBe(1);
+    // On screen: open the QR again and use its own Back; the entry goes with it.
+    await act(async () => {
+      fireEvent.click(a.getByRole('button', { name: 'Show QR code (someone beside you)' }));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(history(a).index).toBe(2);
+    fireEvent.click(within(a.getByTestId('qr-view')).getByRole('button', { name: 'Back' }));
+    await settle();
+    expect(history(a).index).toBe(1);
+  });
+});

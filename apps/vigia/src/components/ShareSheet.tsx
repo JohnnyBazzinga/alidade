@@ -36,6 +36,7 @@ import { FailureNotice } from './FailureNotice';
 import { Disclosure } from './Disclosure';
 import { InlineIcon, OptionWords } from './cards/parts';
 import { LOOK, SHAPE } from './look';
+import { useBackViews } from './back-history';
 import { QrImage } from './QrImage';
 import { useStore, useVigia } from './store';
 import { useOpenAtTop } from './use-open-at-top';
@@ -87,6 +88,8 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
   const [outcomes, setOutcomes] = useState<Readonly<Record<string, Outcome>>>({});
   const [qr, setQr] = useState<QrMatrix | null>(null);
   const viewRef = useOpenAtTop<HTMLElement>(qr === null ? 'sheet' : 'qr');
+  // The QR view is a view of its own: the phone's Back is its Back to the sheet (Req 22.20).
+  useBackViews(qr === null ? [] : [{ key: 'qr', onBack: () => setQr(null) }]);
   // The views of the sheet have no App header (Mira): each has its own title.
   useHeader(null);
 

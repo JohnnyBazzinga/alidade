@@ -1,5 +1,6 @@
-// The Page adapter (Req 1.3, 10.3, design §6): the page's own address and fragment, the
-// replacement of the address once a code has been read from it, and a change of the fragment. It
+// The Page adapter (Req 1.3, 10.3, 22.20, design §6, D26.12): the page's own address and fragment, the
+// replacement of the address once a code has been read from it, a change of the fragment, and the
+// history entries of the views (a push, a back and the `popstate`). It
 // takes the browser's location, history and event target as arguments and reads no global.
 //
 // `replaceAddress` reports whether the fragment is gone from the address (the lead's decision after
@@ -17,11 +18,13 @@ export interface LocationLike {
 
 export interface HistoryLike {
   replaceState(state: unknown, unused: string, url?: string): void;
+  pushState(state: unknown, unused: string, url?: string | null): void;
+  back(): void;
 }
 
 export interface EventsLike {
-  addEventListener(type: 'hashchange', listener: () => void): void;
-  removeEventListener(type: 'hashchange', listener: () => void): void;
+  addEventListener(type: 'hashchange' | 'popstate', listener: () => void): void;
+  removeEventListener(type: 'hashchange' | 'popstate', listener: () => void): void;
 }
 
 export interface VigiaPage {
@@ -35,6 +38,15 @@ export interface VigiaPage {
    */
   replaceAddress(addressWithoutFragment: string): boolean;
   onFragmentChange(listener: () => void): Unsubscribe;
+  /**
+   * Pushes one history entry with the same address and no state (Req 22.20): the phone's own Back
+   * pops it. Returns whether the browser accepted it.
+   */
+  pushEntry(): boolean;
+  /** Goes one entry back. Returns whether the call was accepted; the pop arrives as `onPop`. */
+  goBack(): boolean;
+  /** Calls the listener on every `popstate`, the user's or the one `goBack` causes. */
+  onPop(listener: () => void): Unsubscribe;
 }
 
 export function createPage(
@@ -50,6 +62,19 @@ export function createPage(
     } catch {
       return null;
     }
+  };
+  const listen = (type: 'hashchange' | 'popstate', listener: () => void): Unsubscribe => {
+    const wrapped = (): void => {
+      try {
+        listener();
+      } catch {
+        // A listener's failure is its own.
+      }
+    };
+    events.addEventListener(type, wrapped);
+    return () => {
+      events.removeEventListener(type, wrapped);
+    };
   };
   return {
     address() {
@@ -78,18 +103,27 @@ export function createPage(
       }
       return readFragment() === '';
     },
+    pushEntry() {
+      try {
+        history.pushState(null, '');
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    goBack() {
+      try {
+        history.back();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    onPop(listener) {
+      return listen('popstate', listener);
+    },
     onFragmentChange(listener) {
-      const wrapped = (): void => {
-        try {
-          listener();
-        } catch {
-          // A listener's failure is its own.
-        }
-      };
-      events.addEventListener('hashchange', wrapped);
-      return () => {
-        events.removeEventListener('hashchange', wrapped);
-      };
+      return listen('hashchange', listener);
     },
   };
 }

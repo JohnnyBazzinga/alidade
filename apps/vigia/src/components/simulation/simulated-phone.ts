@@ -64,24 +64,35 @@ export interface SimulatedPhonesInput {
   readonly base: SimulationBase;
 }
 
-/** A page with no address and no fragment: nothing the real page holds reaches a phone. */
+/**
+ * A page with no address and no fragment: nothing the real page holds reaches a phone. Its history
+ * is off (Req 22.20 (f), D26.12): a push and a back are refused, so that the views of a simulated
+ * phone leave no entry on the real page, and no pop is ever reported.
+ */
 function emptyPage(): VigiaPage {
-  return createPage(
+  const page = createPage(
     { href: '', hash: '' },
     {
       replaceState() {
         // Nothing to replace.
       },
+      pushState() {
+        // History is off.
+      },
+      back() {
+        // History is off.
+      },
     },
     {
       addEventListener() {
-        // The fragment never changes.
+        // The fragment never changes, and no entry is popped.
       },
       removeEventListener() {
-        // The fragment never changes.
+        // The fragment never changes, and no entry is popped.
       },
     },
   );
+  return { ...page, pushEntry: () => false, goBack: () => false };
 }
 
 /**

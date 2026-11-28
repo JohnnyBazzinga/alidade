@@ -117,6 +117,7 @@ const SOURCES: readonly string[] = [
   'src/components/art/IdleScene.tsx',
   'src/components/art/Schematic.tsx',
   'src/components/cards/parts.tsx',
+  'src/components/back-history.tsx',
   'src/components/header-context.tsx',
   'src/components/HowToCards.tsx',
   'src/components/theme-choice.ts',
