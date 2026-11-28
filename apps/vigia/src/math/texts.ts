@@ -196,6 +196,10 @@ export const SHARE_OTHER_LABEL = 'Other ways (no connection)';
 export const QUESTION_CAPTION = 'Not saved yet';
 export const DISCARD_CAPTURE_LABEL = 'Discard this sighting';
 
+/** Under the Scene chooser of the Simulator, which is folded away (Req 17.10). */
+export const SCENE_NOTE_TEXT =
+  'Changing the scene starts again on every phone: their sightings are gone.';
+
 /** In the Simulator the second place is the other post, which is another phone (2026-11-28). */
 export const SIM_MOVE_LINE = 'Switches to the phone there';
 /** The same card when the phone in hand has not sighted the smoke itself yet. */

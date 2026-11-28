@@ -5,7 +5,7 @@
 
 import { fireEvent, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HOME_TITLE, SIMULATION_TEXT } from '../../math/texts';
+import { HOME_TITLE, SCENE_NOTE_TEXT, SIMULATION_TEXT } from '../../math/texts';
 import { mountSimulation } from '../../test-support/simulation-driver';
 
 describe('the shell at the start', () => {
@@ -148,7 +148,7 @@ describe('the Sight screen of a reviewer', () => {
   const before = (a: Element, b: Element) =>
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-  it('puts the post, the scene and Start before the folded Simulator controls', async () => {
+  it('puts the post and Start before the folded Simulator controls, with the Scene chooser and its note first inside them (Req 17.10)', async () => {
     const m = mountSimulation();
     await m.settle();
     await m.openSight();
@@ -160,8 +160,14 @@ describe('the Sight screen of a reviewer', () => {
     expect(folded.querySelector('summary')?.textContent).toBe('Simulator controls');
     expect(folded.contains(m.getByText('Play'))).toBe(true);
     expect(folded.contains(m.getByLabelText('Seed'))).toBe(true);
-    expect(before(post, scene)).toBe(true);
-    expect(before(scene, start)).toBe(true);
+    // The Scene chooser is folded away, first, with the note under it.
+    expect(folded.contains(scene)).toBe(true);
+    expect(folded.querySelector('select')).toBe(scene);
+    const note = m.getByText(SCENE_NOTE_TEXT);
+    expect(folded.contains(note)).toBe(true);
+    expect(before(scene, note)).toBe(true);
+    expect(before(note, m.getByLabelText('Seed'))).toBe(true);
+    expect(before(post, start)).toBe(true);
     expect(before(start, folded)).toBe(true);
     // The guidance on aiming at smoke is still on the screen, after the sighting (task 21.4).
     expect(before(start, m.getByTestId('guidance'))).toBe(true);

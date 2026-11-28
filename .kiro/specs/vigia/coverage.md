@@ -180,6 +180,7 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 17.7 | components/simulation/SimulationShell.integration |
 | 17.8 | math/scenes/smoke-scenes |
 | 17.9 | math/scenes/coverage.property, test-support/capture-from-script |
+| 17.10 | components/simulation/SimulationShell (the post and Start outside, the Scene chooser and its note inside the folded controls), math/texts |
 | 18.1 | components/MapScreen |
 | 18.2 | components/MapScreen, purity |
 | 18.3 | components/MapScreen, math/fix/map-model |

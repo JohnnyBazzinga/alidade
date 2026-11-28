@@ -27,7 +27,7 @@ import type { SensorSourceOptions } from '@alidade/sensors';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { App } from '../../App';
-import { reviewerStep, type PostState } from '../../math/texts';
+import { reviewerStep, SCENE_NOTE_TEXT, type PostState } from '../../math/texts';
 import type { SightingSource, VigiaMode } from '../environment';
 import {
   createSimulatedPhones,
@@ -263,6 +263,7 @@ export function SimulationShell(props: SimulationShellProps) {
             onSession={onPanelSession}
             presentation="compact"
             selectedStationId={where.stationId}
+            sceneNote={SCENE_NOTE_TEXT}
           />,
           host,
         )}
