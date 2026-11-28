@@ -15,7 +15,12 @@ import {
 } from '../math/assessment/statements';
 import { geometrySentence } from '../math/fix/geometry-class';
 import type { Incident } from '../math/incident/incident-state';
-import { COMPASS_ONE_LINE_TEXT, FIX_ASSUMPTION_TEXT, NOT_CALLING_TEXT } from '../math/texts';
+import {
+  COMPASS_ONE_LINE_TEXT,
+  FIX_ASSUMPTION_TEXT,
+  NOT_CALLING_LINE_TEXT,
+  NOT_CALLING_TEXT,
+} from '../math/texts';
 import {
   entryOfBearing,
   incidentOfEntries,
@@ -93,12 +98,13 @@ describe('the first view with a Fix (Req 6.12)', () => {
   it('holds the position with its 95 % radius, how many sightings, the warning, the compass sentence and "Show on map"', () => {
     const s = show([postsIncident(['west', 'east'])]);
     const view = s.firstView();
-    expect(view).toContain(NOT_CALLING_TEXT);
+    expect(view.trim().startsWith(NOT_CALLING_LINE_TEXT)).toBe(true);
+    expect(view).not.toContain(NOT_CALLING_TEXT);
     expect(view).toMatch(/Probably here: .*° N, .*° W, within about .* \(95 %\)\./);
     expect(view).toContain('Based on 2 sightings');
     expect(view).toContain(checkStatement('two'));
     expect(view).toContain(COMPASS_ONE_LINE_TEXT);
-    // In this order; Mira puts the not-calling statement at the foot of the screen.
+    // In this order, after the statement's one line (Req 22.16 (c) as amended).
     const at = (t: string) => view.indexOf(t);
     expect(at('Probably here')).toBeLessThan(at('Based on 2'));
     expect(at('Based on 2')).toBeLessThan(at(checkStatement('two')));
@@ -180,7 +186,7 @@ describe('the words of the first view (Req 6.12)', () => {
   it('are at most 150 in the worst case: the longest sentence of each kind, together', () => {
     const count = (t: string) => t.trim().split(/\s+/).length;
     const worst = [
-      NOT_CALLING_TEXT,
+      NOT_CALLING_LINE_TEXT,
       'Sighting saved: 45.5° ± 2.0° (true)',
       disagreementStatement('diverging', 'four_or_more') ?? '',
       'Best fit of sightings that do not agree: 31.2345° N, 39.8765° W, within about 18.5 km (95 %), but the 95 % area may not contain the smoke.',
@@ -244,11 +250,12 @@ describe('"This phone\u2019s data and mode" (Req 4.5, 17.1, 6.12)', () => {
 });
 
 describe('the line after a capture or a join (Req 4.11, 4.12)', () => {
-  it('shows the status line first (Mira: the not-calling statement is at the foot)', () => {
+  it('shows the statement\u2019s line first and then the status line (Req 22.16 (c))', () => {
     const s = show([postsIncident(['west', 'east'])], { statusLine: 'Joined: 2 sightings' });
     const view = s.firstView();
-    expect(view.indexOf('Joined: 2 sightings')).toBe(0);
-    expect(view.trim().endsWith(NOT_CALLING_TEXT)).toBe(true);
+    expect(view.indexOf(NOT_CALLING_LINE_TEXT)).toBe(0);
+    expect(view.indexOf('Joined: 2 sightings')).toBeGreaterThan(NOT_CALLING_LINE_TEXT.length - 1);
+    expect(view).not.toContain(NOT_CALLING_TEXT);
   });
 
   it('with a saved sighting: "Send this sighting" is the primary action and "Sight the smoke" is secondary', () => {

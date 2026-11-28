@@ -20,7 +20,10 @@ export const SIMULATION_VALUES_TEXT =
  */
 export const SIMULATION_TEXT = 'SIMULATION: synthetic scene, not a real place.';
 
-/** At the top of the first screen (Req 14.5). */
+/** The first sentence of the statement: the one line at the top of the Smoke screen (Req 22.16 (c)). */
+export const NOT_CALLING_LINE_TEXT = 'This app does not call or notify anyone.';
+
+/** The whole statement; the Emergency tab's text begins with the same sentence (Req 14.5). */
 export const NOT_CALLING_TEXT =
   'This app does not call or notify anyone. If there is fire, call the emergency number first.';
 

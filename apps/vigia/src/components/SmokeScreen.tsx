@@ -1,12 +1,12 @@
-// The Smoke screen, the first screen (design §9, D23, D26.3; Req 4.5, 4.11, 4.12, 5.4, 5.5, 6.12, 7.2
+// The Smoke screen, the first screen. In every state its first line is the not-calling sentence
+// (Req 14.5, 22.16 (c)). (design §9, D23, D26.3; Req 4.5, 4.11, 4.12, 5.4, 5.5, 6.12, 7.2
 // to 7.5, 14.5, 16.1, 17.1), in Mira's order. With no smoke: the title "Nothing on the horizon", the
 // dial whose yellow button is "Sight the smoke", the smoke's state in small capitals, two tiles (add
-// a sighting someone sent; this phone's data and mode) and the not-calling statement. With a smoke:
+// a sighting someone sent; this phone's data and mode). With a smoke:
 // right after a capture the dial of the saved bearing and its numeral; the smoke's state and, with
 // one sighting, "One sighting gives a direction, not a place." as its title; the position with its
 // 95 % radius when there is one, every warning that applies, where to sight from next; "Sight the
-// smoke"; the Inbox; "Details and limits" and "Data and mode" as two tiles that open in place; the
-// not-calling statement; and the primary action above the tabs, "Sight the smoke" or, right after a
+// smoke"; the Inbox; "Details and limits" and "Data and mode" as two tiles that open in place; and the primary action above the tabs, "Sight the smoke" or, right after a
 // capture, "Send this sighting".
 import { useState, type ReactNode } from 'react';
 import {
@@ -27,7 +27,7 @@ import {
   WAITING_LINE,
   NEXT_SEND_LINE,
   NEXT_SEND_TITLE,
-  NOT_CALLING_TEXT,
+  NOT_CALLING_LINE_TEXT,
   smokeStateCaption,
 } from '../math/texts';
 import { AdviceView } from './AdviceView';
@@ -479,6 +479,23 @@ export function SmokeScreen({
 
   return (
     <section data-testid="smoke-screen" style={LOOK.stack}>
+      {/* The not-calling line (Req 14.5, 22.16 (c)): the first thing of the screen, once. */}
+      <p
+        role="note"
+        data-testid="not-calling"
+        style={{
+          ...LOOK.text,
+          fontSize: 13,
+          lineHeight: 1.4,
+          padding: '10px 14px',
+          borderRadius: SHAPE.tileRadius,
+          background: ROLE_VARS.dangerTint,
+          color: ROLE_VARS.dangerInk,
+        }}
+      >
+        <InlineIcon name="shield" colour={ROLE_VARS.dangerIcon} />
+        <HeadlineFirst text={NOT_CALLING_LINE_TEXT} />
+      </p>
       {waitingCard}
       {statusLine !== undefined && single === undefined && (
         <div style={LOOK.statusCard('info')}>
@@ -664,22 +681,6 @@ export function SmokeScreen({
           ))}
         </section>
       )}
-      {/* The not-calling statement (Req 14.5, 22.6): the app calls no one. */}
-      <p
-        role="note"
-        data-testid="not-calling"
-        style={{
-          ...LOOK.text,
-          fontSize: 13,
-          lineHeight: 1.4,
-          padding: '10px 14px',
-          borderRadius: SHAPE.tileRadius,
-          background: ROLE_VARS.dangerTint,
-          color: ROLE_VARS.dangerInk,
-        }}
-      >
-        <HeadlineFirst text={NOT_CALLING_TEXT} />
-      </p>
       {open !== null && single === undefined && (
         <PrimaryAction>
           {sendIsPrimary && savedEntry !== undefined ? (
