@@ -135,6 +135,26 @@ describe('the two eras (Req 5.4)', () => {
   );
 });
 
+describe('cache fields of the 2026-07-28 era (Req 5.9)', () => {
+  // The 2026-07-28 schema makes ttlMs and cacheScope required on server/discover and tools/list.
+  it.each(['tools/list', 'server/discover'])(
+    'a modern %s result carries ttlMs (a non-negative integer) and cacheScope public',
+    (method) => {
+      const result = get(answer(request(1, method, MODERN)), 'result');
+      const ttlMs = get(result, 'ttlMs');
+      expect(Number.isInteger(ttlMs)).toBe(true);
+      expect(ttlMs as number).toBeGreaterThanOrEqual(0);
+      expect(get(result, 'cacheScope')).toBe('public');
+    },
+  );
+
+  it.each(['tools/list', 'ping'])('a legacy %s result has neither field', (method) => {
+    const result = get(answer(request(1, method)), 'result');
+    expect(get(result, 'ttlMs')).toBeUndefined();
+    expect(get(result, 'cacheScope')).toBeUndefined();
+  });
+});
+
 describe('tools/list', () => {
   it('lists the three tools, in a fixed order, each with a schema of type object', () => {
     const tools = get(answer(request(1, 'tools/list')), 'result', 'tools') as Message[];
