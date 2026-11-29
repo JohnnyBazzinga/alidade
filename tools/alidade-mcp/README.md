@@ -17,7 +17,7 @@ Angles are in degrees at this boundary and radians inside, lengths in metres, ti
 It answers both eras of the Model Context Protocol and is stateless, so the order of requests does not matter:
 
 - **`2025-11-25` and `2025-06-18`**: the `initialize` handshake. `initialize` answers the requested version if it is one of these two, otherwise `2025-11-25`. `notifications/initialized` is accepted and not answered.
-- **`2026-07-28`**: no handshake. A request that carries `_meta["io.modelcontextprotocol/protocolVersion"]` is served as this version, and its result has `resultType: "complete"`. A version it does not speak gets error `-32022` with the list it does. `server/discover` lists the three versions.
+- **`2026-07-28`**: no handshake. A request that carries `_meta["io.modelcontextprotocol/protocolVersion"]` is served as this version, and its result has `resultType: "complete"`. The results of `tools/list` and `server/discover` in this version also carry `ttlMs: 300000` and `cacheScope: "public"`, which its schema requires and Kiro CLI checks. A version it does not speak gets error `-32022` with the list it does. `server/discover` lists the three versions.
 
 Also: `ping`, `tools/list`, `tools/call`; error codes `-32700`, `-32600`, `-32601`, `-32602`, `-32603`; a line over 1 MiB is answered with `-32600` and the server goes on; closing standard input ends the server with exit code 0. Standard output carries only JSON-RPC, one message per line; diagnostics, if there were any, go to standard error.
 
@@ -29,7 +29,7 @@ Build it once. The server never builds anything itself; `dist/server.mjs` is not
 pnpm --filter @alidade/mcp build
 ```
 
-The workspace file `.kiro/settings/mcp.json` registers it as `alidade`, and the project agent `.kiro/agents/alidade.json` lists `@alidade` among its tools. In Kiro CLI, `/mcp` shows whether it started and its three tools; in the Kiro IDE, look in the MCP Servers view. Start Kiro at the repository root: the command is a relative path (`node tools/alidade-mcp/dist/server.mjs`). The three tools are approved without a prompt, since they read nothing and write nothing. Kiro lists them as `@alidade/fix_from_bearings` and so on.
+The workspace file `.kiro/settings/mcp.json` registers it as `alidade`, and the project agent `.kiro/agents/alidade.json` lists `@alidade` among its tools. In Kiro CLI, `/mcp` shows whether it started and its three tools; in the Kiro IDE, look in the MCP Servers view. Start Kiro at the repository root: the command is a relative path (`node tools/alidade-mcp/dist/server.mjs`). `mcp.json` lists the three tools under `autoApprove`, since they read nothing and write nothing; on 2026-11-29 the chat of Kiro CLI 3.7.1 still asked once for each call. Kiro lists them as `@alidade/fix_from_bearings` and so on.
 
 ## A worked example: a synthetic fire seen from two posts
 

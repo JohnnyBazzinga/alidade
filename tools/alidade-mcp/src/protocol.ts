@@ -39,6 +39,13 @@ const INSTRUCTIONS =
   'Angles are in degrees, azimuths are TRUE (clockwise from true north), lengths are in metres, ' +
   'times are milliseconds since the Unix epoch in UTC, and every estimate comes with its uncertainty.';
 
+/**
+ * Cache hints the 2026-07-28 schema requires on `server/discover` and `tools/list` results. The
+ * tool list is fixed for the life of the process and holds nothing user-specific, so it is public;
+ * five minutes keeps a rebuilt server from being hidden for long.
+ */
+const CACHE_HINT = { ttlMs: 300_000, cacheScope: 'public' } as const;
+
 /** The longest tool name echoed back in an error. */
 const MAX_ECHOED_NAME = 100;
 
@@ -144,13 +151,17 @@ export function createHandler(tools: readonly ToolDefinition[]): (line: string) 
       case 'server/discover':
         return resultLine(id, {
           resultType: 'complete',
+          ...CACHE_HINT,
           supportedVersions: [...SUPPORTED_VERSIONS],
           capabilities: { tools: {} },
           _meta: { [SERVER_INFO_KEY]: SERVER_INFO },
           instructions: INSTRUCTIONS,
         });
       case 'tools/list':
-        return resultLine(id, withEra({ tools: listing }, modern));
+        return resultLine(
+          id,
+          withEra(modern ? { ...CACHE_HINT, tools: listing } : { tools: listing }, modern),
+        );
       case 'tools/call':
         return callTool(id, params, modern);
       default:
