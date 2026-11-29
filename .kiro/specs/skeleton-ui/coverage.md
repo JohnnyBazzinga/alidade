@@ -149,6 +149,7 @@ Criteria no test cites by number are listed with what covers them.
 | 13.16 | components/Readout (compact), components/CaptureSummary (compact), components/YawStatusBar (lineOnly), components/SightingScreen.docked-parts |
 | 13.17 | components/SightingScreen.docked-parts (the hint; a tap with no calibration), components/DeviceSighting, playground/Playground.integration |
 | 13.18 | components/SightingScreen.docked-parts ("Other ways to set north") |
+| 13.18 (amended 2026-11-29) | components/SightingScreen.docked-parts (the round Back, first, named "Back", the chevron alone) |
 | 13.19 | the tests of 13.15 to 13.18, which check structure; Device check 11 holds the pixels |
 | 14.1 | math/map/map-geometry |
 | 14.2 | math/map/map-geometry |

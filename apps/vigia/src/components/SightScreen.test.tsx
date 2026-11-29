@@ -123,7 +123,7 @@ describe('a capture with no smoke open starts the smoke (Req 4.2, 4.11)', () => 
     expect(s.getByRole('alert').textContent).toBe(`${m.whatHappened} ${m.whatToDo}`);
     expect(s.store.getSnapshot().state.incidents).toHaveLength(0);
     expect(s.calls).toEqual([]);
-    fireEvent.click(s.getByRole('button', { name: 'Back to the sighting' }));
+    fireEvent.click(s.getByRole('button', { name: 'Back' }));
     // The camera was released while the Message showed: the way back is a fresh Start.
     expect(s.getByTestId('sighting-screen').dataset.state).toBe('permission');
   });

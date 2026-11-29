@@ -86,7 +86,7 @@ describe('"Other ways to set north" (Req 13.18)', () => {
     expect(r.queryByTestId('control-bar')).toBeNull();
     const compass = r.container.querySelector<HTMLElement>('[data-control="north-compass"]');
     expect(compass).not.toBeNull();
-    fireEvent.click(r.getByRole('button', { name: 'Back to the sighting' }));
+    fireEvent.click(r.getByRole('button', { name: 'Back' }));
     expect(r.queryByTestId('known-azimuth-form')).toBeNull();
     expect(r.getByTestId('control-bar')).not.toBeNull();
     // Pressing the compass control acts and returns to the sighting.
@@ -202,11 +202,16 @@ describe('"Other ways to set north" as a view of cards (Req 22.9, task 35.6)', (
     expect(open.lastElementChild?.getAttribute('data-icon')).toBe('chevron-right');
   });
 
-  it('the view: Back with a chevron-left and its word, then a card for each way', () => {
+  it('the view: a round Back, first, with a chevron-left alone; then a card for each way', () => {
     const r = renderScreen(sessionInState('live', 'bearing').session);
     fireEvent.click(r.getByRole('button', { name: 'Other ways to set north' }));
-    const back = r.getByRole('button', { name: 'Back to the sighting' });
-    expect(back.firstElementChild?.getAttribute('data-icon')).toBe('chevron-left');
+    const back = r.getByRole('button', { name: 'Back' });
+    expect(back.querySelector('svg')?.getAttribute('data-icon')).toBe('chevron-left');
+    expect(back.textContent).toBe('');
+    expect(back.style.borderRadius).toBe('50%');
+    expect(back.style.width).toBe('44px');
+    expect(back.style.height).toBe('44px');
+    expect(r.container.querySelector('[data-view="other-ways"] button')).toBe(back);
     const ways = [...r.container.querySelectorAll<HTMLElement>('[data-part="way"]')];
     expect(ways).toHaveLength(2);
     for (const way of ways) {

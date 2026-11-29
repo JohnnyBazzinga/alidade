@@ -154,6 +154,29 @@ const navRowStyle = {
   textAlign: 'start',
 } as const;
 
+/**
+ * The way back of a view that replaces the screen: a round control of 44 at the view's top left,
+ * the chevron alone (Vigia Requirement 22.21; skeleton-ui Requirement 13.18 as amended). The same
+ * circle as Vigia's `LOOK.roundButton`, which the skeleton cannot import.
+ */
+const roundBackStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flex: '0 0 auto',
+  alignSelf: 'flex-start',
+  boxSizing: 'border-box',
+  width: 44,
+  height: 44,
+  minHeight: 44,
+  padding: 0,
+  borderRadius: '50%',
+  border: `1.5px solid ${ROLE_VARS.ruleStrong}`,
+  background: 'transparent',
+  color: ROLE_VARS.ink,
+  cursor: 'pointer',
+} as const;
+
 export type SightingLayout = 'flow' | 'docked';
 
 /**
@@ -413,13 +436,8 @@ export function SightingScreen(props: SightingScreenProps) {
                 gap: SIZES.gapPx,
               }}
             >
-              <button
-                type="button"
-                style={{ ...controlStyle(false), ...navRowStyle, justifyContent: 'flex-start' }}
-                onClick={close}
-              >
+              <button type="button" aria-label="Back" style={roundBackStyle} onClick={close}>
                 <Icon name="chevron-left" />
-                Back to the sighting
               </button>
               {state === 'live' && (
                 <section data-part="way" style={wayCard}>

@@ -151,17 +151,20 @@ export function SightScreen({
   if (captured !== null && failure !== null) {
     return (
       <section ref={viewRef} data-testid="sight-refused" style={LOOK.stack}>
+        <div>
+          <button
+            type="button"
+            aria-label="Back"
+            onClick={() => {
+              setDone(captured);
+              setFailure(null);
+            }}
+            style={LOOK.roundButton}
+          >
+            <Icon name="chevron-left" style={{ width: 18, height: 18 }} />
+          </button>
+        </div>
         <FailureNotice failure={failure} />
-        <button
-          type="button"
-          onClick={() => {
-            setDone(captured);
-            setFailure(null);
-          }}
-          style={LOOK.button}
-        >
-          Back to the sighting
-        </button>
       </section>
     );
   }
@@ -207,10 +210,9 @@ export function SightScreen({
   }
   return (
     <section data-testid="sight-screen" style={LOOK.stack}>
-      <div style={LOOK.controls}>
-        <button type="button" onClick={onBack} style={LOOK.button}>
-          <Icon name="chevron-left" />
-          Back
+      <div>
+        <button type="button" aria-label="Back" onClick={onBack} style={LOOK.roundButton}>
+          <Icon name="chevron-left" style={{ width: 18, height: 18 }} />
         </button>
       </div>
       {source.render(onSession)}

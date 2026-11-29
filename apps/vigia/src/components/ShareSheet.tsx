@@ -106,7 +106,7 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
       >
         What leaves this phone
       </button>
-      <button type="button" onClick={onClose} style={LOOK.darkButton}>
+      <button type="button" onClick={onClose} style={LOOK.button}>
         Close
       </button>
     </div>

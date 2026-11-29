@@ -370,7 +370,7 @@ describe('the header by route (Req 22.2)', () => {
     expect(utils.getByTestId('sight-screen')).toBeTruthy();
     expect(header(utils)).toBeNull();
     const main = utils.getByTestId('app-main');
-    expect(main.querySelector('button')?.textContent).toMatch(/Back/);
+    expect(main.querySelector('button')?.getAttribute('aria-label')).toBe('Back');
   });
 
   it('is none on the privacy page, which has its title once', () => {

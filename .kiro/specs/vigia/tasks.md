@@ -849,3 +849,5 @@ _Note of the lead, 2026-11-21._ The ticks of 1.2, 1.7, the mutation checks of 6.
     - _Requirements: 22.20, 1.3, 10.3_
   - [x] 27.8 The Scene menu in the folded Simulator controls (2026-11-28, the UX review; Req 17.10; skeleton-ui task 37.4). Tests first, seen to fail: `SimulationShell.test.tsx` (the post and Start before the folded controls; the Scene chooser inside them, first, with the note), `math/texts.test.ts` (the note's words), the shell driver's `chooseScene` still finds the menu inside the closed `details`. Code: `math/texts.ts`, `SimulationShell.tsx` (`sceneNote`).
     - _Requirements: 17.10_
+  - [x] 27.9 One rule for the ways back (2026-11-29, the UX review; Req 22.21; design D26.13; skeleton-ui task 37.5). Tests first, seen to fail: `ways-back.test.tsx` (the table: each page has the round Back first, each sheet the outline Close in its foot row, the question's Discard unchanged, the device Sight screen's Back in the bar), `SightScreen.test.tsx` (the refused capture's Back). Code: `SightScreen.tsx`, `ShareSheet.tsx`.
+    - _Requirements: 22.21_

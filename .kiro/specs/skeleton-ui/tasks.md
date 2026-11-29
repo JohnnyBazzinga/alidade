@@ -737,3 +737,5 @@ into the skeleton-sensors requirements.
     - _Requirements: 22.19, 22.14_
   - [x] 37.4 The Scene chooser in the folded Simulator controls (2026-11-28, the UX review; Req 17.4 as amended; design D34.1). Tests first, seen to fail: `SimulatorPanel.compact.test.tsx` (the Station, then Start, outside; the Scene chooser first inside the closed "Simulator controls", before Play and Seed; `sceneNote` shown under it when given and absent otherwise; the full presentation and `hideSceneChooser` unchanged). Code: `SimulatorPanel.tsx`. Nonius uses `hideSceneChooser` with the compact presentation, so it has no scene chooser to move and its suite is unchanged.
     - _Requirements: 17.4_
+  - [x] 37.5 The round Back of "Other ways to set north" (2026-11-29, the UX review; Req 13.18 as amended; Vigia Req 22.21, task 27.9). Tests first, seen to fail: `SightingScreen.docked-parts.test.tsx` (the view's first child is a round control named "Back" with a chevron-left alone; it goes back as before). Code: `SightingScreen.tsx`. Nonius and the Playground do not use the docked layout; their suites are unchanged.
+    - _Requirements: 13.18_
