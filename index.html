@@ -61,6 +61,64 @@
       nav a {
         min-height: 48px;
       }
+      .go {
+        position: relative;
+        z-index: 1;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #26352f;
+        text-align: center;
+        text-decoration: underline;
+      }
+      .go svg {
+        display: none;
+      }
+      /* One primary link per card, chosen by the pointer, with no script (Req 22.19 (c)): the
+         simulator for a mouse, the phone for a finger. The primary one is the yellow pill. */
+      @media (pointer: fine) {
+        .go-sim {
+          order: 1;
+          min-height: 46px;
+          padding: 0 14px;
+          border-radius: 23px;
+          background: #ffd400;
+          font-size: 15px;
+          font-weight: 800;
+          color: #0f1f1a;
+          text-decoration: none;
+        }
+        .go-sim svg {
+          display: block;
+        }
+        .go-phone {
+          order: 2;
+        }
+      }
+      @media not all and (pointer: fine) {
+        .go-phone {
+          order: 1;
+          min-height: 46px;
+          padding: 0 14px;
+          border-radius: 23px;
+          background: #ffd400;
+          font-size: 15px;
+          font-weight: 800;
+          color: #0f1f1a;
+          text-decoration: none;
+        }
+        .go-phone svg {
+          display: block;
+        }
+        .go-sim {
+          order: 2;
+        }
+      }
       svg {
         max-width: 100%;
         height: auto;
@@ -124,9 +182,11 @@
             gap: 12px;
           "
         >
-          <a
-            href="vigia/"
+          <div
+            class="card"
+            data-app="vigia"
             style="
+              position: relative;
               min-width: 0;
               display: flex;
               flex-direction: column;
@@ -135,7 +195,6 @@
               border-radius: 28px;
               border: 1px solid #dde3db;
               background: #ffffff;
-              text-decoration: none;
             "
           >
             <svg
@@ -1089,19 +1148,8 @@
             >
               Locate smoke from several phones' sightings.
             </p>
-            <span
-              style="
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 8px;
-                height: 46px;
-                border-radius: 23px;
-                background: #ffd400;
-                font-size: 15px;
-                font-weight: 800;
-              "
-              >Open
+            <a class="go go-sim" href="vigia/?mode=simulator"
+              >Try the simulator
               <svg
                 aria-hidden="true"
                 width="16"
@@ -1115,11 +1163,29 @@
                 style="flex-shrink: 0"
               >
                 <path d="M4 10h12M11 5l5 5-5 5"></path></svg
-            ></span>
-          </a>
-          <a
-            href="nonius/"
+            ></a>
+            <a class="go go-phone" href="vigia/"
+              >Open on a phone
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="#0F1F1A"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                style="flex-shrink: 0"
+              >
+                <path d="M4 10h12M11 5l5 5-5 5"></path></svg
+            ></a>
+          </div>
+          <div
+            class="card"
+            data-app="nonius"
             style="
+              position: relative;
               min-width: 0;
               display: flex;
               flex-direction: column;
@@ -1128,7 +1194,6 @@
               border-radius: 28px;
               border: 1px solid #dde3db;
               background: #ffffff;
-              text-decoration: none;
             "
           >
             <svg
@@ -1306,19 +1371,8 @@
             >
               Find your position from the Sun.
             </p>
-            <span
-              style="
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 8px;
-                height: 46px;
-                border-radius: 23px;
-                background: #ffd400;
-                font-size: 15px;
-                font-weight: 800;
-              "
-              >Open
+            <a class="go go-sim" href="nonius/?mode=simulator"
+              >Try the simulator
               <svg
                 aria-hidden="true"
                 width="16"
@@ -1332,8 +1386,24 @@
                 style="flex-shrink: 0"
               >
                 <path d="M4 10h12M11 5l5 5-5 5"></path></svg
-            ></span>
-          </a>
+            ></a>
+            <a class="go go-phone" href="nonius/"
+              >Open on a phone
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="#0F1F1A"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                style="flex-shrink: 0"
+              >
+                <path d="M4 10h12M11 5l5 5-5 5"></path></svg
+            ></a>
+          </div>
           <span
             aria-hidden="true"
             style="
