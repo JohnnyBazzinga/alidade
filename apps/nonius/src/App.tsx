@@ -68,13 +68,13 @@ function Shell({ phoneBar, reviewerPath, modeControl, environment }: Omit<AppPro
   } else {
     content = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {modeControl}
         {state.sights.length === 0 && reviewerPath}
         <FixScreen
           onSight={() => setRoute({ kind: 'sight', back: currentTab })}
           onMeasureIndexError={() => setRoute({ kind: 'index_error', back: currentTab })}
           onHowItWorks={() => setRoute({ kind: 'how', back: currentTab })}
         />
-        {modeControl}
       </div>
     );
   }

@@ -83,10 +83,19 @@ describe('site/index.html', () => {
     expect(requests).toStrictEqual([GITHUB]);
   });
 
-  it('has the five links, every one relative but the repository, and none from the root', () => {
+  it('has the links of the two cards and the two tiles, every one relative but the repository, and none from the root', () => {
+    // Req 22.19 (c): each card holds its simulator link and its phone link; the laptop line repeats Vigia's.
     const all = hrefs(html);
     expect([...all].sort()).toStrictEqual(
-      [GITHUB, 'nonius/', 'playground/', 'vigia/', 'vigia/?mode=simulator'].sort(),
+      [
+        GITHUB,
+        'nonius/',
+        'nonius/?mode=simulator',
+        'playground/',
+        'vigia/',
+        'vigia/?mode=simulator',
+        'vigia/?mode=simulator',
+      ].sort(),
     );
     for (const href of all) {
       if (href === GITHUB) continue;
@@ -94,13 +103,47 @@ describe('site/index.html', () => {
     }
   });
 
-  it('names the two apps in the two large links, in the words of the brief', () => {
-    const card = (href: string) => {
-      const start = html.indexOf(`href="${href}"`);
-      return textOf(html.slice(start, html.indexOf('</a>', start)));
+  /** The markup of one app's card: from its opening tag to the first closing `</div>` (a card holds no other div). */
+  const card = (app: string) => {
+    const start = html.indexOf(`data-app="${app}"`);
+    expect(start, app).toBeGreaterThan(0);
+    return html.slice(start, html.indexOf('</div>', start));
+  };
+
+  it('names the two apps in the two cards, each with a simulator link and a phone link (Req 22.19 (c))', () => {
+    for (const [app, sentence] of [
+      ['vigia', "Vigia Locate smoke from several phones' sightings."],
+      ['nonius', 'Nonius Find your position from the Sun.'],
+    ] as const) {
+      const markup = card(app);
+      expect(textOf(markup), app).toContain(`${sentence} Try the simulator Open on a phone`);
+      expect(hrefs(markup), app).toStrictEqual([`${app}/?mode=simulator`, `${app}/`]);
+      // Two links in one card: the card itself is no longer a link.
+      expect(markup.indexOf('<a'), app).toBeGreaterThan(markup.indexOf('</svg>'));
+    }
+  });
+
+  it('makes the simulator the primary link on a fine pointer and the phone link on a coarse one, by CSS alone (Req 22.19 (c))', () => {
+    const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
+    const block = (query: string) => {
+      const start = style.indexOf(query);
+      expect(start, query).toBeGreaterThan(0);
+      let depth = 0;
+      for (let i = style.indexOf('{', start); i < style.length; i++) {
+        if (style[i] === '{') depth++;
+        if (style[i] === '}' && --depth === 0) return style.slice(start, i + 1);
+      }
+      return '';
     };
-    expect(card('vigia/')).toContain("Vigia Locate smoke from several phones' sightings. Open");
-    expect(card('nonius/')).toContain('Nonius Find your position from the Sun. Open');
+    const fine = block('@media (pointer: fine)');
+    const coarse = block('@media not all and (pointer: fine)');
+    expect(fine).toMatch(/\.go-sim\s*\{[^}]*order:\s*1/);
+    expect(fine).toMatch(/\.go-phone\s*\{[^}]*order:\s*2/);
+    expect(coarse).toMatch(/\.go-phone\s*\{[^}]*order:\s*1/);
+    expect(coarse).toMatch(/\.go-sim\s*\{[^}]*order:\s*2/);
+    // The primary one is the yellow pill in each case.
+    expect(fine).toMatch(/\.go-sim\s*\{[^}]*background:\s*#ffd400/i);
+    expect(coarse).toMatch(/\.go-phone\s*\{[^}]*background:\s*#ffd400/i);
   });
 
   it('says how to try each on a laptop, and the two honest lines', () => {

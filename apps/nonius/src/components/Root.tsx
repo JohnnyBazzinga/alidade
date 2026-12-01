@@ -8,6 +8,7 @@ import type { NoniusEnvironment, NoniusMode } from './environment';
 import { ModeControl } from './ModeControl';
 import { SimulationShell, type SimulationShellProps } from './simulation/SimulationShell';
 import { createNoniusStore } from './store';
+import { simulatorRequested } from '../math/start-mode';
 
 export interface RootProps {
   readonly startMode: NoniusMode;
@@ -18,9 +19,16 @@ export interface RootProps {
   readonly simulation: Omit<SimulationShellProps, 'hasDeviceOrientation' | 'onModeChange'>;
 }
 
-/** Simulation mode without the browser's orientation event (a feature test made by the caller). */
-export function initialMode(input: { readonly hasDeviceOrientation: boolean }): NoniusMode {
-  return input.hasDeviceOrientation ? 'device' : 'simulation';
+/**
+ * Simulation mode without the browser's orientation event (a feature test made by the caller), and
+ * whenever the address asks for it with `?mode=simulator` (Req 13.1 as amended 2026-12-01): a
+ * laptop has the event and no sensor.
+ */
+export function initialMode(input: {
+  readonly hasDeviceOrientation: boolean;
+  readonly address: string;
+}): NoniusMode {
+  return input.hasDeviceOrientation && !simulatorRequested(input.address) ? 'device' : 'simulation';
 }
 
 function DevicePage(props: {

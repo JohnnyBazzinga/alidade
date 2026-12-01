@@ -119,7 +119,7 @@ a band there and 2 000 in `test:deep`, where their bounds are applied).
 | 12.5 | components/store, math/state/apply-action |
 | 12.6 | adapters/storage, components/store, math/state/storage-format |
 | 12.7 | components/store, math/state/state.property |
-| 13.1 | components/Root, components/simulation/SimulationShell, purity |
+| 13.1 | components/Root (initialMode with an address: `?mode=simulator` as Vigia's rule), components/simulation/SimulationShell, components/App (the mode control first on the Fix tab), purity |
 | 13.2 | math/scenes/sun-scenes |
 | 13.3 | components/simulation/SimulationShell, components/simulation/SimulationShell.integration, math/scenes/sun-scenes |
 | 13.4 | components/simulation/SimulationShell.integration |
@@ -141,5 +141,5 @@ a band there and 2 000 in `test:deep`, where their bounds are applied).
 | 15.9 | components/IndexErrorScreen, readme |
 | 16.1 | theme-entry (Mira applied before the render, no other theme, the two font imports), purity (the two font packages, the import rule); **gap:** no test reads the column of `480` or the page's background (Task proposed: one example in App.test) |
 | 16.2 | components/screens-look (Mira's least sizes 11, 44 and 62; the art's colours in art-colours alone), components/TabBar (the grid of three, labels at 11) |
-| 16.3 | components/fix-mira (the header and its caption; the warning as the title in every state; the order dial, calibration, rule, How it works; the dial's button; the warning card with Measure in it; the drawing's label; the mode control), components/App (the primary action in the flow, the row empty; the header above the banner) |
+| 16.3 | components/fix-mira (the header and its caption; the warning as the title in every state; the order dial, calibration, rule, How it works; the dial's button; the warning card with Measure in it; the drawing's label; the mode control, and its line "Try three Sun sights in a few minutes."), components/App (the primary action in the flow, the row empty; the header above the banner; the mode control before the reviewer's path and the Fix screen) |
 | 16.4 | components/fix-mira (with sights: calibration before position before dial, one primary), components/FixScreen (Two places: "I am near A" and "I am near B" the primary controls) |

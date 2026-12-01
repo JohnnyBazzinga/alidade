@@ -109,6 +109,8 @@ import { initialMode, simulatorRequested } from './math/start-mode';
 import {
   countLineText,
   reviewerPathLines,
+  reviewerPathTitle,
+  reviewerStepCount,
   sightingGuidance,
   reviewerStep,
   smokeStateCaption,
@@ -382,7 +384,7 @@ function firstInvalidField(p: VigiaParameters): string | null {
     ['fairEllipseRatio', p.fairEllipseRatio <= 1],
     ['longEllipseRatio', p.longEllipseRatio <= p.fairEllipseRatio],
     ['maxLinkLengthChars', p.maxLinkLengthChars < 50 + 13],
-    ['maxEmergencyTextChars', p.maxEmergencyTextChars < 899],
+    ['maxEmergencyTextChars', p.maxEmergencyTextChars < 1010],
   ];
   return consistency.find(([, violated]) => violated)?.[0] ?? null;
 }
@@ -938,6 +940,7 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
           sightings: hostileNumber(),
           waiting: hostileNumber(),
           located: fc.boolean(),
+          held: hostileNumber(),
         }),
         { maxLength: 4 },
       ),
@@ -945,7 +948,7 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
     ),
     reviewerStep,
     (_args, result) => {
-      expect(result).toMatch(/^(?:Step [1-4] of 4|Done) · /);
+      expect(result).toMatch(/^(?:Step [1-9] of [4-8]|Done) · /);
     },
   ),
   // --- the formatters of the screens (task 13.3) ---
@@ -1081,7 +1084,32 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
   ),
   hostileEntry('sightingGuidance', fc.tuple(fc.boolean()), sightingGuidance),
   // --- the reviewer's path (task 21.5): any post name, hostile strings included ---
-  hostileEntry('reviewerPathLines', fc.tuple(hostileString()), reviewerPathLines),
+  hostileEntry(
+    'reviewerPathLines',
+    fc.tuple(hostileString(), hostileNumber()),
+    reviewerPathLines,
+    (_args, result) => {
+      expect(Array.isArray(result)).toBe(true);
+      expect((result as readonly string[]).length).toBeGreaterThanOrEqual(4);
+    },
+  ),
+  hostileEntry(
+    'reviewerPathTitle',
+    fc.tuple(hostileNumber()),
+    reviewerPathTitle,
+    (_args, result) => {
+      expect(result).toMatch(/^Try it in [a-z]+ steps$/);
+    },
+  ),
+  hostileEntry(
+    'reviewerStepCount',
+    fc.tuple(hostileNumber()),
+    reviewerStepCount,
+    (_args, result) => {
+      expect(Number.isInteger(result)).toBe(true);
+      expect(result as number).toBeGreaterThanOrEqual(4);
+    },
+  ),
   // --- the Emergency text (task 8.2) ---
   hostileEntry(
     'emergencyText',

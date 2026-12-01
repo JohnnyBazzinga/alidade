@@ -51,6 +51,7 @@ export function ModeControl({ mode, onModeChange }: ModeControlProps) {
       style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 2 }}
     >
       <p style={{ ...LOOK.dim, fontSize: 13 }}>Where the sights come from</p>
+      <p style={{ ...LOOK.dim, fontSize: 13 }}>Try three Sun sights in a few minutes.</p>
       <div
         style={{
           display: 'grid',

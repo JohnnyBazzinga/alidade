@@ -285,17 +285,36 @@ describe('the phone in hand, in Simulation mode (task 21.5)', () => {
     expect(a.queryByTestId('reviewer-path')).toBeNull();
   });
 
-  it('gives the path in three numbered lines on the first screen while this phone has sighted nothing', () => {
+  // Req 22.19 (f1) as amended 2026-12-01: the path counts the steps of the step line, one for each
+  // post, then send, then add: four for two posts, where it said "three steps" beside "Step 1 of 4".
+  it('gives the path as many numbered lines as the step line counts, and says so in its title', () => {
     const a = mount({ mode: 'simulation', storedItems: {} }, false, hand([]));
     const path = a.getByTestId('reviewer-path');
     const lines = [...path.querySelectorAll('ol > li')].map((li) => li.textContent ?? '');
+    expect(path.querySelector('h2')?.textContent).toBe('Try it in four steps');
     expect(path.querySelector('ol')).not.toBeNull();
-    expect(lines).toHaveLength(3);
+    expect(lines).toHaveLength(4);
     expect(lines[0]).toMatch(/West post/);
     expect(lines[1]).toMatch(/another post/);
-    expect(lines[2]).toMatch(/other phone/);
-    expect(lines[2]).toMatch(/same smoke/);
+    expect(lines[2]).toMatch(/Send one sighting/);
+    expect(lines[3]).toMatch(/add it/i);
+    expect(lines[3]).toMatch(/same smoke/);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(90);
+  });
+
+  it('counts a third post as a fifth step, in the title and the lines', () => {
+    const three: PhoneInHand = {
+      ...hand([]),
+      stations: [
+        { id: 'west', name: 'West post' },
+        { id: 'east', name: 'East post' },
+        { id: 'side', name: 'Side post' },
+      ],
+    };
+    const a = mount({ mode: 'simulation', storedItems: {} }, false, three);
+    const path = a.getByTestId('reviewer-path');
+    expect(path.querySelector('h2')?.textContent).toBe('Try it in five steps');
+    expect(path.querySelectorAll('ol > li')).toHaveLength(5);
   });
 
   it('gives no path once this phone holds a smoke', () => {

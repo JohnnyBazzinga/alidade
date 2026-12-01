@@ -100,19 +100,23 @@ describe('App', () => {
     ]);
   });
 
-  it('puts the mode control at the end of the Fix screen, after it and not before', () => {
-    const t = testEnvironment();
+  // Req 16.3 as amended 2026-12-01: the judges found it at y = 953 in an 800 px view.
+  it("puts the mode control first on the Fix tab: before the reviewer's path and the Fix screen", () => {
+    const t = testEnvironment({ mode: 'simulation' });
     const store = createNoniusStore(t.environment);
     const { getByTestId } = render(
       <App
         environment={t.environment}
         store={store}
+        reviewerPath={<p data-testid="path">path</p>}
         modeControl={<p data-testid="mode-control">mode</p>}
       />,
     );
-    const fix = getByTestId('fix-screen');
     const mode = getByTestId('mode-control');
-    expect(fix.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(getByTestId('app-main').lastElementChild?.lastElementChild).toBe(mode);
+    const follows = (other: HTMLElement) =>
+      (mode.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(getByTestId('path'))).toBe(true);
+    expect(follows(getByTestId('fix-screen'))).toBe(true);
+    expect(getByTestId('app-main').firstElementChild?.firstElementChild).toBe(mode);
   });
 });

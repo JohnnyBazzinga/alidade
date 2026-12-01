@@ -63,6 +63,11 @@ type Route =
       readonly saved?: string;
       /** The Smoke screen right after a join, an add or a new smoke: its one line (Req 4.12). */
       readonly line?: string;
+      /**
+       * The phone of the Simulator where `saved` and `line` happened: a notice belongs to the
+       * phone where it happened and is not shown on another (Req 22.19 (h)).
+       */
+      readonly at?: string;
     }
   | { readonly kind: 'sight' }
   | {
@@ -196,6 +201,10 @@ function Shell({
       ? undefined
       : (phoneInHand.nextPost ?? phoneInHand.stations.find((s) => s.id !== phoneInHand.stationId));
   const sendIsNext = post !== undefined && phoneInHand?.nextPost === null;
+  // A notice belongs to the phone where it happened (Req 22.19 (h)): the route remembers which.
+  const atHere = phoneInHand === undefined ? {} : { at: phoneInHand.stationId };
+  const ownsNotice =
+    route.kind !== 'tab' || route.at === undefined || route.at === phoneInHand?.stationId;
   const move =
     otherPost === undefined || phoneInHand === undefined
       ? undefined
@@ -215,7 +224,7 @@ function Shell({
           };
   const reviewerPath =
     post !== undefined && snapshot.state.incidents.length === 0 ? (
-      <ReviewerPath postName={post.name} />
+      <ReviewerPath postName={post.name} postCount={phoneInHand?.stations.length ?? 2} />
     ) : null;
 
   const closeShare = (r: Extract<Route, { readonly kind: 'share' }>): void => {
@@ -226,7 +235,7 @@ function Shell({
       singleSighting &&
       shareMark(snapshot.state, r.sightingId) !== r.mark
     ) {
-      setRoute({ kind: 'tab', tab: 'smoke', line: SENT_BACK_TEXT });
+      setRoute({ kind: 'tab', tab: 'smoke', line: SENT_BACK_TEXT, ...atHere });
     } else {
       toTab(r.back);
     }
@@ -254,7 +263,9 @@ function Shell({
       <SightScreen
         windShown={slot?.windShown ?? false}
         onBack={() => toTab('smoke')}
-        onAdded={(sightingId) => setRoute({ kind: 'tab', tab: 'smoke', saved: sightingId })}
+        onAdded={(sightingId) =>
+          setRoute({ kind: 'tab', tab: 'smoke', saved: sightingId, ...atHere })
+        }
         {...(hasDeviceOrientation && onModeChange !== undefined
           ? { onTrySimulator: () => onModeChange('simulation') }
           : {})}
@@ -280,7 +291,7 @@ function Shell({
     content = (
       <InboxSheet
         onClose={() => toTab(route.back)}
-        onTaken={(line) => setRoute({ kind: 'tab', tab: 'smoke', line })}
+        onTaken={(line) => setRoute({ kind: 'tab', tab: 'smoke', line, ...atHere })}
       />
     );
   } else if (route.kind === 'privacy') {
@@ -316,8 +327,10 @@ function Shell({
             mark: shareMark(snapshot.state, sightingId),
           })
         }
-        {...(route.saved === undefined ? {} : { saved: { sightingId: route.saved } })}
-        {...(route.line === undefined ? {} : { statusLine: route.line })}
+        {...(route.saved === undefined || !ownsNotice
+          ? {}
+          : { saved: { sightingId: route.saved } })}
+        {...(route.line === undefined || !ownsNotice ? {} : { statusLine: route.line })}
         onInbox={inbox}
         onPrivacy={privacy}
         {...(reviewerPath === null ? {} : { reviewerPath })}

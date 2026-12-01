@@ -163,6 +163,23 @@ describe('SmokeScreen in every state (design §9)', () => {
     );
   });
 
+  // Req 6.9 as amended 2026-12-01: the plain sentence is on the result card, under the position,
+  // and no longer inside "Details and limits".
+  it('puts the distance from you on the result card, right under the position and outside "Details and limits"', () => {
+    const s = show([postsIncident(['west', 'east'])]);
+    const card = s.getByTestId('fix-words');
+    const fromYou = s.getByTestId('from-you');
+    expect(card.contains(fromYou)).toBe(true);
+    expect(fromYou.closest('details, [data-disclosure]')).toBeNull();
+    const order = [...card.querySelectorAll('[data-testid]')].map((e) =>
+      e.getAttribute('data-testid'),
+    );
+    expect(order.indexOf('from-you')).toBe(order.indexOf('fix-headline') + 1);
+    expect(order.indexOf('from-you')).toBeLessThan(order.indexOf('first-basis'));
+    // Once only: the details no longer repeat it.
+    expect(s.getAllByTestId('from-you')).toHaveLength(1);
+  });
+
   it('a Fix with the phone\u2019s position unknown: no distance from you', () => {
     const s = show([allReceived(postsIncident(['west', 'east']))]);
     expect(s.getByTestId('fix-headline')).toBeTruthy();

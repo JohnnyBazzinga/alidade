@@ -80,7 +80,7 @@ Criteria no test cites by number are listed with what covers them.
 | 8.4 | math/session/step, math/session/step.property |
 | 8.5 | math/session/step |
 | 8.6 | math/session/step |
-| 8.7 | math/session/step, math/session/notice-lifetime (records that a failure Notice outlives later good samples; Open question 14) |
+| 8.7 | math/session/step, math/session/notice-lifetime (2026-12-01: a failed sample's Notice is marked and cleared by the next accepted sample; the Notices of a refused action, a Position fix, a Declination and a late permission result are not), math/session/notice-lifetime.property (P-8.17) |
 | 8.8 | math/session/step |
 | 8.9 | math/session/step.property |
 | 8.10 | math/session/step.property |
@@ -90,6 +90,7 @@ Criteria no test cites by number are listed with what covers them.
 | 8.14 | math/session/step, math/session/yaw-loss.property |
 | 8.15 | math/session/step, math/session/yaw-loss.property |
 | 8.16 | math/session/freeze.property, math/session/step.property, math/session/yaw-loss, math/session/yaw-loss.property |
+| 8.17 | math/session/notice-lifetime.property (P-8.17), math/session/notice-lifetime |
 | 9.1 | components/Readout |
 | 9.2 | math/session/readout |
 | 9.3 | math/session/readout |
@@ -260,4 +261,4 @@ Criteria no test cites by number are listed with what covers them.
 | 22.16 | components/theme/themes (Mira's colours, shapes, fonts, flags and map), components/theme/palette (Mira's pairs at 7), components/theme/apply-theme, components/theme (the stacks as `var()` with the system's as fallback), components/ControlBar, components/Disclosure, components/StatusCard (the tile radius, the control's fill and edge) |
 | 22.17 | components/dial (the lens and its ring, the crosshair, no brackets, the numeral and caption, Details and the tiles, the Frozen badge, the bar's round Back; the lens's size), components/Icon, components/icon-use (an icon alone only with a name), math/dial.property (P-22.2, the lens's side); the status card at `15` and `13` and the sizes are by the same files, the reserves by Vigia's sight-first-screen |
 | 22.18 | components/dial ((a) the bezel turned, still, no north; (b) the flow layout in Mira), math/dial.property (P-22.1, the bezel's turn and its north tick), components/SceneImage ((c) the landscape, the plume, the label; the dark sky unchanged in Field) |
-| 22.19 | site-page ((b) Mira's colours, the two cards' words, the skeleton card, the fonts as data, fluid width by structure; the page's drawing and the sizes of its text are Device check 12), nonius theme-entry and fix-mira ((a) Nonius in Mira) |
+| 22.19 | site-page ((b) Mira's colours, (c) the two links of each card and which is primary by pointer, the two cards' words, the skeleton card, the fonts as data, fluid width by structure; the page's drawing and the sizes of its text are Device check 12), nonius theme-entry and fix-mira ((a) Nonius in Mira) |

@@ -146,7 +146,7 @@ describe('the flow from a first sighting to a joined smoke, step by step', () =>
 
     // 7. Join ends on the Smoke screen, at its top, with the line and the new result.
     a.main().scrollTop = 200;
-    await a.tap('Join the two smokes');
+    await a.tap('Add it to this smoke');
     expect(a.queryByTestId('inbox-sheet')).toBeNull();
     expect(a.getByTestId('smoke-screen')).toBeTruthy();
     expect(a.main().scrollTop).toBe(0);

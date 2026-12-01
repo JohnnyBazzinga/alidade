@@ -22,12 +22,15 @@ import {
   COMPASS_ONE_LINE_TEXT,
   HOME_LEAD,
   HOME_TITLE,
+  NEXT_HERE_LINE,
+  NEXT_HERE_TITLE,
   NEXT_MOVE_LINE,
   NEXT_MOVE_TITLE,
   WAITING_LINE,
   NEXT_SEND_LINE,
   NEXT_SEND_TITLE,
   NOT_CALLING_LINE_TEXT,
+  SIM_SEND_ACROSS_TEXT,
   smokeStateCaption,
 } from '../math/texts';
 import { AdviceView } from './AdviceView';
@@ -381,6 +384,14 @@ export function SmokeScreen({
     open !== null && open.assessment.ok && usedCount === 1 && !located
       ? open.assessment.value.used[0]
       : undefined;
+  // Every sighting the smoke holds came from another phone and none was taken here: the person on
+  // this phone is at another place, which is what the smoke needs (Req 22.18 as amended 2026-12-01).
+  const receivedOnly =
+    open !== null &&
+    open.incident.entries.length > 0 &&
+    open.incident.entries.every((e) => e.sighting.origin === 'received');
+  const moveTitle = move?.title ?? (receivedOnly ? NEXT_HERE_TITLE : NEXT_MOVE_TITLE);
+  const moveLine = move?.line ?? (receivedOnly ? NEXT_HERE_LINE : NEXT_MOVE_LINE);
   // Right after a capture with more than one sighting, "Send this sighting" is the primary action
   // and this one is secondary.
   const sendIsPrimary = saved !== undefined && savedEntry !== undefined && single === undefined;
@@ -553,6 +564,12 @@ export function SmokeScreen({
               <p data-testid="smoke-state" style={LOOK.caption}>
                 {smokeStateCaption(usedCount, located)}
               </p>
+              {/* In the Simulator, once every post has sighted: a post is a phone (Req 22.19 (i)). */}
+              {sendIsNext && usedCount === 1 && !located && (
+                <p data-testid="send-across" style={LOOK.dim}>
+                  {SIM_SEND_ACROSS_TEXT}
+                </p>
+              )}
               {usedCount === 1 && !located && (
                 <h1
                   data-testid="check-statement"
@@ -570,7 +587,7 @@ export function SmokeScreen({
                   type="button"
                   {...(!waitingIsPrimary ? { 'data-primary': 'true' } : {})}
                   data-choice="true"
-                  aria-label={move?.title ?? NEXT_MOVE_TITLE}
+                  aria-label={moveTitle}
                   onClick={move?.onGo ?? onSight}
                   style={{
                     ...LOOK.optionButton,
@@ -580,8 +597,8 @@ export function SmokeScreen({
                 >
                   <OptionWords
                     icon="crosshair"
-                    title={move?.title ?? NEXT_MOVE_TITLE}
-                    sub={move?.line ?? NEXT_MOVE_LINE}
+                    title={moveTitle}
+                    sub={moveLine}
                     dim={waitingIsPrimary}
                   />
                 </button>

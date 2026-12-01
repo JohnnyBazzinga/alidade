@@ -97,11 +97,60 @@ describe('the reviewer’s step line (Req 17.7, 22.19)', () => {
     expect(reviewerStep([west({ sightings: 1, waiting: 1 }), east({ sightings: 1 })], 'west')).toBe(
       'Step 4 of 4 · Add the sighting waiting here: the same smoke',
     );
-    expect(reviewerStep([west({ sightings: 2, located: true }), east()], 'west')).toBe(
-      'Done · the smoke is located: Show on map',
+    // Done needs every post to have sighted (2026-12-01): the old test said Done after one phone's
+    // two sightings while the East post had none of its own.
+    expect(
+      reviewerStep([west({ sightings: 1, located: true }), east({ sightings: 1 })], 'west'),
+    ).toBe('Done · the smoke is located: Show on map');
+    expect(
+      reviewerStep([west({ sightings: 1, located: true }), east({ sightings: 1 })], 'east'),
+    ).toBe('Done · the smoke is located on the phone at the West post');
+  });
+
+  // Req 22.19 (f1) to (f3) as amended 2026-12-01: the reviewer who walked "Three posts" was told to
+  // send after the East post while the card asked for the Side post, and was told Done after two.
+  const side = (o: Partial<PostState> = {}) => post({ id: 'side', name: 'Side post', ...o });
+  it('counts one step for each post, then send, then add: "of 5" for three posts', () => {
+    const three = (a: Partial<PostState>, b: Partial<PostState>, c: Partial<PostState>) => [
+      west(a),
+      east(b),
+      side(c),
+    ];
+    expect(reviewerStep(three({}, {}, {}), 'west')).toBe(
+      'Step 1 of 5 · Sight the smoke from the West post',
     );
-    expect(reviewerStep([west({ sightings: 2, located: true }), east()], 'east')).toBe(
-      'Done · the smoke is located on the phone at the West post',
+    expect(reviewerStep(three({ sightings: 1 }, {}, {}), 'west')).toBe(
+      'Step 2 of 5 · Sight it from the East post',
+    );
+    // After the East post: the next step is the Side post, as the card says, not to send.
+    expect(reviewerStep(three({ sightings: 1 }, { sightings: 1 }, {}), 'east')).toBe(
+      'Step 3 of 5 · Sight it from the Side post',
+    );
+    expect(reviewerStep(three({ sightings: 1 }, { sightings: 1 }, {}), 'side')).toBe(
+      'Step 3 of 5 · Sight the smoke from here, the Side post',
+    );
+    const all = { sightings: 1 };
+    expect(reviewerStep(three(all, all, all), 'side')).toBe(
+      'Step 4 of 5 · Send this sighting to the phone at the West post',
+    );
+    expect(reviewerStep(three({ ...all, waiting: 1 }, all, all), 'west')).toBe(
+      'Step 5 of 5 · Add the sighting waiting here: the same smoke',
+    );
+  });
+
+  it('says Done only when every post has sighted and the located phone holds a sighting from each', () => {
+    const located = { sightings: 1, located: true };
+    const all = { sightings: 1 };
+    // Two of three sighted and a position on the West phone: not done, the Side post is next.
+    expect(reviewerStep([west({ ...located, held: 2 }), east(all), side()], 'west')).toBe(
+      'Step 3 of 5 · Sight it from the Side post',
+    );
+    // All three have sighted but the position was made from two: not done yet.
+    expect(reviewerStep([west({ ...located, held: 2 }), east(all), side(all)], 'west')).toBe(
+      'Step 4 of 5 · Send this sighting to the phone at the East post',
+    );
+    expect(reviewerStep([west({ ...located, held: 3 }), east(all), side(all)], 'west')).toBe(
+      'Done · the smoke is located: Show on map',
     );
   });
 });
@@ -222,9 +271,88 @@ describe('the judge’s path in the Simulator (22.19 (a), (f))', () => {
     expect(m.getByTestId('inbox-sheet')).toBeTruthy();
     expect(step()).toBe('Step 4 of 4 · Add the sighting waiting here: the same smoke');
     await m.click('It is the same smoke as the one I have open');
-    await m.click('Join the two smokes');
+    await m.click('Add it to this smoke');
     expect(step()).toBe('Done · the smoke is located: Show on map');
     const map = within(m.getByTestId('primary-row')).getByRole('button', { name: 'Show on map' });
     expect(map.dataset.primary).toBe('true');
+  });
+});
+
+// Req 22.19 (f1) to (f3), (h), (i) as amended 2026-12-01: the reviewer who walked every scene.
+describe('the scene "Three posts" (22.19 (f))', () => {
+  const primaryCard = (m: ReturnType<typeof mountSimulation>) =>
+    [
+      ...m.container.querySelectorAll<HTMLElement>(
+        '[data-testid="next-step"] [data-primary="true"]',
+      ),
+    ]
+      .map((b) => b.getAttribute('aria-label'))
+      .join('|');
+
+  it('gives the same next step in the step line and in the yellow card, and says Done only after the third sighting is in', async () => {
+    const m = mountSimulation();
+    await m.settle();
+    await m.chooseScene('three-posts');
+    const step = () => m.getByTestId('reviewer-step').textContent;
+    expect(step()).toBe('Step 1 of 5 · Sight the smoke from the West post');
+    await m.sight('west', 'crosshair', 'new');
+    expect(step()).toBe('Step 2 of 5 · Sight it from the East post');
+    expect(primaryCard(m)).toBe('Sight it from the East post');
+    await m.sight('east', 'crosshair', 'new');
+    // The step line used to say "Send this sighting to the phone at the West post" here.
+    expect(step()).toBe('Step 3 of 5 · Sight it from the Side post');
+    expect(primaryCard(m)).toBe('Sight it from the Side post');
+    await m.sight('side', 'crosshair', 'new');
+    expect(step()).toBe('Step 4 of 5 · Send this sighting to the phone at the West post');
+    expect(primaryCard(m)).toBe('Send this sighting');
+    // Two sightings reach the West phone: it has a position, and the step is still not Done.
+    await m.switchTo('side');
+    await m.shareOwnSightingTo('the phone at the west post');
+    await m.switchTo('west');
+    await m.addByJoining();
+    expect(step()).not.toMatch(/^Done/);
+    await m.switchTo('east');
+    await m.shareOwnSightingTo('the phone at the west post');
+    await m.switchTo('west');
+    await m.addByJoining();
+    expect(m.getByTestId('reviewer-step').textContent).toBe(
+      'Done · the smoke is located: Show on map',
+    );
+  });
+});
+
+describe('a notice belongs to the phone where it happened (22.19 (h))', () => {
+  it('"Joined: 2 sightings" stays on the phone that joined and does not follow the reviewer to the other post', async () => {
+    const m = mountSimulation();
+    await m.settle();
+    await m.sight('west', 'crosshair', 'new');
+    await m.sight('east', 'crosshair', 'new');
+    await m.switchTo('east');
+    await m.shareOwnSightingTo('the phone at the west post');
+    await m.switchTo('west');
+    await m.click(/Add a sighting someone sent me/);
+    await m.click('It is the same smoke as the one I have open');
+    await m.click('Add it to this smoke');
+    expect(m.getByTestId('status-line').textContent).toBe('Joined: 2 sightings');
+    await m.switchTo('east');
+    expect(m.queryByTestId('status-line')).toBeNull();
+    // Back on the phone that made it, the line is still its own.
+    await m.switchTo('west');
+    expect(m.getByTestId('status-line').textContent).toBe('Joined: 2 sightings');
+  });
+});
+
+describe('"1 of 2 places" after a sighting on each post (22.19 (i))', () => {
+  const HINT = 'Each post is its own phone. Send this sighting across.';
+  it('says under the caption that each post is its own phone, only once every post has sighted', async () => {
+    const m = mountSimulation();
+    await m.settle();
+    await m.sight('west', 'crosshair', 'new');
+    expect(m.getByTestId('smoke-state').textContent).toMatch(/^1 of 2 places/);
+    expect(m.queryByText(HINT)).toBeNull();
+    await m.sight('east', 'crosshair', 'new');
+    expect(m.getByTestId('smoke-state').textContent).toMatch(/^1 of 2 places/);
+    const hint = m.getByText(HINT);
+    expect(m.getByTestId('smoke-state').nextElementSibling).toBe(hint);
   });
 });

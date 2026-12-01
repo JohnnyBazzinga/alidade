@@ -358,7 +358,7 @@ export interface VigiaParameters {
   readonly fairEllipseRatio: number;          // 1.5
   readonly maxCodeLengthChars: number;        // 2 048
   readonly maxLinkLengthChars: number;        // 160
-  readonly maxEmergencyTextChars: number;     // 900 (800 before 2026-11-19)
+  readonly maxEmergencyTextChars: number;     // 1010 (900 before 2026-12-01, 800 before 2026-11-19)
   // second release, with the hotspot Overlay: hotspotGridDeg 0.5, hotspotMarginCells 1, hotspotDayRange 2 (FIRMS allows 1 to 5),
   //   maxHotspotAgeMs 24 h, maxHotspotCount 500, maxHotspotBoxDeg2 16 (square degrees)
   readonly windGridDeg: number;               // 0.1
@@ -647,6 +647,8 @@ Why. Two people who see smoke each take a sighting first and exchange codes afte
 
 **The Inbox sheet (§9).** For a card whose Incident id is held (current or former): "For the smoke you have open" if the holder is the open Incident, else "For another smoke on this phone"; **Add**, no question (as today). For an id that is not held **and an Incident is open**: the card says it is for a smoke this phone does not have, and offers **two answers of equal weight, neither preselected, beside Ignore**: "It is the same smoke as the one I have open" and "It is a different smoke". The first opens a confirmation that says that joining crosses all the sightings into one position, that two different columns of smoke must not be joined, and that a join is not taken back (its sightings can still be hidden or deleted one by one), with "Join the two smokes" and "Not now"; the second is today's confirmation ("Open this as a new smoke on this phone?"). A refusal of the join is shown through `messageFor` on the card. **With no Incident open** the card is as today: one button, "Open it as a new smoke on this phone", with its confirmation. The store's `joinFromInbox(code)` dispatches `joinIncident` for that card's item and removes it from the Inbox; the cards of the same Incident that still wait are then cards of a held id.
 
+*(2026-12-01, Req 4.8 and 4.13 as amended.)* **With no Incident open** the card is no longer "for a smoke this phone does not have" with a second confirmation: its title is "Someone sighted smoke and sent you its direction", its line says to add it and sight the same smoke from where the person is, and its one primary control "Add it" opens the smoke at once (`addFromInbox(code, true)`), with the line "New smoke opened: 1 sighting". The confirmation of a **join** is titled "Add it to this smoke?", shows the direction and the age of the sighting from the Inbox item, and has "Add it to this smoke" and "Cancel". *Rejected:* dropping the join's confirmation (both judges said to keep it, and a join cannot be undone); keeping "Join the two smokes" (it read as a new question right after the answer).
+
 **P-4.7** gains `joinIncident` (and the former ids in the reference model and in the reload). **P-4.10** (Req 4.10) is new: the generator and the checks are in §11.
 
 ### 7.5 The stored format and its parser (`math/incident/storage-format.ts`, D4)
@@ -733,6 +735,7 @@ Lines joined by a line feed; a line is present only as stated. With `mode === 's
 4. the `basis` line
 5. the `geometry` line (the same words as the Fix, Req 14.6; the `warnings` of §7.8 are not repeated: the geometry line and the set-aside count in line 4 say the same)
 5a. what the count could not check (amended 2026-11-19, Req 14.11), with two used Sightings `Two sightings cannot check each other.`, with three `Three sightings can show that they disagree, but not which one is off.`, with four or more no line (the screen's statements of §7.7 say the same at more length; these are shorter so that the worst case stays readable)
+5b. *(2026-12-01, Req 14.1 as amended.)* the order is: line 1, the position (line 2 of the earlier template), then, if `includeOwnPosition` and `ownPosition`, `fromYouWords(fix, ownPosition, parameters)` (its failure is the text's failure), then the basis, the geometry, 5a and 6, then line 7, **then the line with the semi-axes (the old line 3)**, then line 8. The worst case grows from 899 to **1010** characters (the sentence of 110 characters with `over 1000 km` twice and `north-east`, and a line feed).
 6. if `includeOwnPosition` and `ownPosition`: `My own position: ${positionText(own, accuracyM)}, known to about ${lengthText95(accuracyM)}.` (the decimals from the accuracy)
 7. `These positions come from phone compass sightings, which are off by several degrees.`
 8. `Written at ${clockTextUtc(nowUtcMs)}. The app that wrote this does not call or notify anyone.`

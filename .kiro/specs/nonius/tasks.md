@@ -123,3 +123,7 @@ Vigia's working rules (`.kiro/specs/vigia/tasks.md`, "Working rules for every ta
     - _Requirements: 16.2, 16.3_
   - [x] 14.3 The Fix screen. `fix-mira.test.tsx` (the header and its caption; the title and the start words; the order dial, calibration, rule, How it works; the dial's button, yellow or outline; the warning card and Measure in it; the drawing's label; with sights, calibration before position before dial, one primary; the mode control's segments); `App.test.tsx` (the Fix screen's primary in the flow, the row empty; the header above the banner); the hostile registry's `leadAndRest`. `FixScreen.tsx`, `CalibrationCard.tsx`, `art/SunDial.tsx`, `art/TurnDrawing.tsx`, `art/art-colours.ts`, `ModeControl.tsx`, `SightsScreen.tsx`, the `h2` headings.
     - _Requirements: 16.3, 16.4, 9.3_
+
+- [x] 15. The way in on a laptop (2026-12-01, the two judges' walk; Req 13.1 and 16.3 as amended; skeleton-ui task 38.1 holds the landing page)
+  - [x] 15.1 `?mode=simulator` and the mode control first. Tests first, seen to fail: `Root.test.tsx` (`initialMode` with an address, Vigia's table), `App.test.tsx` (the control before the path and the Fix screen), `fix-mira.test.tsx` (the line "Try three Sun sights in a few minutes."). Code: `math/start-mode.ts`, `Root.tsx`, `main.tsx`, `App.tsx`, `ModeControl.tsx`; `purity.test.ts` and `hostile-totality.property.test.ts` list the new file. Task 13.4's placement (end of the Fix screen) is replaced.
+    - _Requirements: 13.1, 16.3_

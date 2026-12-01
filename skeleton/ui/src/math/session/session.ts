@@ -34,8 +34,13 @@ export interface StampedFailure {
   readonly atUtcMs: number;
 }
 
-/** A failure the Session records without changing its state; one at a time (design D23). */
-export type Notice = StampedFailure;
+/**
+ * A failure the Session records without changing its state; one at a time (design D23). `origin`
+ * is `'orientation_sample'` when it was born from an Orientation sample (a failed one, one the
+ * history refuses, or one stamped later than its event): the next sample the history accepts
+ * clears such a Notice and no other (Req 8.7 as amended 2026-12-01).
+ */
+export type Notice = StampedFailure & { readonly origin?: 'orientation_sample' };
 
 /** The Ray offset the user chose by tapping the frozen image, with what it is made of. */
 export interface Mark {

@@ -326,6 +326,47 @@ describe('the next step after one sighting (Req 22.18)', () => {
     expect(s.calls).toEqual(['sight', `send:${id}`]);
   });
 
+  // Req 22.18 as amended 2026-12-01: "Move and sight again" is for the person who sighted it.
+  const receivedOnly = (incident: Incident): Incident => ({
+    ...incident,
+    entries: incident.entries.map((e) => ({
+      ...e,
+      sighting: { ...e.sighting, origin: 'received' as const, receivedUtcMs: 1 },
+    })),
+  });
+
+  it('asks the receiver to "Sight it from here" when every sighting was received and none was taken on this phone', () => {
+    const s = show([receivedOnly(postsIncident(['west']))]);
+    const [first] = [...s.getByTestId('next-step').querySelectorAll<HTMLButtonElement>('button')];
+    expect(first?.getAttribute('aria-label')).toBe('Sight it from here');
+    expect(first?.dataset.primary).toBe('true');
+    expect(first?.textContent).toContain('You are at another place: that is what it needs');
+    expect(s.queryByRole('button', { name: 'Move and sight again' })).toBeNull();
+    expect(s.getByTestId('smoke-screen').textContent).not.toContain('Walk or drive sideways first');
+    fireEvent.click(first as HTMLButtonElement);
+    expect(s.calls).toEqual(['sight']);
+  });
+
+  it('keeps "Move and sight again" when one sighting was taken on this phone, even beside a received one', () => {
+    const mixed = postsIncident(['west', 'east']);
+    const incident: Incident = {
+      ...mixed,
+      entries: mixed.entries.map((e, i) =>
+        i === 0
+          ? e
+          : { ...e, sighting: { ...e.sighting, origin: 'received' as const, receivedUtcMs: 1 } },
+      ),
+      // One sighting is set aside, so that one is used and there is no position: the card shows.
+    };
+    const hiddenSecond: Incident = {
+      ...incident,
+      entries: incident.entries.map((e, i) => (i === 1 ? { ...e, hidden: true } : e)),
+    };
+    const s = show([hiddenSecond]);
+    expect(s.getByRole('button', { name: 'Move and sight again' })).toBeTruthy();
+    expect(s.queryByRole('button', { name: 'Sight it from here' })).toBeNull();
+  });
+
   it('keeps the two steps when the user comes back later, naming the sighting and its age', () => {
     const s = show([postsIncident(['west'])]);
     expect(s.getByTestId('next-step')).toBeTruthy();

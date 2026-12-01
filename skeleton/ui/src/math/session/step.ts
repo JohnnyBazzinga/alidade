@@ -79,6 +79,17 @@ function refused(session: Session, failure: UiFailure, atUtcMs: number): StepRes
   return { session: { ...session, notice: stamp(failure, atUtcMs) }, effects: NO_EFFECTS };
 }
 
+/** The Session with a Notice born from an Orientation sample (Req 8.7 as amended 2026-12-01). */
+function refusedSample(session: Session, failure: UiFailure, atUtcMs: number): StepResult {
+  return {
+    session: {
+      ...session,
+      notice: { ...stamp(failure, atUtcMs), origin: 'orientation_sample' },
+    },
+    effects: NO_EFFECTS,
+  };
+}
+
 /** An event that changed the Session and succeeded: it clears the Notice (D23). */
 function accepted(session: Session, effects: readonly SessionEffect[] = NO_EFFECTS): StepResult {
   return { session: { ...session, notice: null }, effects };
@@ -165,13 +176,15 @@ function onData(
       return event.result.ok ? dropped(session) : refused(session, event.result, timeUtcMs);
     }
     case 'sample': {
-      if (!event.result.ok) return refused(session, event.result, timeUtcMs);
+      if (!event.result.ok) return refusedSample(session, event.result, timeUtcMs);
       if (laterThanEvent(event.result.value.timeUtcMs, event.timeUtcMs)) {
-        return refused(session, err('invalid_number', { field: 'timeUtcMs' }), timeUtcMs);
+        return refusedSample(session, err('invalid_number', { field: 'timeUtcMs' }), timeUtcMs);
       }
       const history = addOrientationSample(session.history, event.result.value);
-      if (!history.ok) return refused(session, history, timeUtcMs);
-      let next: Session = { ...session, history: history.value };
+      if (!history.ok) return refusedSample(session, history, timeUtcMs);
+      // A sample the history accepts clears the Notice born from a sample, and no other.
+      const notice = session.notice?.origin === 'orientation_sample' ? null : session.notice;
+      let next: Session = { ...session, history: history.value, notice };
       if (next.state === 'live' && readoutDue(next, timeUtcMs, parameters)) {
         next = publish(next, timeUtcMs, parameters);
       }
@@ -346,7 +359,9 @@ function onAction(
  *
  * A Notice is cleared by the next action or state-changing event that succeeds. Background data
  * that arrives continuously (samples, Frame resets, positions, Declinations) and `tick` neither
- * clear nor set one on success, so that a Notice is not wiped 50 times a second (design D23).
+ * clear nor set one on success, so that a Notice is not wiped 50 times a second (design D23). The
+ * one exception (Req 8.7 as amended 2026-12-01): a sample the history accepts clears a Notice
+ * that was born from an Orientation sample.
  */
 export function step(
   session: Session,

@@ -65,6 +65,7 @@ const SOURCES: readonly string[] = [
   'src/math/degrees.ts',
   'src/math/messages.ts',
   'src/math/parameters.ts',
+  'src/math/start-mode.ts',
   'src/reasons.ts',
   'src/result.ts',
   // task group 3
@@ -209,6 +210,7 @@ function scan(view: keyof View, pattern: RegExp): Rule['violates'] {
 const DEG_FILES = [
   'src/math/degrees.ts',
   'src/math/parameters.ts',
+  'src/math/start-mode.ts',
   'src/defaults.ts',
   'src/math/sun/sun-wrapper.ts',
   'src/math/fix/advice.ts',

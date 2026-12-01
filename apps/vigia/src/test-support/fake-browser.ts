@@ -68,6 +68,8 @@ export interface FakeNavigatorOptions {
 export interface FakeNavigator extends NavigatorLike {
   readonly written: string[];
   readonly shared: string[];
+  /** The whole data of each call to `share`, in order (Req 10.1 as amended 2026-12-01). */
+  readonly sharedData: { readonly url: string; readonly text?: string }[];
 }
 
 export function createFakeNavigator(options: FakeNavigatorOptions = {}): FakeNavigator {
@@ -75,6 +77,7 @@ export function createFakeNavigator(options: FakeNavigatorOptions = {}): FakeNav
   const shareMode = options.share ?? 'ok';
   const written: string[] = [];
   const shared: string[] = [];
+  const sharedData: { readonly url: string; readonly text?: string }[] = [];
   const clipboard = {
     writeText(this: unknown, text: string): Promise<void> {
       if (this !== clipboard) illegal();
@@ -87,15 +90,20 @@ export function createFakeNavigator(options: FakeNavigatorOptions = {}): FakeNav
   const navigator: FakeNavigator = {
     written,
     shared,
+    sharedData,
     clipboard: clipboardMode === 'absent' ? undefined : clipboard,
     share:
       shareMode === 'absent'
         ? undefined
-        : function share(this: unknown, data: { readonly url: string }): Promise<void> {
+        : function share(
+            this: unknown,
+            data: { readonly url: string; readonly text?: string },
+          ): Promise<void> {
             if (this !== navigator) illegal();
             if (shareMode === 'throw') throw named('SecurityError', 'sync');
             if (shareMode === 'reject') return Promise.reject(named('AbortError', 'cancelled'));
             shared.push(data.url);
+            sharedData.push(data);
             return Promise.resolve();
           },
   };

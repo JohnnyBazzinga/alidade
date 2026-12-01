@@ -2,11 +2,10 @@
 // which always has its Ellipse, so no position reaches this component without its uncertainty.
 // Two parts, because the first screen of a smoke with a Fix was 287 words long:
 //   - `first`: a disagreement (in the alert's colour, first), the position with its 95 % radius in
-//     one sentence, how many sightings it rests on, and every warning that applies, poor geometry
-//     with its sentence included;
+//     one sentence, the distance from this phone in plain words (2026-12-01), how many sightings
+//     it rests on, and every warning that applies, poor geometry with its sentence included;
 //   - `details`: the 95 % area, what it rests on with the ages and the number set aside, the
-//     distance from this phone with its interval, the geometry sentence when the class is not
-//     `poor`, and what the ellipse does and does not say.
+//     geometry sentence when the class is not `poor`, and what the ellipse does and does not say.
 
 import type { Fix } from '@alidade/core';
 import { useMemo } from 'react';
@@ -68,6 +67,16 @@ export function FixWordsView({
             <p data-testid="fix-headline" style={{ ...LOOK.readout, fontWeight: 700 }}>
               {w.headline}
             </p>
+            {/* The plain sentence, under the position, in the same row: Mira's card keeps its two
+                icons (Req 6.4 as amended 2026-12-01). */}
+            {fromYou !== null &&
+              (fromYou.ok ? (
+                <p data-testid="from-you" style={{ ...LOOK.text, marginTop: 4 }}>
+                  {fromYou.value}
+                </p>
+              ) : (
+                <FailureNotice failure={fromYou} />
+              ))}
           </IconRow>
           <IconRow icon="pins">
             <p data-testid="first-basis" style={LOOK.text}>
@@ -97,14 +106,6 @@ export function FixWordsView({
   return (
     <>
       <p style={LOOK.text}>{w.area}</p>
-      {fromYou !== null &&
-        (fromYou.ok ? (
-          <p data-testid="from-you" style={LOOK.readout}>
-            {fromYou.value}
-          </p>
-        ) : (
-          <FailureNotice failure={fromYou} />
-        ))}
       <p style={LOOK.text}>{w.basis}</p>
       {!poor && <p style={LOOK.text}>{w.geometry}</p>}
     </>

@@ -63,6 +63,18 @@ describe('shareLink and canShare', () => {
     expect(navigator.shared).toEqual(['https://app.example.test/#ABC']);
   });
 
+  // Req 10.1 as amended 2026-12-01: a message app showed a bare link.
+  it('shares the link with the text that says what to do with it', async () => {
+    const navigator = createFakeNavigator();
+    await createClipboard(navigator).shareLink('https://app.example.test/#ABC');
+    expect(navigator.sharedData).toEqual([
+      {
+        url: 'https://app.example.test/#ABC',
+        text: 'I sighted smoke. Open this and sight it from where you are.',
+      },
+    ]);
+  });
+
   it('without navigator.share, canShare is false and shareLink is clipboard_unavailable', async () => {
     const navigator = createFakeNavigator({ share: 'absent' });
     const clipboard = createClipboard(navigator);

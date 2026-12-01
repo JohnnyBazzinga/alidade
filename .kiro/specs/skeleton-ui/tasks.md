@@ -739,3 +739,9 @@ into the skeleton-sensors requirements.
     - _Requirements: 17.4_
   - [x] 37.5 The round Back of "Other ways to set north" (2026-11-29, the UX review; Req 13.18 as amended; Vigia Req 22.21, task 27.9). Tests first, seen to fail: `SightingScreen.docked-parts.test.tsx` (the view's first child is a round control named "Back" with a chevron-left alone; it goes back as before). Code: `SightingScreen.tsx`. Nonius and the Playground do not use the docked layout; their suites are unchanged.
     - _Requirements: 13.18_
+
+- [x] 38. Two fixes from the two judges' walk (2026-12-01; first of three prompts; Vigia task group 28 and Nonius task group 15 hold the rest of item 1 and items 3 to 5)
+  - [x] 38.1 The landing page's two links per card (Req 22.19 (c)). Tests first, seen to fail: `site-page.test.ts` (the links; each card holds the simulator link then the phone link; the media blocks `(pointer: fine)` and `not all and (pointer: fine)` order them and make one yellow). Code: `site/index.html`, no script.
+    - _Requirements: 22.19_
+  - [x] 38.2 A Notice born from a sample (Req 8.7 as amended, 8.17; Open question 14 closed; design D35.9). Tests first, seen to fail: `notice-lifetime.test.ts` (task 34.1's test now records the new rule: cleared by the next accepted sample; a refused action, Position fix, Declination or late permission result is not cleared by one; a successful action still clears), `notice-lifetime.property.test.ts` (P-8.17, 5 000 cases). Code: `Notice.origin`, `step.ts` `refusedSample` and the clear in the `sample` branch. `step.test.ts` follows: the sample's Notice carries `origin`.
+    - _Requirements: 8.7, 8.17_

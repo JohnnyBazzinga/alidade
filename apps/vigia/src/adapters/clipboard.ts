@@ -3,12 +3,14 @@
 // made as a method of its object, as a browser needs. A browser that has none of it, or refuses,
 // gives `clipboard_unavailable` with the error's name; nothing is thrown (Req 2.1).
 
+import { SHARE_MESSAGE_TEXT } from '../math/texts';
 import { err, ok, type VigiaResult } from '../result';
 
 /** The part of the browser's navigator this adapter uses. */
 export interface NavigatorLike {
   readonly clipboard?: { writeText(text: string): Promise<void> } | undefined;
-  readonly share?: ((data: { readonly url: string }) => Promise<void>) | undefined;
+  readonly share?:
+    ((data: { readonly url: string; readonly text?: string }) => Promise<void>) | undefined;
 }
 
 export interface VigiaClipboard {
@@ -44,7 +46,7 @@ export function createClipboard(navigatorLike: NavigatorLike): VigiaClipboard {
     async shareLink(link) {
       if (typeof navigatorLike.share !== 'function') return err('clipboard_unavailable');
       try {
-        await navigatorLike.share({ url: link });
+        await navigatorLike.share({ url: link, text: SHARE_MESSAGE_TEXT });
         return ok(undefined);
       } catch (error) {
         return failure(error);

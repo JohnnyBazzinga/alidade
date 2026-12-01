@@ -162,4 +162,13 @@ describe('the mode control (Req 13.1, 16.3)', () => {
     fireEvent.click(simulator);
     expect(changes).toEqual(['simulation']);
   });
+
+  // Req 16.3 as amended 2026-12-01.
+  it('carries the line that invites the Simulator, under its caption', () => {
+    const { getByTestId } = render(<ModeControl mode="device" onModeChange={() => undefined} />);
+    const text = getByTestId('mode-control').textContent ?? '';
+    expect(text.indexOf('Where the sights come from')).toBe(0);
+    expect(text).toContain('Try three Sun sights in a few minutes.');
+    expect(text.indexOf('Try three Sun sights')).toBeLessThan(text.indexOf('This phone'));
+  });
 });

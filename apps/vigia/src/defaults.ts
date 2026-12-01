@@ -78,7 +78,7 @@ export const MAX_LINK_LENGTH_CHARS = 160;
  * plain separate lines (the worst case is 896 characters: three sightings that disagree). Raised
  * from 800 on 2026-11-19 (Req 14.11). Unit: chars. Basis: judgement (900).
  */
-export const MAX_EMERGENCY_TEXT_CHARS = 900;
+export const MAX_EMERGENCY_TEXT_CHARS = 1010;
 
 /**
  * The nearest to the smoke that the next-sighting advice asks the user to stand: closer than

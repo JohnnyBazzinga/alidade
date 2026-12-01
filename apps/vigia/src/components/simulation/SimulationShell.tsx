@@ -212,6 +212,7 @@ export function SimulationShell(props: SimulationShellProps) {
         ),
         waiting: snapshot.inbox.length,
         located: fix !== null && fix.ok,
+        held: snapshot.open === null ? 0 : snapshot.open.incident.entries.length,
       };
     });
     // The next post to sight from: this one if its phone has not sighted, else another that has not.

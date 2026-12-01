@@ -29,8 +29,8 @@ export const LIMITS: readonly number[] = [
   1.5, // fairEllipseRatio
   2048, // maxCodeLengthChars
   160, // maxLinkLengthChars
-  900, // maxEmergencyTextChars
-  896, // least maxEmergencyTextChars: the worst case of the Emergency text
+  1010, // maxEmergencyTextChars
+  1009, // one under the least maxEmergencyTextChars: the worst case of the Emergency text
   731, // the worst case of the Emergency text with four or more Sightings
   63, // least maxLinkLengthChars
   50, // CODE_LENGTH

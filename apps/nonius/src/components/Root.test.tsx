@@ -14,9 +14,36 @@ import { initialMode, Root } from './Root';
 import { defaultSessionParameters } from '@alidade/ui';
 
 describe('initialMode', () => {
+  const PLAIN = 'https://app.example.test/nonius/';
   it('is simulation without the orientation event and device with it', () => {
-    expect(initialMode({ hasDeviceOrientation: false })).toBe('simulation');
-    expect(initialMode({ hasDeviceOrientation: true })).toBe('device');
+    expect(initialMode({ hasDeviceOrientation: false, address: PLAIN })).toBe('simulation');
+    expect(initialMode({ hasDeviceOrientation: true, address: PLAIN })).toBe('device');
+  });
+
+  // Req 13.1 as amended 2026-12-01: Vigia's rule. A laptop has the orientation event and no sensor.
+  it('is simulation with ?mode=simulator whatever the browser has: the first parameter, before a fragment', () => {
+    for (const address of [
+      'https://app.example.test/nonius/?mode=simulator',
+      'https://app.example.test/nonius/?a=1&mode=simulator&b=2',
+      'https://app.example.test/nonius/?mode=simulator#x',
+      'http://localhost:5173/?mode=simulator',
+    ])
+      expect(initialMode({ hasDeviceOrientation: true, address }), address).toBe('simulation');
+  });
+
+  it('stays device mode for any other address', () => {
+    for (const address of [
+      PLAIN,
+      'https://app.example.test/nonius/?mode=device',
+      'https://app.example.test/nonius/?mode=Simulator',
+      'https://app.example.test/nonius/?mode=simulator2',
+      'https://app.example.test/nonius/?mode=',
+      'https://app.example.test/nonius/?xmode=simulator',
+      'https://app.example.test/nonius/#?mode=simulator',
+      'https://app.example.test/nonius/?mode=a&mode=simulator',
+      '',
+    ])
+      expect(initialMode({ hasDeviceOrientation: true, address }), address).toBe('device');
   });
 });
 
@@ -28,7 +55,7 @@ function mount(hasDeviceOrientation: boolean) {
   const lib = new FakeMapLibre();
   const utils = render(
     <Root
-      startMode={initialMode({ hasDeviceOrientation })}
+      startMode={initialMode({ hasDeviceOrientation, address: 'https://app.example.test/nonius/' })}
       hasDeviceOrientation={hasDeviceOrientation}
       deviceEnvironment={t.environment}
       simulation={{

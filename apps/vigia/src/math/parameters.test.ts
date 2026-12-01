@@ -168,12 +168,12 @@ describe('checkParameters: the consistency of Req 19.3 and design §7.20, at and
     expect(checkParameters(withField('maxLinkLengthChars', 64)).ok).toBe(true);
   });
 
-  it('maxEmergencyTextChars must hold the worst case of the Emergency text: 899 (Req 14.11, 19.1)', () => {
-    expect(checkParameters(withField('maxEmergencyTextChars', 898))).toEqual(
+  it('maxEmergencyTextChars must hold the worst case of the Emergency text: 1010 (Req 14.11, 19.1, as amended 2026-12-01)', () => {
+    expect(checkParameters(withField('maxEmergencyTextChars', 1009))).toEqual(
       invalid('maxEmergencyTextChars'),
     );
-    expect(checkParameters(withField('maxEmergencyTextChars', 899)).ok).toBe(true);
-    expect(checkParameters(withField('maxEmergencyTextChars', 900)).ok).toBe(true);
+    expect(checkParameters(withField('maxEmergencyTextChars', 1010)).ok).toBe(true);
+    expect(checkParameters(withField('maxEmergencyTextChars', 1011)).ok).toBe(true);
   });
 });
 

@@ -15,8 +15,14 @@ import { incidentHolding, type InboxItem, type VigiaState } from '../math/incide
 import { relabelItem } from '../math/incident/join';
 import {
   countLineText,
+  INBOX_FIRST_ADD,
+  INBOX_FIRST_LINE,
+  INBOX_FIRST_TITLE,
   INBOX_WARNING_LINE_TEXT,
+  JOIN_CONFIRM_NO,
   JOIN_CONFIRM_TEXT,
+  JOIN_CONFIRM_TITLE,
+  JOIN_CONFIRM_YES,
   JOIN_HIDE_TEXT,
   NO_PROOF_TEXT,
   OPEN_NEW_CONFIRM_TEXT,
@@ -83,6 +89,9 @@ function Card({
   const heldCode = asHeld !== null && asHeld.ok ? asHeld.value.code : item.code;
   // An Incident is open: the code of a smoke this phone does not have may be of the same smoke.
   const asksSameSmoke = known === null && state.openIncidentId !== null;
+  // No smoke on this phone at all: nothing to join, so the card says what to do and asks once
+  // (Req 4.13, 2026-12-01).
+  const startsSmoke = known === null && state.openIncidentId === null;
   const direction = directionText(bearing.azimuthRad, bearing.azimuthSigmaRad);
   const accuracy = accuracyText(bearing.positionAccuracyM);
   const add = () => {
@@ -90,14 +99,32 @@ function Card({
     if (!result.ok) setFailure(result);
     else onTaken(countLineText('added', 1));
   };
+  const addAsNew = () => {
+    const result = store.addFromInbox(item.code, true);
+    if (!result.ok) return setFailure(result);
+    const opened = store
+      .getSnapshot()
+      .state.incidents.find((i) => i.entries.some((e) => e.code === item.code));
+    return onTaken(countLineText('opened', opened?.entries.length ?? 0));
+  };
   return (
     <li data-testid="inbox-card" style={{ ...LOOK.panel, listStyle: 'none' }}>
+      {startsSmoke && (
+        <>
+          <h2 style={{ ...LOOK.title, fontSize: 22, lineHeight: 1.15, letterSpacing: '-0.6px' }}>
+            {INBOX_FIRST_TITLE}
+          </h2>
+          <p style={LOOK.text}>{INBOX_FIRST_LINE}</p>
+        </>
+      )}
       {direction.ok && <p style={LOOK.readout}>Toward {direction.value} (true north)</p>}
       <p style={LOOK.text}>
         Taken {ageText(nowUtcMs - bearing.timeUtcMs)}
         {accuracy.ok && <>. Observer position known to {accuracy.value}</>}
       </p>
-      <p style={{ ...LOOK.text, fontWeight: 700 }}>{smokeText(item, state, inbox)}</p>
+      {!startsSmoke && (
+        <p style={{ ...LOOK.text, fontWeight: 700 }}>{smokeText(item, state, inbox)}</p>
+      )}
       {held !== undefined && (
         <p style={LOOK.dim}>
           {held.code === heldCode
@@ -150,12 +177,8 @@ function Card({
             </button>
           </>
         ) : known === null ? (
-          <button
-            type="button"
-            onClick={() => onConfirm({ kind: 'open', code: item.code })}
-            style={LOOK.button}
-          >
-            Open it as a new smoke on this phone
+          <button type="button" data-primary="true" onClick={addAsNew} style={LOOK.primaryButton}>
+            {INBOX_FIRST_ADD}
           </button>
         ) : (
           <button type="button" onClick={add} style={LOOK.button}>
@@ -181,7 +204,14 @@ function ConfirmView({
   readonly onCancel: () => void;
 }) {
   const store = useStore();
+  const { inbox, nowUtcMs } = useVigia();
   const ref = useOpenAtTop<HTMLElement>(`confirm-${confirming.kind}`);
+  // What is being added, from the card it came from (Req 4.8 as amended 2026-12-01).
+  const item = inbox.find((i) => i.code === confirming.code);
+  const direction =
+    item === undefined
+      ? null
+      : directionText(item.sighting.bearing.azimuthRad, item.sighting.bearing.azimuthSigmaRad);
   const [failure, setFailure] = useState<VigiaFailure | null>(null);
   const join = confirming.kind === 'join';
   const confirm = () => {
@@ -201,6 +231,19 @@ function ConfirmView({
   };
   return (
     <section ref={ref} data-testid="confirm-view" role="group" style={LOOK.alertPanel}>
+      {join && (
+        <>
+          <h1 style={{ ...LOOK.title, fontSize: 24, lineHeight: 1.15, letterSpacing: '-0.7px' }}>
+            {JOIN_CONFIRM_TITLE}
+          </h1>
+          {item !== undefined && (
+            <p style={LOOK.text}>
+              {direction !== null && direction.ok && <>Toward {direction.value} (true north). </>}
+              Taken {ageText(nowUtcMs - item.sighting.bearing.timeUtcMs)}
+            </p>
+          )}
+        </>
+      )}
       <p style={{ ...LOOK.text, color: ROLE_VARS.warnInk }}>
         <InlineIcon name="warning" colour={ROLE_VARS.warnIcon} />
         {join ? JOIN_CONFIRM_TEXT : OPEN_NEW_CONFIRM_TEXT}
@@ -208,10 +251,10 @@ function ConfirmView({
       {failure !== null && <FailureNotice failure={failure} />}
       <div style={LOOK.controls}>
         <button type="button" onClick={confirm} style={LOOK.button}>
-          {join ? 'Join the two smokes' : 'Open it as a new smoke'}
+          {join ? JOIN_CONFIRM_YES : 'Open it as a new smoke'}
         </button>
         <button type="button" onClick={onCancel} style={LOOK.button}>
-          Not now
+          {join ? JOIN_CONFIRM_NO : 'Not now'}
         </button>
       </div>
     </section>

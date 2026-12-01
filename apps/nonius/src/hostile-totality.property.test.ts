@@ -53,6 +53,7 @@ import { createFakeStorage } from './test-support/fake-storage';
 import { tileSetupFromEnvironment } from './math/tile-setup';
 import { catalogueSceneAt, sunScenes } from './math/scenes/sun-scenes';
 import { circleArc } from './math/sphere/circle-arc';
+import { simulatorRequested } from './math/start-mode';
 import {
   axisWords,
   calibrationText,
@@ -983,6 +984,15 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
     ),
     catalogueSceneAt,
     ([, , p], r) => expectParametersFirst(p, r),
+  ),
+  hostileEntry(
+    'simulatorRequested',
+    fc.tuple(fc.oneof(hostileString(), fc.constantFrom('https://a.example/?mode=simulator'))),
+    simulatorRequested,
+    ([address], result) => {
+      expect(typeof result).toBe('boolean');
+      if (result === true) expect(address).toContain('mode=simulator');
+    },
   ),
   hostileEntry('defaultParameters', fc.constant<[]>([]), defaultParameters),
   hostileEntry(

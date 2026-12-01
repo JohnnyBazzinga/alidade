@@ -123,6 +123,31 @@ describe('emergencyText: what it holds and what it never holds (Req 14.3, 14.7)'
     expect(none).toEqual(emergencyText(input(a, 'device', false), PARAMETERS));
   });
 
+  // Req 14.1 as amended 2026-12-01 (the two judges): the plain sentence is the second line, after
+  // the position; the semi-axes go to the end; the not-calling statement stays last (Req 14.5).
+  it('puts the plain sentence second, after the position, and the semi-axes at the end before "Written at"', () => {
+    const a = assessmentOfCase(c);
+    const text = emergencyText(input(a, 'device', true), PARAMETERS);
+    if (!text.ok) throw new Error('failed');
+    const lines = text.value.split('\n');
+    expect(lines[1]).toMatch(/^Position: /);
+    expect(lines[2]).toMatch(
+      /^About .* of where you took your last sighting, give or take .* \(at least 95 %\)\.$/,
+    );
+    expect(lines.at(-2)).toMatch(/^The 95 % area is an ellipse with semi-axes /);
+    expect(lines.at(-1)).toMatch(/^Written at .*does not call or notify anyone\.$/);
+    expect(lines.filter((l) => l.startsWith('The 95 % area'))).toHaveLength(1);
+  });
+
+  it('leaves the sentence out when the own position is not switched on, even if the phone holds one (Req 14.3)', () => {
+    const a = assessmentOfCase(c);
+    const text = emergencyText(input(a, 'device', false), PARAMETERS);
+    if (!text.ok) throw new Error('failed');
+    expect(text.value).not.toContain('where you took your last sighting');
+    const lines = text.value.split('\n');
+    expect(lines.at(-2)).toMatch(/^The 95 % area is an ellipse with semi-axes /);
+  });
+
   it('begins with the SIMULATION line in Simulation mode, and never otherwise', () => {
     const a = assessmentOfCase(c);
     const sim = emergencyText(input(a, 'simulation', true), PARAMETERS);
@@ -261,7 +286,7 @@ describe('the lead\u2019s incident: three sightings, one 15° off (Req 14.11, 6.
     expect(text).toEqual({
       ok: true,
       value:
-        'Smoke seen by phone compass sightings; not confirmed.\nPosition: the sightings do not agree, at least one is off, and the area given may not contain the smoke; best fit 30.029° N, 39.995° W, within about 370 m (95 %).\nThe 95 % area is an ellipse with semi-axes 300 m and 210 m, long axis north to south (17°).\nBased on 3 sightings; newest less than a minute ago, oldest less than a minute ago.\nGeometry: good. The lines cross at a good angle.\nThree sightings can show that they disagree, but not which one is off.\nThese positions come from phone compass sightings, which are off by several degrees.\nWritten at 14:13 UTC. The app that wrote this does not call or notify anyone.',
+        'Smoke seen by phone compass sightings; not confirmed.\nPosition: the sightings do not agree, at least one is off, and the area given may not contain the smoke; best fit 30.029° N, 39.995° W, within about 370 m (95 %).\nBased on 3 sightings; newest less than a minute ago, oldest less than a minute ago.\nGeometry: good. The lines cross at a good angle.\nThree sightings can show that they disagree, but not which one is off.\nThese positions come from phone compass sightings, which are off by several degrees.\nThe 95 % area is an ellipse with semi-axes 300 m and 210 m, long axis north to south (17°).\nWritten at 14:13 UTC. The app that wrote this does not call or notify anyone.',
     });
   });
 });
@@ -280,12 +305,14 @@ describe('the worst case of the Emergency text (design §7.12)', () => {
       'SIMULATION: synthetic scene, not a real place.',
       'Smoke seen by phone compass sightings; not confirmed.',
       positionLine,
-      `The 95 % area is an ellipse with semi-axes ${L} and ${L}, long axis south-east to north-west (135°).`,
+      // The plain sentence of Req 6.4, the second line of the text with the own position (2026-12-01).
+      `About ${L} north-east of where you took your last sighting, give or take ${L} (at least 95 %).`,
       `Based on ${used} sightings (30 set aside); newest 10000 days ago, oldest 10000 days ago.`,
       'Geometry: poor. Both of you look along nearly the same line; the smoke could be much nearer or farther than it shows.',
       ...countLines,
       `I last sighted from ${pos}, known to about ${L}.`,
       'These positions come from phone compass sightings, which are off by several degrees.',
+      `The 95 % area is an ellipse with semi-axes ${L} and ${L}, long axis south-east to north-west (135°).`,
       'Written at 23:59 UTC. The app that wrote this does not call or notify anyone.',
     ].join('\n');
   const agreeing = `Position: ${pos}, probably within about ${L} (95 %).`;
@@ -299,11 +326,11 @@ describe('the worst case of the Emergency text (design §7.12)', () => {
   ]);
   const four = textWith(agreeing, 32, []);
 
-  it('is 899 characters, the figure the module states, and within the 900 of Req 19.1', () => {
-    expect([four.length, two.length, three.length, worst.length]).toEqual([734, 772, 804, 899]);
+  it('is 1010 characters, the figure the module states, and within the 1010 of Req 19.1', () => {
+    expect([four.length, two.length, three.length, worst.length]).toEqual([845, 883, 915, 1010]);
     expect(WORST_EMERGENCY_TEXT_CHARS).toBe(worst.length);
     expect(worst.length).toBeLessThanOrEqual(PARAMETERS.maxEmergencyTextChars);
-    expect(PARAMETERS.maxEmergencyTextChars).toBe(900);
+    expect(PARAMETERS.maxEmergencyTextChars).toBe(1010);
   });
 
   it('is never reached by the fixture\u2019s texts', () => {

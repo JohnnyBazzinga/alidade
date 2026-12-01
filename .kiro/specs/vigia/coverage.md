@@ -48,11 +48,12 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 4.5 | components/SmokeScreen, components/store, math/incident/apply-action, math/incident/storage-format |
 | 4.6 | math/incident/merge |
 | 4.7 | math/incident/incident-state.property, math/incident/join, math/incident/storage-format |
-| 4.8 | components/InboxSheet, components/simulation/SimulationShell.integration, components/store, math/incident/incident-state.property, math/incident/join, math/incident/join.property |
+| 4.8 | components/InboxSheet, components/simulation/SimulationShell.integration, components/store, math/incident/incident-state.property, math/incident/join, math/incident/join.property; 2026-12-01: components/InboxSheet.confirm (title, line, direction and age, Add it to this smoke / Cancel) |
 | 4.9 | components/InboxSheet, components/simulation/SimulationShell.integration, components/store, math/incident/join, math/incident/storage-format |
 | 4.10 | math/incident/join.property |
 | 4.11 | components/SmokeScreen.first-view (the saved line, "Send this sighting"), components/flow-next-step, math/fix/format (savedLineText), hostile-totality |
 | 4.12 | components/InboxSheet (Join, Add, Open: onTaken), components/flow-next-step, math/texts (countLineText) |
+| 4.13 | components/InboxSheet.confirm (the card with no smoke open: title, line, Add it, no second confirmation, opens the smoke), components/flow-next-step |
 | 5.1 | components/SightingsScreen, math/assessment/assess, math/assessment/assess.property |
 | 5.2 | components/SightingsScreen, math/assessment/assess, math/assessment/assess.property |
 | 5.3 | math/assessment/assess, math/assessment/assess.property |
@@ -69,7 +70,7 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 6.1 | components/MapScreen, components/SmokeScreen, math/assessment/assess |
 | 6.2 | components/SmokeScreen, math/fix/emergency-text.property, math/fix/fix-words, math/fix/fix-words.property, math/fix/format, math/fix/format.property |
 | 6.3 | components/SmokeScreen, math/fix/fix-words, math/fix/fix-words.property, math/texts |
-| 6.4 | components/SmokeScreen, math/fix/emergency-text.property, math/fix/format, math/fix/from-you, math/fix/geometry.property |
+| 6.4 | components/SmokeScreen, math/fix/emergency-text.property, math/fix/format, math/fix/from-you, math/fix/geometry.property; 2026-12-01: components/SmokeScreen (the sentence on the result card under the position, once, outside the details) |
 | 6.5 | components/SmokeScreen |
 | 6.6 | components/SmokeScreen |
 | 6.7 | math/fix/fix-words |
@@ -107,7 +108,7 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 9.7 | adapters/transport/transports.property |
 | 9.8 | *not cited:* components/store (`transport_unavailable` when the Transport stops), components/ShareSheet (the link, QR and text stay offered); adapters/transport/manual-transport, adapters/transport/memory-network |
 | 9.9 | adapters/transport/transports.property, test-support/relay-like-transport |
-| 10.1 | adapters/clipboard, adapters/transport/manual-transport, components/ShareSheet, math/privacy-table |
+| 10.1 | adapters/clipboard, adapters/transport/manual-transport, components/ShareSheet, math/privacy-table; 2026-12-01: adapters/clipboard (the share text) |
 | 10.2 | math/code/code-link, math/code/code-link.property, math/privacy-table |
 | 10.3 | adapters/page-address, components/App, components/InboxSheet, components/store, components/store.property, math/privacy-table |
 | 10.4 | components/InboxSheet, math/code/code-link, math/code/code-link.property, math/privacy-table |
@@ -146,14 +147,14 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 13.5 | components/simulation/SimulationShell.integration, math/texts |
 | 13.6 | components/simulation/SimulationShell.integration, overlays/wind/math/wind-parse, overlays/wind/math/wind-parse.property |
 | 13.7 | components/simulation/SimulationShell.integration, components/store.property, overlays/wind/components/wind-controller, overlays/wind/components/wind-definition, overlays/wind/math/wind-words |
-| 14.1 | math/civil-time, math/fix/emergency-text, math/fix/emergency-text.property |
+| 14.1 | math/civil-time, math/fix/emergency-text, math/fix/emergency-text.property; 2026-12-01: math/fix/emergency-text (the order of the lines, the sentence only with the own position, the semi-axes before "Written at") |
 | 14.2 | components/EmergencyScreen, math/fix/emergency-text |
 | 14.3 | components/EmergencyScreen, math/fix/emergency-text, math/fix/emergency-text.property |
 | 14.4 | adapters/clipboard, components/EmergencyScreen |
 | 14.5 | components/EmergencyScreen, components/SmokeScreen, math/texts |
 | 14.6 | components/EmergencyScreen, math/fix/emergency-text.property |
 | 14.7 | components/EmergencyScreen, math/fix/emergency-text |
-| 14.8 | math/fix/emergency-text.property |
+| 14.8 | math/fix/emergency-text.property; 2026-12-01: math/fix/emergency-text (worst case 1010) |
 | 14.9 | math/fix/emergency-text.property |
 | 14.10 | math/fix/emergency-text |
 | 14.11 | math/fix/emergency-text, math/parameters |
@@ -188,7 +189,7 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 18.5 | components/MapScreen |
 | 18.6 | components/MapScreen, math/network/tile-setup |
 | 18.7 | math/fix/map-model |
-| 19.1 | adapters/network-gate, defaults, math/fix/emergency-text, math/parameters |
+| 19.1 | adapters/network-gate, defaults, math/fix/emergency-text, math/parameters; 2026-12-01: math/parameters, defaults (1010) |
 | 19.2 | math/parameters, purity |
 | 19.3 | adapters/network-gate, hostile-totality.property, math/assessment/assess, math/fix/format, math/incident/join, math/network/request-boxes, math/parameters |
 | 19.4 | defaults |
@@ -221,8 +222,8 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 22.15 | math/texts (word for word) |
 | 22.16 | components/SmokeScreen.first-view, components/SmokeScreen.look and components/SmokeScreen (the statement's one line first, in the danger note, not at the foot), math/texts; components/art/Header ((a) the pill opens the Emergency tab and names no number), components/TabBar ((b)), components/SmokeScreen.first-view and components/SmokeScreen ((c)), components/SightScreen and components/simulation/sight-first-screen ((d)), components/ShareSheet ((e)), components/SightingsScreen and components/mira-screens.look ((f), (e) the QR, (h)), components/MapScreen ((g)), components/PrivacyPage, components/theme-choice, components/look, components/screens-look (Mira's least sizes), components/art/Schematic |
 | 22.17 | components/simulation/sight-mira (the App's column of 480; the Simulator's Sight screen as the dial, its landscape, the plume, the numeral, the bezel's north), skeleton-ui components/dial |
-| 22.18 | components/SmokeScreen.first-view (the two cards, the yellow one primary, no fixed row, no outline "Sight the smoke", the later visit, unchanged with a position), components/flow-next-step (the line after Close, the steps kept after a tab) |
-| 22.19 | components/ux-1128 ((a) the judge's path from post to post, Go to the phone; (b) "Not saved yet" and Discard; (c) the waiting card; (d) the siren, no pill on Emergency, Sight the smoke there; (e) "Sent it?" only after a share; (f) the step line), components/simulation/SimulationShell (no question for a capture already given), components/App, components/SmokeScreen.first-view ((g) Show on map the primary action with a position), components/SightScreen (Discard) |
+| 22.18 | components/SmokeScreen.first-view (the two cards, the yellow one primary, no fixed row, no outline "Sight the smoke", the later visit, unchanged with a position), components/flow-next-step (the line after Close, the steps kept after a tab); 2026-12-01: components/SmokeScreen.first-view (a smoke of received sightings only: Sight it from here) |
+| 22.19 | components/ux-1128 ((a) the judge's path from post to post, Go to the phone; (b) "Not saved yet" and Discard; (c) the waiting card; (d) the siren, no pill on Emergency, Sight the smoke there; (e) "Sent it?" only after a share; (f) the step line), components/simulation/SimulationShell (no question for a capture already given), components/App, components/SmokeScreen.first-view ((g) Show on map the primary action with a position), components/SightScreen (Discard); 2026-12-01: components/ux-1128 ((f1) to (f3) the counts, the same step in the line and the card in the scenes two and three posts, Done; (h) a notice stays on its phone; (i) the line under "1 of 2 places"), math/texts ((f1) the title and the lines of the path), hostile-totality ((f) the step line, the path) |
 | 22.20 | adapters/page-address (the push, the back, the pop listener, their failures), components/back-history (the entries kept in step with the views; the browser's Back runs the view's handler; no stale entry), components/App and components/SightScreen and components/ShareSheet (each view, with the fake page's real stack), components/simulation/SimulationShell (off), purity (`history` in the adapter alone) |
 | 22.21 | components/ways-back (the table: pages with the round Back first, sheets with the outline Close in the foot row, the decisions unchanged, the device Sight screen's exception), components/SightScreen, components/ShareSheet |
 | 21.8 | components/simulation/sight-first-screen (rewritten), components/SmokeScreen.first-view, components/ShareSheet, components/InboxSheet, components/SightScreen, components/flow-next-step, components/look |

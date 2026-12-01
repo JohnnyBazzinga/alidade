@@ -179,7 +179,7 @@ describe('a smoke this phone does not have, with another open (Req 4.8, 4.9, 4.1
     expect(card.querySelector('[data-preselected="true"]')).toBeNull();
   });
 
-  it('replaces the card by a confirmation of at most two short sentences, with Join and Not now and nothing else', async () => {
+  it('replaces the card by a confirmation of at most two short sentences, with the title "Add it to this smoke?", what is being added, Add it to this smoke and Cancel, and nothing else', async () => {
     const s = await withCard(received(5, OTHER_INCIDENT).code);
     fireEvent.click(within(s.card).getByRole('button', { name: SAME }));
     expect(s.store.getSnapshot().state.incidents).toHaveLength(1);
@@ -187,13 +187,18 @@ describe('a smoke this phone does not have, with another open (Req 4.8, 4.9, 4.1
     expect(s.cards()).toHaveLength(0);
     const view = confirmView(s);
     expect(view.textContent).toContain(JOIN_CONFIRM_TEXT);
-    expect(view.textContent).toContain('Join');
+    // Req 4.8 as amended 2026-12-01: the title is the consequence of the answer just given, and the
+    // sighting being added is on the screen, its direction and its age.
+    expect(view.querySelector('h1,h2')?.textContent).toBe('Add it to this smoke?');
+    expect(view.textContent).toContain('Toward 45.5° ± 2.0° (true north)');
+    expect(view.textContent).toContain('Taken 12 min ago');
+    expect(view.textContent).not.toContain('Join the two smokes');
     expect(s.queryByTestId('paste-box')).toBeNull();
     const buttons = [...view.querySelectorAll('button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(['Join the two smokes', 'Not now']);
+    expect(buttons.map((b) => b.textContent)).toEqual(['Add it to this smoke', 'Cancel']);
     for (const b of buttons)
       expect(Number.parseFloat(b.style.minHeight)).toBeGreaterThanOrEqual(48);
-    fireEvent.click(within(view).getByRole('button', { name: 'Not now' }));
+    fireEvent.click(within(view).getByRole('button', { name: 'Cancel' }));
     expect(s.store.getSnapshot().state.incidents[0]?.formerIds).toEqual([]);
     expect(s.cards()).toHaveLength(1);
     expect(s.calls).toEqual([]);
@@ -208,7 +213,7 @@ describe('a smoke this phone does not have, with another open (Req 4.8, 4.9, 4.1
   it('Join the two smokes makes one smoke with the smaller id, and closes the sheet with "Joined: 3 sightings"', async () => {
     const s = await withCard(received(5, OTHER_INCIDENT).code);
     fireEvent.click(within(s.card).getByRole('button', { name: SAME }));
-    fireEvent.click(within(confirmView(s)).getByRole('button', { name: 'Join the two smokes' }));
+    fireEvent.click(within(confirmView(s)).getByRole('button', { name: 'Add it to this smoke' }));
     const state = s.store.getSnapshot().state;
     expect(state.incidents).toHaveLength(1);
     // `K7PQ3MWXA2` is smaller than `M7PQ3MWXA2`: the open smoke's id stays.
@@ -226,7 +231,7 @@ describe('a smoke this phone does not have, with another open (Req 4.8, 4.9, 4.1
     const [first] = s.cards();
     if (first === undefined) throw new Error('no card');
     fireEvent.click(within(first).getByRole('button', { name: SAME }));
-    fireEvent.click(within(confirmView(s)).getByRole('button', { name: 'Join the two smokes' }));
+    fireEvent.click(within(confirmView(s)).getByRole('button', { name: 'Add it to this smoke' }));
     const [second] = s.cards();
     expect(second?.textContent).toContain('For the smoke you have open');
     expect(within(second as HTMLElement).queryByRole('button', { name: SAME })).toBeNull();
@@ -259,17 +264,17 @@ describe('a smoke this phone does not have, with another open (Req 4.8, 4.9, 4.1
     expect(s.calls).toEqual([]);
   });
 
-  it('shows the refusal through its Message in the confirmation, with Not now, and joins nothing', async () => {
+  it('shows the refusal through its Message in the confirmation, with Cancel, and joins nothing', async () => {
     const s = await withCard(received(5, 'ZB4N8RTY5C').code);
     fireEvent.click(within(s.card).getByRole('button', { name: SAME }));
-    fireEvent.click(within(confirmView(s)).getByRole('button', { name: 'Join the two smokes' }));
+    fireEvent.click(within(confirmView(s)).getByRole('button', { name: 'Add it to this smoke' }));
     const m = messageFor({ ok: false, reason: 'incident_not_joinable' });
     expect(
       within(confirmView(s))
         .getAllByRole('alert')
         .map((a) => a.textContent),
     ).toContain(`${m.whatHappened} ${m.whatToDo}`);
-    expect(within(confirmView(s)).getByRole('button', { name: 'Not now' })).toBeTruthy();
+    expect(within(confirmView(s)).getByRole('button', { name: 'Cancel' })).toBeTruthy();
     expect(s.store.getSnapshot().state.incidents).toHaveLength(1);
     expect(s.calls).toEqual([]);
   });
@@ -336,24 +341,48 @@ describe('a compact card, one warning line, and the paste form (Req 9.4, 15.7, 4
   });
 });
 
-describe('a smoke this phone does not have, with none open: as before (Req 4.2)', () => {
-  it('offers the one button and its confirmation view, and no answer about the same smoke', async () => {
+// Req 4.13 (2026-12-01): the person who opens the link is told what to do, and nothing is asked twice.
+describe('a smoke this phone does not have, with none open (Req 4.13, 4.2)', () => {
+  async function noSmoke() {
     const s = show();
     s.store.dispatch({ kind: 'deleteIncident', incidentId: INCIDENT_ID });
     expect(s.store.getSnapshot().state.openIncidentId).toBeNull();
     await s.paste(received(5, OTHER_INCIDENT).code);
     const card = s.cards()[0];
     if (card === undefined) throw new Error('no card');
-    expect(
-      within(card).queryByRole('button', { name: 'It is the same smoke as the one I have open' }),
-    ).toBeNull();
-    expect(within(card).queryByRole('button', { name: 'It is a different smoke' })).toBeNull();
-    fireEvent.click(
-      within(card).getByRole('button', { name: 'Open it as a new smoke on this phone' }),
+    return { ...s, card };
+  }
+
+  it('says what to do, in the words of the judges\' fix, and never "for a smoke this phone does not have"', async () => {
+    const { card } = await noSmoke();
+    const text = card.textContent ?? '';
+    expect(card.querySelector('h2')?.textContent).toBe(
+      'Someone sighted smoke and sent you its direction',
     );
-    fireEvent.click(
-      within(s.getByTestId('confirm-view')).getByRole('button', { name: 'Open it as a new smoke' }),
+    expect(text).toContain(
+      'Add it, then sight the same smoke from where you are. Two directions from two places give its position.',
     );
+    expect(text).not.toContain('does not have');
+    // What the card kept: the direction, the age, the accuracy and the warning.
+    expect(text).toContain('Toward 45.5° ± 2.0° (true north)');
+    expect(text).toContain('Taken 12 min ago');
+    expect(text).toContain(INBOX_WARNING_LINE_TEXT);
+  });
+
+  it('has one primary button, "Add it", beside Ignore, and no answer about the same smoke', async () => {
+    const { card } = await noSmoke();
+    const names = [...card.querySelectorAll('button')].map((b) => b.textContent);
+    expect(names.filter((n) => n === 'Add it')).toHaveLength(1);
+    expect(names).not.toContain('Open it as a new smoke on this phone');
+    expect(names).not.toContain('It is a different smoke');
+    expect(names).not.toContain('It is the same smoke as the one I have open');
+    expect(names).toContain('Ignore');
+  });
+
+  it('"Add it" opens the smoke at once, with no second confirmation', async () => {
+    const s = await noSmoke();
+    fireEvent.click(within(s.card).getByRole('button', { name: 'Add it' }));
+    expect(s.queryByTestId('confirm-view')).toBeNull();
     expect(s.store.getSnapshot().state.openIncidentId).toBe(OTHER_INCIDENT);
     expect(s.calls).toEqual(['taken:New smoke opened: 1 sighting']);
   });

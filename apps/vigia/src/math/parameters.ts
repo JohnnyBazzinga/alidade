@@ -114,10 +114,11 @@ export const LEAST_LINK_LENGTH_CHARS = 63;
 /**
  * The worst case of the Emergency text, computed in design §7.12 (its test builds it): 896
  * characters since 2026-11-19, three sightings that disagree (Req 14.11); 899 since 2026-11-20,
- * the own position written as "I last sighted from …". `maxEmergencyTextChars` must be at least
- * this (Req 19.1).
+ * the own position written as "I last sighted from …"; 1010 since 2026-12-01, the plain sentence
+ * of Req 6.4 as the second line (110 characters and a line feed). `maxEmergencyTextChars` must be
+ * at least this (Req 19.1).
  */
-const WORST_EMERGENCY_TEXT_CHARS = 899;
+const WORST_EMERGENCY_TEXT_CHARS = 1010;
 
 /**
  * Checks the parameters (Req 19.3). Returns `invalid_number` naming the first field, in the

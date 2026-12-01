@@ -114,7 +114,10 @@ function build(): void {
   applyTheme(document.documentElement, mira);
   createRoot(root).render(
     <Root
-      startMode={initialMode({ hasDeviceOrientation: browser.hasDeviceOrientation })}
+      startMode={initialMode({
+        hasDeviceOrientation: browser.hasDeviceOrientation,
+        address: window.location.href,
+      })}
       hasDeviceOrientation={browser.hasDeviceOrientation}
       deviceEnvironment={environment}
       simulation={{

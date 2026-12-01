@@ -46,15 +46,33 @@ export const JOIN_NOT_TAKEN_BACK_TEXT =
 
 /**
  * The reviewer's path, on the first screen in Simulation mode while the phone in hand has sighted
- * nothing (task 21.5): three short lines, the post named. A smoke is located by sightings from two
- * posts, joined on one phone by sending one of them and answering that it is the same smoke.
+ * nothing (task 21.5): the steps of the step line below, in the same count (Req 22.19 (f1), 2026-12-01):
+ * one to sight from each post, then send, then add. A smoke is located by sightings from two posts,
+ * joined on one phone by sending one of them and answering that it is the same smoke.
  */
-export const REVIEWER_PATH_TITLE = 'Try it in three steps';
-export function reviewerPathLines(postName: string): readonly string[] {
+const STEP_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+
+/** The number of steps of the path and of the step line for a scene of `postCount` posts. */
+export function reviewerStepCount(postCount: number): number {
+  const posts = Number.isInteger(postCount) && postCount >= 2 ? Math.min(postCount, 6) : 2;
+  return posts + 2;
+}
+
+export function reviewerPathTitle(postCount: number): string {
+  const n = reviewerStepCount(postCount);
+  return `Try it in ${STEP_WORDS[n] ?? String(n)} steps`;
+}
+
+export function reviewerPathLines(postName: string, postCount: number): readonly string[] {
+  const posts = reviewerStepCount(postCount) - 2;
   return [
     `Sight the smoke from here, the ${postName}.`,
-    'Change to another post above, and sight the smoke again.',
-    'Send one sighting to the other phone, and answer there that it is the same smoke.',
+    ...Array.from(
+      { length: posts - 1 },
+      () => 'Change to another post above, and sight the smoke again.',
+    ),
+    'Send one sighting to another phone.',
+    'There, add it and answer that it is the same smoke.',
   ];
 }
 
@@ -119,6 +137,11 @@ export interface PostState {
   readonly waiting: number;
   /** Its open smoke has a position. */
   readonly located: boolean;
+  /**
+   * How many sightings its open smoke holds, of any origin. When given, "Done" needs one from every
+   * post (Req 22.19 (f3)); when left out, every post having sighted is enough.
+   */
+  readonly held?: number;
 }
 
 const countOf = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
@@ -132,7 +155,21 @@ const countOf = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 export function reviewerStep(posts: readonly PostState[], currentId: string): string {
   const here = posts.find((p) => p.id === currentId);
   const name = (p: PostState | undefined) => `the ${p?.name ?? 'other post'}`;
-  const located = posts.find((p) => p.located);
+  // One step for each post to sight from, then send, then add (Req 22.19 (f1)).
+  const total = reviewerStepCount(posts.length);
+  const step = (n: number) => `Step ${n} of ${total}`;
+  const hasSighted = (p: PostState) => countOf(p.sightings) > 0;
+  if (posts.length === 0) return `${step(1)} · Sight the smoke from ${name(here)}`;
+  const unsighted = posts.filter((p) => !hasSighted(p));
+  const sightedCount = posts.length - unsighted.length;
+  // "Done" only after the scene's sightings: every post has sighted, and the phone with the
+  // position holds one from each (Req 22.19 (f3)).
+  const located = posts.find(
+    (p) =>
+      p.located &&
+      unsighted.length === 0 &&
+      (p.held === undefined || countOf(p.held) >= posts.length),
+  );
   if (located !== undefined) {
     return located.id === currentId
       ? 'Done · the smoke is located: Show on map'
@@ -141,21 +178,20 @@ export function reviewerStep(posts: readonly PostState[], currentId: string): st
   const waiting = posts.find((p) => countOf(p.waiting) > 0);
   if (waiting !== undefined) {
     return waiting.id === currentId
-      ? 'Step 4 of 4 · Add the sighting waiting here: the same smoke'
-      : `Step 4 of 4 · Go to ${name(waiting)}: a sighting is waiting there`;
+      ? `${step(total)} · Add the sighting waiting here: the same smoke`
+      : `${step(total)} · Go to ${name(waiting)}: a sighting is waiting there`;
   }
-  const sighted = posts.filter((p) => countOf(p.sightings) > 0);
-  if (sighted.length === 0) return `Step 1 of 4 · Sight the smoke from ${name(here)}`;
-  if (sighted.length === 1) {
-    const other = posts.find((p) => countOf(p.sightings) === 0 && p.id !== sighted[0]?.id);
-    return sighted[0]?.id === currentId
-      ? `Step 2 of 4 · Sight it from ${name(other)}`
-      : `Step 2 of 4 · Sight the smoke from here, ${name(here)}`;
+  if (unsighted.length > 0) {
+    if (sightedCount === 0) return `${step(1)} · Sight the smoke from ${name(here)}`;
+    // The post the card names (App): this one while it has no sighting, else another with none.
+    if (here !== undefined && !hasSighted(here)) {
+      return `${step(sightedCount + 1)} · Sight the smoke from here, ${name(here)}`;
+    }
+    const next = unsighted.find((p) => p.id !== currentId) ?? unsighted[0];
+    return `${step(sightedCount + 1)} · Sight it from ${name(next)}`;
   }
-  const other = sighted.find((p) => p.id !== currentId);
-  return countOf(here?.sightings ?? 0) > 0
-    ? `Step 3 of 4 · Send this sighting to the phone at ${name(other)}`
-    : `Step 3 of 4 · Go to ${name(sighted[0])} and send its sighting`;
+  const other = posts.find((p) => p.id !== currentId);
+  return `${step(posts.length + 1)} · Send this sighting to the phone at ${name(other)}`;
 }
 
 /** In the first view of a Fix, where the limits note is in full under "Details and limits" (Req 6.12, 16.1). */
@@ -171,6 +207,26 @@ export const JOIN_HIDE_TEXT =
 /** The confirmation of a join: the three things of Req 4.8 in two short sentences. */
 export const JOIN_CONFIRM_TEXT =
   'Joining puts all the sightings into one position. Two different smokes must not be joined, and a join cannot be undone.';
+
+/**
+ * The title of the confirmation of a join, worded as the consequence of the answer just given
+ * (Req 4.8 as amended 2026-12-01), and its two controls.
+ */
+export const JOIN_CONFIRM_TITLE = 'Add it to this smoke?';
+export const JOIN_CONFIRM_YES = 'Add it to this smoke';
+export const JOIN_CONFIRM_NO = 'Cancel';
+
+/**
+ * The card of a received sighting on a phone with no smoke open (Req 4.13, 2026-12-01): what the
+ * person who opened the link is to do, in the words of the two judges' fix.
+ */
+export const INBOX_FIRST_TITLE = 'Someone sighted smoke and sent you its direction';
+export const INBOX_FIRST_LINE =
+  'Add it, then sight the same smoke from where you are. Two directions from two places give its position.';
+export const INBOX_FIRST_ADD = 'Add it';
+
+/** The text beside the link in the phone's share sheet (Req 10.1 as amended 2026-12-01). */
+export const SHARE_MESSAGE_TEXT = 'I sighted smoke. Open this and sight it from where you are.';
 
 /** The confirmation of opening a code as a new smoke here (Req 4.2). */
 export const OPEN_NEW_CONFIRM_TEXT =
@@ -205,8 +261,18 @@ export const SIM_MOVE_LINE = 'Switches to the phone there';
 /** The same card when the phone in hand has not sighted the smoke itself yet. */
 export const SIM_HERE_LINE = 'This phone has not sighted it yet';
 
+/** Under "1 of 2 places" once every post has sighted and the sighting is still to be sent (Req 22.19 (i)). */
+export const SIM_SEND_ACROSS_TEXT = 'Each post is its own phone. Send this sighting across.';
+
 /** The card at the top of the Smoke screen while a sighting waits in the Inbox (2026-11-28). */
 export const WAITING_LINE = 'From another phone. Tap to add it.';
+
+/**
+ * The first card of the next step when every sighting of the smoke was received and none was taken
+ * on this phone (Req 22.18 as amended 2026-12-01): the person here is at another place.
+ */
+export const NEXT_HERE_TITLE = 'Sight it from here';
+export const NEXT_HERE_LINE = 'You are at another place: that is what it needs';
 
 export const NEXT_MOVE_TITLE = 'Move and sight again';
 export const NEXT_MOVE_LINE = 'Walk or drive sideways first';

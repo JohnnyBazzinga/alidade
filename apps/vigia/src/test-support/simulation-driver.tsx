@@ -208,12 +208,10 @@ export function mountSimulation(options: MountOptions = {}) {
         await click('Close');
         return;
       }
-      const open = within(card).queryByRole('button', {
-        name: 'Open it as a new smoke on this phone',
-      });
+      // A phone with no smoke: "Add it" opens the smoke at once (Req 4.13, 2026-12-01).
+      const open = within(card).queryByRole('button', { name: 'Add it' });
       if (open !== null) {
         await settle(() => fireEvent.click(open));
-        await click('Open it as a new smoke');
       } else {
         await settle(() => fireEvent.click(within(card).getByRole('button', { name: 'Add' })));
       }
@@ -241,7 +239,7 @@ export function mountSimulation(options: MountOptions = {}) {
         await settle(() =>
           fireEvent.click(
             within(q.getByTestId('confirm-view')).getByRole('button', {
-              name: 'Join the two smokes',
+              name: 'Add it to this smoke',
             }),
           ),
         );

@@ -476,6 +476,8 @@ describe('items stamped later than their event (Req 8.15)', () => {
         reason: 'invalid_number',
         field: 'timeUtcMs',
         atUtcMs: later - 1,
+        // Req 8.7 as amended 2026-12-01: only the sample's Notice is marked as born from a sample.
+        ...(event.kind === 'sample' ? { origin: 'orientation_sample' } : {}),
       });
       expect(result.session.history).toBe(session.history);
     }

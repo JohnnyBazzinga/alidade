@@ -13,18 +13,20 @@ import { toDeg } from '../degrees';
 import { checkParameters, type VigiaParameters } from '../parameters';
 import { SIMULATION_TEXT } from '../texts';
 import { fixWords } from './fix-words';
+import { fromYouWords } from './from-you';
 import { compassWord8, lengthText95, positionText } from './format';
 
 /**
  * The longest text the template can make, from the longest string of each line (a simulation
  * line, an own position of 4 decimals, 30 sightings set aside, lengths written as "over 1000 km",
  * ages of 10 000 days, the longest axis words, the poor geometry sentence, and since 2026-11-19
- * the position line of three sightings that disagree with the line of what three can check):
- * 899 characters, built by a test. `checkParameters` requires `maxEmergencyTextChars` of at
- * least 899, so the text cannot exceed it (Req 14.8, 19.1). The own position is "I last sighted
+ * the position line of three sightings that disagree with the line of what three can check, and
+ * since 2026-12-01 the plain sentence of Req 6.4 with `over 1000 km` twice): 1010 characters,
+ * built by a test. `checkParameters` requires `maxEmergencyTextChars` of at
+ * least 1010, so the text cannot exceed it (Req 14.8, 19.1). The own position is "I last sighted
  * from …" since 2026-11-20, so that nobody reads it as a live position (3 characters more).
  */
-export const WORST_EMERGENCY_TEXT_CHARS = 899;
+export const WORST_EMERGENCY_TEXT_CHARS = 1010;
 
 export interface EmergencyInput {
   readonly assessment: Assessment;
@@ -63,8 +65,9 @@ function ownText(own: {
 
 /**
  * The Emergency text (design §7.12), lines joined by a line feed. With a Fix: the position with
- * its radius, the 95 % area, the basis, the geometry, the own position when switched on, the
- * limits and the time it was written. With one used Sighting and no Fix: the direction with its
+ * its radius, the plain sentence of Req 6.4 (only with the own position, which the sentence would
+ * give away otherwise: Req 14.3), the basis, the geometry, the own position when switched on, the
+ * limits, the 95 % area and the time it was written (Req 14.1 as amended 2026-12-01). With one used Sighting and no Fix: the direction with its
  * 1-sigma, rounded up to a whole degree. Fails with `insufficient_observations` with no used
  * Sighting, with the failure of the solve with two or more used and no Fix, with the failure of
  * Core's `ellipse95` for a Fix it refuses, with `unsupported_position` or `invalid_number`
@@ -118,19 +121,27 @@ export function emergencyText(
   if (!position.ok) return position;
   const radius = lengthText95(e95.value.semiMajorM + position.value.printBoundM);
   if (!radius.ok) return radius;
+  // The plain sentence says where the Fix lies from the own position: with the position of the Fix
+  // it gives the own position away, so it is written only where the own position is (Req 14.3).
+  let fromYou: string | null = null;
+  if (own !== null && input.ownPosition !== null) {
+    const sentence = fromYouWords(fix, input.ownPosition.position, parameters);
+    if (!sentence.ok) return sentence;
+    fromYou = sentence.value;
+  }
   // Sightings that disagree say so in the line of the position, before any metres, and never
   // "probably within" (Req 14.11).
   lines.push(
     assessment.disagreement === 'none'
       ? `Position: ${position.value.text}, probably within about ${radius.value} (95 %).`
       : `Position: the sightings do not agree, at least one is off, and the area given may not contain the smoke; best fit ${position.value.text}, within about ${radius.value} (95 %).`,
-    words.value.area,
-    words.value.basis,
-    words.value.geometry,
   );
+  if (fromYou !== null) lines.push(fromYou);
+  lines.push(words.value.basis, words.value.geometry);
   const countLine = COUNT_LINES[assessment.used.length];
   if (countLine !== undefined) lines.push(countLine);
   if (own !== null) lines.push(`I last sighted from ${own.value}.`);
-  lines.push(POSITIONS_LINE, written);
+  // The area comes last of the content, so that the statement that the app calls no one stays last.
+  lines.push(POSITIONS_LINE, words.value.area, written);
   return ok(lines.join('\n'));
 }
