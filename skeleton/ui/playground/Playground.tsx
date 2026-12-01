@@ -31,6 +31,7 @@ import {
   type UiFailure,
   type UiResult,
 } from '../src/index';
+import { Block, BlockLabel } from './Block';
 import { CalibrationForm, type CalibrationChoice } from './CalibrationForm';
 import { CaptureList, type PlaygroundCapture } from './CaptureList';
 import { Diagnostics } from './Diagnostics';
@@ -172,6 +173,18 @@ export function Playground({ deps }: { readonly deps: PlaygroundDeps }) {
     />
   );
 
+  // What the page is (Req 18.12). On a phone it follows the sighting screen, so that Start stays on
+  // the first screen (Req 18.11); on a laptop it is the first thing.
+  const heading = (
+    <header data-part="heading" style={{ padding: 8 }}>
+      <h1 style={{ fontSize: 24, margin: 0 }}>Alidade skeleton · Playground</h1>
+      <p data-testid="playground-intro" style={{ margin: '8px 0 0', fontSize: 16 }}>
+        This page shows every component of the skeleton, on one page, with the Simulator. It is for
+        a developer building a third app on Alidade.
+      </p>
+    </header>
+  );
+
   return (
     <main
       data-testid="playground"
@@ -179,7 +192,15 @@ export function Playground({ deps }: { readonly deps: PlaygroundDeps }) {
       style={{ background: COLOURS.bg, color: COLOURS.ink }}
     >
       {/* Req 18.11: on a phone the sighting screen, with Start, is the first thing on the page. */}
-      {mode === 'device' && <section data-part="sighting">{device}</section>}
+      {mode === 'device' ? (
+        <section data-part="sighting">
+          {device}
+          <BlockLabel name="DeviceSighting" />
+        </section>
+      ) : (
+        heading
+      )}
+      {mode === 'device' && heading}
       <nav style={{ display: 'flex', gap: 8, padding: 8 }} aria-label="Mode">
         <button
           type="button"
@@ -213,34 +234,50 @@ export function Playground({ deps }: { readonly deps: PlaygroundDeps }) {
       )}
       {mode === 'simulator' &&
         (deps.catalogue.ok ? (
-          <SimulatorMode
-            catalogue={deps.catalogue.value}
-            timer={deps.timer}
-            parameters={PARAMETERS}
-            sensorOptions={deps.sensorOptions}
-            tapSigmaPx={choice.tapSigmaPx}
-            onSession={onSession}
-            observe={deps.observe}
-          />
+          <>
+            <p data-testid="simulator-instruction" style={{ margin: 0, padding: 8, fontSize: 16 }}>
+              To try a bearing: choose Simulator, press Play, then Start. Freeze, then capture the
+              tower.
+            </p>
+            <Block name="SimulatorPanel">
+              <SimulatorMode
+                catalogue={deps.catalogue.value}
+                timer={deps.timer}
+                parameters={PARAMETERS}
+                sensorOptions={deps.sensorOptions}
+                tapSigmaPx={choice.tapSigmaPx}
+                onSession={onSession}
+                observe={deps.observe}
+              />
+            </Block>
+          </>
         ) : (
           <FailureNotice failure={deps.catalogue} />
         ))}
       {/* Once: the sighting screen shows the summary itself while it is in `captured` (Req 18.4). */}
       {latest !== null && session?.state !== 'captured' && (
-        <CaptureSummary result={latest.result} />
+        <Block name="CaptureSummary">
+          <CaptureSummary result={latest.result} />
+        </Block>
       )}
       <CaptureList captures={captures} />
-      {solved !== null && <FixSummary fix={solved} />}
+      {solved !== null && (
+        <Block name="FixSummary">
+          <FixSummary fix={solved} />
+        </Block>
+      )}
       {mapFailure !== null && <FailureNotice failure={mapFailure} />}
-      <MapView
-        lib={lib}
-        tiles={deps.tiles}
-        timer={deps.timer}
-        observers={observers}
-        bearings={bearings}
-        lineLengthM={PLAYGROUND_LINE_LENGTH_M}
-        fix={solved !== null && solved.ok ? solved.value : null}
-      />
+      <Block name="MapView">
+        <MapView
+          lib={lib}
+          tiles={deps.tiles}
+          timer={deps.timer}
+          observers={observers}
+          bearings={bearings}
+          lineLengthM={PLAYGROUND_LINE_LENGTH_M}
+          fix={solved !== null && solved.ok ? solved.value : null}
+        />
+      </Block>
       <Diagnostics session={session} parameters={PARAMETERS} />
     </main>
   );

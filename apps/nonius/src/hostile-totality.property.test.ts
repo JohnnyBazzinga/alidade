@@ -459,7 +459,8 @@ export function hostileAssessment(): fc.Arbitrary<Assessment> {
     fc.record({
       kind: fc.constant('sun_side' as const),
       sightId: hostileString(),
-      measuredTrueAzimuthRad: hostileNumber(),
+      measuredAzimuthRad: hostileNumber(),
+      measuredNorthReference: fc.constantFrom('magnetic', 'true'),
       otherAzimuthRad: hostileNumber(),
       otherDistanceM: hostileNumber(),
     }),

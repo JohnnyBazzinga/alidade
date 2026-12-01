@@ -165,7 +165,11 @@ export function FixScreen({ onSight, onMeasureIndexError, onHowItWorks }: FixScr
           {kind === 'fix' && (
             <section data-testid="comparison-area" style={LOOK.card}>
               <button type="button" onClick={() => void compare()} style={LOOK.button}>
-                {asking ? 'Asking for the location…' : "Compare with this phone's GPS"}
+                {asking
+                  ? 'Asking for the location…'
+                  : environment.mode === 'simulation'
+                    ? "Compare with the scene's true position"
+                    : "Compare with this phone's GPS"}
               </button>
               {snapshot.comparisonFailure !== null && (
                 <FailureNotice failure={snapshot.comparisonFailure} />

@@ -50,7 +50,7 @@ describe('the reviewer’s path, scene by scene', () => {
 
   it('(a) draws the arcs, the Fix and its ellipse on the map, and compares with the scene’s true position', async () => {
     const m = await runScene('good-day');
-    await m.click(/Compare with this phone/);
+    await m.click(/Compare with the scene's true position/);
     expect(m.text('comparison')).toMatch(/scene.s true position \(simulated\)/);
     expect(m.text('comparison')).toMatch(/inside the 95 % area/);
     await m.tab('Map');
@@ -168,7 +168,7 @@ describe('no network', () => {
     });
     try {
       const m = await runScene('good-day');
-      await m.click(/Compare with this phone/);
+      await m.click(/Compare with the scene's true position/);
       await m.tab('Map');
       await m.settle(() => m.lib.last().fire('load'));
       expect(m.text('map-legend')).toContain('no tile server is asked for anything');

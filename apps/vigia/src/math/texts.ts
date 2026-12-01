@@ -142,6 +142,11 @@ export interface PostState {
    * post (Req 22.19 (f3)); when left out, every post having sighted is enough.
    */
   readonly held?: number;
+  /**
+   * The phone with the position holds a sighting taken at this post (Req 22.19 (f4)). Left out
+   * means no: such a post is asked to send.
+   */
+  readonly inLocated?: boolean;
 }
 
 const countOf = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
@@ -189,6 +194,21 @@ export function reviewerStep(posts: readonly PostState[], currentId: string): st
     }
     const next = unsighted.find((p) => p.id !== currentId) ?? unsighted[0];
     return `${step(sightedCount + 1)} · Sight it from ${name(next)}`;
+  }
+  // Every post has sighted. With a position somewhere, the posts whose sighting that phone does not
+  // hold are the ones to send; a post it holds one from is not asked again (Req 22.19 (f4)).
+  const holder = posts.find((p) => p.located);
+  if (holder !== undefined) {
+    const toSend = posts.filter((p) => p.id !== holder.id && p.inLocated !== true);
+    const mine = toSend.find((p) => p.id === currentId);
+    if (mine === undefined) {
+      const first = toSend[0];
+      if (first !== undefined) {
+        return `${step(posts.length + 1)} · Go to ${name(first)}: its sighting must come here`;
+      }
+    } else {
+      return `${step(posts.length + 1)} · Send this sighting to the phone at ${name(holder)}`;
+    }
   }
   const other = posts.find((p) => p.id !== currentId);
   return `${step(posts.length + 1)} · Send this sighting to the phone at ${name(other)}`;

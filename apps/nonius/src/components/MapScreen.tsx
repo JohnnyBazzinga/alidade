@@ -88,7 +88,9 @@ export function MapScreen() {
           )}
           {comparison !== null && (
             <li style={LOOK.text}>
-              The green dot: this phone&apos;s GPS position, for comparison only.
+              {environment.mode === 'simulation'
+                ? "The green dot: the scene's true position, for comparison only."
+                : "The green dot: this phone's GPS position, for comparison only."}
             </li>
           )}
           <li style={LOOK.dim}>

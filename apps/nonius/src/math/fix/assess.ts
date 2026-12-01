@@ -42,7 +42,9 @@ export type Choice =
   | {
       readonly kind: 'sun_side';
       readonly sightId: string;
-      readonly measuredTrueAzimuthRad: number;
+      /** What the phone recorded, in its own North reference (never converted at the other place). */
+      readonly measuredAzimuthRad: number;
+      readonly measuredNorthReference: 'magnetic' | 'true';
       readonly otherAzimuthRad: number;
       readonly otherDistanceM: number;
     }
@@ -259,7 +261,8 @@ export function assess(
     return shown(chosen, {
       kind: 'sun_side',
       sightId: otherSide?.contradictedBy ?? '',
-      measuredTrueAzimuthRad: otherSide?.measuredTrueAzimuthRad ?? 0,
+      measuredAzimuthRad: otherSide?.measuredAzimuthRad ?? 0,
+      measuredNorthReference: otherSide?.measuredNorthReference ?? 'true',
       otherAzimuthRad: otherSide?.computedAzimuthRad ?? 0,
       otherDistanceM: distanceM(chosen.position, other.position) ?? apart,
     });

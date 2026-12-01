@@ -69,11 +69,25 @@ describe('nauticalText rounds the same length up in nautical miles', () => {
   });
 });
 
-describe('distanceText rounds a distance to the nearest step (Req 11.3)', () => {
+// Req 11.3 as amended 2026-12-01 (the judges' walk): "10 km (10 nautical miles)" was 10 km and
+// about 5.4 NM, and a comparison distance of 3 km read "0 km (0 nautical miles)". Each unit is
+// rounded to its own nearest step; the step is 1 under 100 km, then 10, then 100 from 1 000 km;
+// a distance that is not 0 never shows 0.
+describe('distanceText rounds each unit to its own nearest step (Req 11.3)', () => {
   it.each([
+    // The judges' two cases, and the ones around them.
+    [10_000, '10 km (5 nautical miles)'],
+    [3_000, '3 km (2 nautical miles)'],
+    [400, '1 km (1 nautical mile)'],
     [0, '0 km (0 nautical miles)'],
-    [14_000, '10 km (10 nautical miles)'],
-    [16_000, '20 km (10 nautical miles)'],
+    [1, '1 km (1 nautical mile)'],
+    [14_000, '14 km (8 nautical miles)'],
+    [16_000, '16 km (9 nautical miles)'],
+    // Each side of the step boundary at 100 km, and of the one at 1 000 km.
+    [99_999, '100 km (54 nautical miles)'],
+    [100_000, '100 km (50 nautical miles)'],
+    [999_999, '1000 km (540 nautical miles)'],
+    [1_000_000, '1000 km (500 nautical miles)'],
     [1_234_000, '1200 km (700 nautical miles)'],
     [1_250_000, '1300 km (700 nautical miles)'],
   ])('%f m is %s', (lengthM, expected) => {

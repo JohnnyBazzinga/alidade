@@ -1,5 +1,6 @@
 // The Fix's words, in order (Req 6.5 to 6.8, 8, 9.1 to 9.3, 9.7; design §8.2).
 
+import { declinationAt } from '@alidade/sensors';
 import { CATALOGUE_ORIGIN } from '@alidade/ui';
 import { describe, expect, it } from 'vitest';
 import { noiseFreeSights } from '../../test-support/noise-free';
@@ -137,7 +138,7 @@ describe('fixWords for each kind of Assessment', () => {
     const choice = words(a).find((l) => l.kind === 'choice')?.text ?? '';
     expect(choice).toContain('at the other place');
     expect(choice).toMatch(
-      /the Sun would have been to the [a-z-]+ at \d\d:\d\d UTC; your phone pointed [a-z-]+/,
+      /the Sun would have been to the [a-z-]+ at \d\d:\d\d UTC, against the direction your phone measured: [a-z-]+\./,
     );
   });
 
@@ -170,5 +171,63 @@ describe('fixWords for each kind of Assessment', () => {
     const lines = words(r.value);
     expect(lines[0]?.kind).toBe('calibration');
     expect(lines.some((l) => l.kind === 'rule' || l.kind === 'position')).toBe(true);
+  });
+});
+
+// Req 6.5 and 9.2 as amended 2026-12-01 (the judges' walk): in the Simulator, with the Good day scene
+// and sights at 11:40 and 17:40, the Sight screen said "Camera: azimuth 136.2° true" (south-east)
+// and the Fix said "your phone pointed north". Cause: `contradicts()` turns the magnetic reading
+// into a true azimuth with the declination at the candidate being tested, and the words printed
+// that converted value, from the rejected place (about 14 700 km away, where the declination is
+// near -170°), as what the phone measured. The words say what the phone measured, in its frame.
+describe('"Chosen by the compass" says what the phone measured (Req 6.5, 9.2)', () => {
+  const PAIR = [Date.UTC(2026, 11, 21, 11, 40), Date.UTC(2026, 11, 21, 17, 40)];
+  /** The simulator's sights: the true azimuth turned into the magnetic one at the true place. */
+  function magneticPair(): Assessment {
+    const sights = noiseFreeSights(CATALOGUE_ORIGIN, PAIR, BIAS, true, params).map((s) => {
+      const d = declinationAt(CATALOGUE_ORIGIN, s.timeUtcMs);
+      if (!d.ok || s.sunSide === null) throw new Error('fixture');
+      return {
+        ...s,
+        sunSide: {
+          azimuthRad: s.sunSide.azimuthRad - d.value.declinationRad,
+          northReference: 'magnetic' as const,
+        },
+      };
+    });
+    const r = assess(sights, null, null, params);
+    if (!r.ok) throw new Error(r.reason);
+    return r.value;
+  }
+  const choiceLine = (a: Assessment): string =>
+    words(a).find((l) => l.kind === 'choice')?.text ?? '';
+
+  it('does not say the phone pointed north when its camera was at 136° true', () => {
+    const text = choiceLine(magneticPair());
+    expect(text).toMatch(/^Chosen by the compass: /);
+    expect(text).not.toMatch(/pointed north/);
+    // 136.2° true is 148.1° magnetic here (declination -11.84°): south-east either way.
+    expect(text).toBe(
+      'Chosen by the compass: at the other place, about 14700 km (7900 nautical miles) away, the Sun would have been to the south-west at 11:40 UTC, against your compass reading: south-east (from magnetic north).',
+    );
+  });
+
+  it('keeps the measured azimuth in its own frame in the choice, not converted at the other place', () => {
+    const a = magneticPair();
+    if (a.kind !== 'fix' || a.choice.kind !== 'sun_side') throw new Error('not a sun_side choice');
+    const choice = a.choice;
+    const first = a.used.find((u) => u.sight.id === choice.sightId)?.sight.sunSide;
+    expect(first?.northReference).toBe('magnetic');
+    expect(choice.measuredAzimuthRad).toBe(first?.azimuthRad);
+    expect(choice.measuredNorthReference).toBe('magnetic');
+  });
+
+  it('says "the direction your phone measured" for a sight whose north is true', () => {
+    const sights = noiseFreeSights(CATALOGUE_ORIGIN, PAIR, BIAS, true, params);
+    const r = assess(sights, null, null, params);
+    if (!r.ok) throw new Error(r.reason);
+    const text = choiceLine(r.value);
+    expect(text).toContain('against the direction your phone measured: south-east.');
+    expect(text).not.toContain('magnetic');
   });
 });

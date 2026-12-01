@@ -48,13 +48,15 @@ describe('App', () => {
     expect(order.indexOf('primary-row')).toBeLessThan(order.indexOf('tab-bar'));
   });
 
-  it('opens the Sight screen from the dial, without the header or the tab bar, and Done returns', () => {
+  it('opens the Sight screen from the dial, without the header or the tab bar, and Back returns (Req 4.14: no sight yet, so no Done)', () => {
     const m = mount();
     fireEvent.click(m.q.getByRole('button', { name: 'Sight the Sun' }));
     expect(m.q.queryByTestId('app-header')).toBeNull();
     expect(m.q.getByTestId('sight-screen')).toBeTruthy();
     expect(m.q.queryByTestId('tab-bar')).toBeNull();
-    fireEvent.click(within(m.q.getByTestId('primary-row')).getByRole('button', { name: 'Done' }));
+    const row = within(m.q.getByTestId('primary-row'));
+    expect(row.queryByRole('button', { name: 'Done' })).toBeNull();
+    fireEvent.click(row.getByRole('button', { name: 'Back' }));
     expect(m.q.getByTestId('fix-screen')).toBeTruthy();
     expect(m.q.getByTestId('tab-bar')).toBeTruthy();
   });

@@ -132,15 +132,21 @@ function choiceText(choice: Choice, used: readonly PreparedSight[]): NoniusResul
     }
     case 'sun_side': {
       const other = compassWord8(choice.otherAzimuthRad);
-      const measured = compassWord8(choice.measuredTrueAzimuthRad);
+      const measured = compassWord8(choice.measuredAzimuthRad);
       const distance = distanceText(choice.otherDistanceM);
       if (!other.ok) return other;
       if (!measured.ok) return measured;
       if (!distance.ok) return distance;
       const time = used.find((u) => u.sight.id === choice.sightId)?.sight.timeUtcMs;
       const at = time === undefined ? '' : ` at ${utcClockText(time)}`;
+      // What the phone measured, in the frame it measured it in (2026-12-01): a magnetic reading is
+      // not turned true with the declination of the place that was rejected.
+      const reading =
+        choice.measuredNorthReference === 'magnetic'
+          ? `against your compass reading: ${measured.value} (from magnetic north).`
+          : `against the direction your phone measured: ${measured.value}.`;
       return ok(
-        `Chosen by the compass: at the other place, about ${distance.value} away, the Sun would have been to the ${other.value}${at}; your phone pointed ${measured.value}.`,
+        `Chosen by the compass: at the other place, about ${distance.value} away, the Sun would have been to the ${other.value}${at}, ${reading}`,
       );
     }
     case 'user': {

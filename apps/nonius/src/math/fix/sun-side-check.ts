@@ -17,8 +17,15 @@ export interface SunSideCheck {
   readonly usable: number;
   /** The id of the first Sight (in the order of the ids) whose Sun side contradicts the place. */
   readonly contradictedBy: string | null;
-  /** For that Sight: the measured true azimuth and the one computed at the place. */
+  /**
+   * For that Sight: the measured azimuth made true AT THE PLACE TESTED (a `magnetic` one with that
+   * place's Declination: what the phone would have read there, not what it measured) and the one
+   * computed at the place. Words about the phone's reading use `measuredAzimuthRad` instead.
+   */
   readonly measuredTrueAzimuthRad: number | null;
+  /** For that Sight: the Sun side as the phone recorded it, in its own North reference. */
+  readonly measuredAzimuthRad: number | null;
+  readonly measuredNorthReference: 'magnetic' | 'true' | null;
   readonly computedAzimuthRad: number | null;
   /** The largest difference over the Sights that could be judged; 0 when none. */
   readonly worstDifferenceRad: number;
@@ -46,6 +53,7 @@ export function contradicts(
   let worst = 0;
   let contradictedBy: string | null = null;
   let measured: number | null = null;
+  let recorded: { azimuthRad: number; northReference: 'magnetic' | 'true' } | null = null;
   let computedAt: number | null = null;
   for (const p of sorted) {
     const side = p.sight.sunSide;
@@ -68,6 +76,7 @@ export function contradicts(
     if (size > params.sunSideToleranceRad && contradictedBy === null) {
       contradictedBy = p.sight.id;
       measured = trueAzimuthRad;
+      recorded = { azimuthRad: side.azimuthRad, northReference: side.northReference };
       computedAt = computed.value;
     }
   }
@@ -75,6 +84,8 @@ export function contradicts(
     usable,
     contradictedBy,
     measuredTrueAzimuthRad: measured,
+    measuredAzimuthRad: recorded?.azimuthRad ?? null,
+    measuredNorthReference: recorded?.northReference ?? null,
     computedAzimuthRad: computedAt,
     worstDifferenceRad: worst,
   });

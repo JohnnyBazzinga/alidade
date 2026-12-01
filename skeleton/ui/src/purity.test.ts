@@ -52,6 +52,7 @@ const GITIGNORE =
 
 /** Every non-test source file. Adding one without listing it here fails the test below. */
 const SOURCES = [
+  'playground/Block.tsx',
   'playground/CalibrationForm.tsx',
   'playground/CaptureList.tsx',
   'playground/Diagnostics.tsx',

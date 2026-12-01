@@ -1,6 +1,6 @@
 // The formatter of the words (Req 9.1, 9.3, 11.3; design D14, §8.2): every length, position and
 // calibration that reaches a sentence goes through here. A length that is an uncertainty is
-// rounded UP, a distance to the nearest step. This file is an I/O boundary: degrees are its output.
+// rounded UP, a distance to the nearest step of its own unit. This file is an I/O boundary: degrees are its output.
 
 import { isSupportedPosition, wrapTwoPi, type Position } from '@alidade/core';
 import { formatSignedDeg } from '@alidade/ui';
@@ -17,6 +17,8 @@ export const METRES_PER_DEGREE: number = EARTH_RADIUS_M * DEG_TO_RAD;
 const METRES_PER_NAUTICAL_MILE = 1852;
 /** The length (km) from which the step of a rounded length is 100 instead of 10. */
 const COARSE_FROM_KM = 1000;
+/** A distance under this many metres is rounded to 1 km and 1 nautical mile (Req 11.3). */
+const DISTANCE_FINE_UNTIL_M = 100_000;
 const MOST_DECIMALS = 4;
 /** A tenth of a degree rounded up; the float noise of a whole tenth is not a tenth more. */
 const TENTH_SLACK = 1e-9;
@@ -35,9 +37,21 @@ function roundedUp(lengthM: number, unitM: number): number {
   return Math.max(step, Math.ceil(lengthM / unitM / step) * step);
 }
 
-function roundedNearest(lengthM: number, unitM: number): number {
-  const step = stepOf(lengthM);
-  return Math.round(lengthM / unitM / step) * step;
+/**
+ * The step of a distance, in kilometres and in nautical miles alike: 1 under 100 km, then 10, then
+ * 100 from 1 000 km (Req 11.3 as amended 2026-12-01). A distance is not an uncertainty: it has
+ * its own steps, finer near the user, where a step of 10 once made 10 km "10 nautical miles".
+ */
+function distanceStepOf(lengthM: number): number {
+  if (lengthM < DISTANCE_FINE_UNTIL_M) return 1;
+  return lengthM < COARSE_FROM_KM * 1000 ? 10 : 100;
+}
+
+/** One unit of a distance, to the nearest step; never 0 for a length that is not 0. */
+function distanceInUnit(lengthM: number, unitM: number): number {
+  const step = distanceStepOf(lengthM);
+  const rounded = Math.round(lengthM / unitM / step) * step;
+  return lengthM > 0 ? Math.max(step, rounded) : 0;
 }
 
 /** A length that is an uncertainty, in kilometres, rounded up to 10 km (to 100 km from 1 000 km). */
@@ -54,12 +68,13 @@ export function nauticalText(lengthM: number): NoniusResult<string> {
   return ok(`${roundedUp(lengthM, METRES_PER_NAUTICAL_MILE)} nautical miles`);
 }
 
-/** A distance to the nearest step, in kilometres and nautical miles (Req 11.3). */
+/** A distance to the nearest step of each unit, in kilometres and nautical miles (Req 11.3). */
 export function distanceText(lengthM: number): NoniusResult<string> {
   if (!(Number.isFinite(lengthM) && lengthM >= 0))
     return err('invalid_number', { field: 'lengthM' });
+  const nautical = distanceInUnit(lengthM, METRES_PER_NAUTICAL_MILE);
   return ok(
-    `${roundedNearest(lengthM, 1000)} km (${roundedNearest(lengthM, METRES_PER_NAUTICAL_MILE)} nautical miles)`,
+    `${distanceInUnit(lengthM, 1000)} km (${nautical} nautical ${nautical === 1 ? 'mile' : 'miles'})`,
   );
 }
 

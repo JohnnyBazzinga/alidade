@@ -390,6 +390,69 @@ describe('the Playground in device mode (Req 18.2, 18.3)', () => {
     expect(m.getByTestId('calibration-form').closest('details')?.open).toBe(true);
   });
 
+  // Req 18.12 (added 2026-12-01, the judges' walk): both judges took the page for an untitled test
+  // bench, and Start alone left the simulated tower still.
+  it('has a title and two sentences that say what the page is', async () => {
+    const m = mount({ hasDeviceOrientation: false });
+    await m.settle();
+    const page = m.getByTestId('playground');
+    const title = page.querySelector('h1');
+    expect(title?.textContent).toBe('Alidade skeleton · Playground');
+    // In simulator mode the page begins with its title.
+    expect(page.firstElementChild?.contains(title)).toBe(true);
+    const intro = m.getByTestId('playground-intro').textContent ?? '';
+    expect(intro.split(/(?<=\.)\s+/)).toHaveLength(2);
+    expect(intro).toMatch(/every component of the skeleton, on one page, with the Simulator/i);
+    expect(intro).toMatch(/third app/);
+  });
+
+  it('keeps Start first on a phone and puts the title after the sighting screen (Req 18.11)', async () => {
+    const { m } = deviceSetup();
+    await m.settle();
+    const page = m.getByTestId('playground');
+    const title = page.querySelector('h1');
+    expect(title?.textContent).toBe('Alidade skeleton · Playground');
+    const screen = m.getByTestId('sighting-screen');
+    expect(
+      screen.compareDocumentPosition(title as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+  });
+
+  it('tells the reader how to try a bearing, above the Simulator block and only in simulator mode', async () => {
+    const m = mount({ hasDeviceOrientation: false });
+    await m.settle();
+    const instruction = m.getByTestId('simulator-instruction');
+    expect(instruction.textContent).toBe(
+      'To try a bearing: choose Simulator, press Play, then Start. Freeze, then capture the tower.',
+    );
+    const panel = m.getByTestId('simulator-panel');
+    expect(instruction.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
+      0,
+    );
+    const { m: device } = deviceSetup();
+    await device.settle();
+    expect(device.queryByTestId('simulator-instruction')).toBeNull();
+  });
+
+  it('names each block by the export it shows, with its import line in monospace', async () => {
+    const m = mount({ hasDeviceOrientation: false });
+    await m.settle();
+    for (const name of ['SimulatorPanel', 'MapView']) {
+      const line = `import { ${name} } from '@alidade/ui'`;
+      const code = [...m.container.querySelectorAll('code')].find((c) => c.textContent === line);
+      expect(code, name).toBeDefined();
+      expect(code?.style.fontFamily).toMatch(/mono/i);
+      expect(code?.closest('[data-block]')?.getAttribute('data-block')).toBe(name);
+    }
+    const { m: device } = deviceSetup();
+    await device.settle();
+    expect(
+      [...device.container.querySelectorAll('code')].some(
+        (c) => c.textContent === "import { DeviceSighting } from '@alidade/ui'",
+      ),
+    ).toBe(true);
+  });
+
   it('in simulator mode keeps the tap form open before the panel, as before', async () => {
     const m = mount({ hasDeviceOrientation: false });
     await m.settle();

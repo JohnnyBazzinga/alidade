@@ -83,7 +83,7 @@ describe('SimulationShell', () => {
       await m.sight();
       if (i < 2) await m.nextSightTime();
     }
-    await m.click(/Compare with this phone/);
+    await m.click(/Compare with the scene's true position/);
     const text = m.text('comparison');
     expect(text).toMatch(/scene.s true position \(simulated\)/);
     expect(m.container.textContent).not.toContain(String(CATALOGUE_ORIGIN.latRad));

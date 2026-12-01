@@ -108,6 +108,27 @@ describe('CaptureSummary (Req 13.5, 13.6, 12.6)', () => {
     ]);
     expect(el.textContent).not.toMatch(/North|Declination/);
   });
+
+  // Req 13.5 as amended 2026-12-01 (Nonius's judges): the compass line is about a bearing; an
+  // altitude is not read from a compass, and its raw reading sits under its own heading, so that
+  // an app which saves a sight of its own can lead with it.
+  it('puts an altitude under "Measurement details" and says nothing of the compass', () => {
+    const { getByTestId, queryByTestId } = render(<CaptureSummary result={captured('altitude')} />);
+    const el = getByTestId('capture-summary');
+    expect(el.querySelector('[data-part="details-heading"]')?.textContent).toBe(
+      'Measurement details',
+    );
+    expect(queryByTestId('limits-note')).toBeNull();
+    expect(el.textContent).not.toMatch(/compass/i);
+  });
+
+  it('keeps the compass line and has no such heading for a bearing', () => {
+    const { getByTestId } = render(<CaptureSummary result={captured('bearing')} />);
+    expect(
+      getByTestId('capture-summary').querySelector('[data-part="details-heading"]'),
+    ).toBeNull();
+    expect(getByTestId('limits-note').textContent).toBe(LIMITS_TEXT);
+  });
 });
 
 describe('no component takes a bearing, an altitude or a Fix without its uncertainty (Req 13.6)', () => {

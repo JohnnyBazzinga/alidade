@@ -196,6 +196,15 @@ export function SimulationShell(props: SimulationShellProps) {
   }, [set]);
   const progress = useMemo(() => {
     if (set === null || entry === undefined) return undefined;
+    // The ids of the sightings the phone with the position holds, to know which posts have sent.
+    const heldIds = new Set<string>();
+    for (const phone of set.phones) {
+      const open = phone.store.getSnapshot().open;
+      const heldFix = open !== null && open.assessment.ok ? open.assessment.value.fix : null;
+      if (open !== null && heldFix !== null && heldFix.ok) {
+        for (const e of open.incident.entries) heldIds.add(e.sighting.sightingId);
+      }
+    }
     const posts: PostState[] = set.phones.map((phone) => {
       const snapshot = phone.store.getSnapshot();
       const fix =
@@ -213,6 +222,11 @@ export function SimulationShell(props: SimulationShellProps) {
         waiting: snapshot.inbox.length,
         located: fix !== null && fix.ok,
         held: snapshot.open === null ? 0 : snapshot.open.incident.entries.length,
+        inLocated: snapshot.state.incidents.some((i) =>
+          i.entries.some(
+            (e) => e.sighting.origin === 'local' && heldIds.has(e.sighting.sightingId),
+          ),
+        ),
       };
     });
     // The next post to sight from: this one if its phone has not sighted, else another that has not.

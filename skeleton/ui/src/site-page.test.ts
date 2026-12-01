@@ -146,6 +146,27 @@ describe('site/index.html', () => {
     expect(coarse).toMatch(/\.go-phone\s*\{[^}]*background:\s*#ffd400/i);
   });
 
+  // 2026-12-01 (judges' list, p95): on a phone the "Open on a phone" pill had no side padding, so in
+  // a card about 170 px wide the text wrapped and touched the pill's left edge.
+  it('gives both primary pills side padding and centred text', () => {
+    const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
+    const pill = (selector: string): string => {
+      const match = new RegExp(`${selector}\\s*\\{([^}]*background:\\s*#ffd400[^}]*)\\}`, 'i').exec(
+        style,
+      );
+      expect(match, selector).not.toBeNull();
+      return match?.[1] ?? '';
+    };
+    for (const selector of ['\\.go-sim', '\\.go-phone']) {
+      const rules = pill(selector);
+      const padding = /padding:\s*0\s+(\d+)px/.exec(rules);
+      expect(padding, selector).not.toBeNull();
+      expect(Number(padding?.[1]), selector).toBeGreaterThanOrEqual(12);
+    }
+    // One place for the centring: the shared .go rule.
+    expect(style).toMatch(/\.go\s*\{[^}]*text-align:\s*center/);
+  });
+
   it('says how to try each on a laptop, and the two honest lines', () => {
     const text = textOf(html);
     expect(text).toContain('vigia/?mode=simulator');

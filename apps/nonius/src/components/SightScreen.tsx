@@ -23,6 +23,10 @@ export interface SightScreenProps {
   readonly onDone: () => void;
 }
 
+/**
+ * The saved sight (Req 4.15): the number the Sight list and the Fix will use, with the 1-sigma that
+ * includes the calibration. The capture's raw reading is under "Measurement details".
+ */
 function takenText(sight: Sight, correctedRad: number, sigmaRad: number): string {
   const altitude = toDeg(correctedRad);
   const sigma = sigmaDegText(sigmaRad);
@@ -30,8 +34,11 @@ function takenText(sight: Sight, correctedRad: number, sigmaRad: number): string
     sight.sunSide === null
       ? 'Sun side: none (the compass helps to tell two places apart)'
       : 'Sun side: yes';
-  return `Sight taken: ${altitude.ok ? altitude.value.toFixed(1) : '?'}° ± ${sigma.ok ? sigma.value : '?'}°. ${side}.${sight.simulated ? ' This sight is simulated.' : ''}`;
+  return `Saved Sun altitude ${altitude.ok ? altitude.value.toFixed(1) : '?'}° ± ${sigma.ok ? sigma.value : '?'}° (1-sigma, with calibration). ${side}.${sight.simulated ? ' This sight is simulated.' : ''}`;
 }
+
+/** The one line that stays above Start on a phone: the first sentence of the guidance (Req 4.13). */
+const SUN_SAFETY_TEXT = 'Look only at the screen, never at the Sun.';
 
 export function SightScreen({ onDone }: SightScreenProps) {
   const environment = useEnvironment();
@@ -91,34 +98,44 @@ export function SightScreen({ onDone }: SightScreenProps) {
   );
 
   const simulation = environment.mode === 'simulation';
-  const info = (
-    <>
-      <section data-testid="calibration-line" style={LOOK.panel}>
-        <p style={LOOK.readout}>{calibrationLine.ok ? calibrationLine.value : ''}</p>
-      </section>
-      <GuidanceBlock collapsed={count > 0} />
-    </>
-  );
+  const savedSight =
+    taken === null ? null : (
+      <p data-testid="sight-taken" style={LOOK.readout}>
+        {taken}
+      </p>
+    );
 
   return (
     <section data-testid="sight-screen" style={LOOK.stack}>
       <h1 style={LOOK.title}>Sight the Sun</h1>
-      {/* On a phone the safety words come first. In Simulation mode the reviewer's controls come
-          first, so that Freeze is on the first screen, and the guidance, which is about the real
-          Sun, after them (task group 13, B; Vigia's task 21.4). */}
-      {!simulation && info}
-      <SunSightingPane onCapture={onCapture} />
-      {failure !== null && <FailureNotice failure={failure} />}
-      {taken !== null && (
-        <p data-testid="sight-taken" style={LOOK.readout}>
-          {taken}
+      {/* The controls come first, so that Start, then the altitude and Freeze, are in the first
+          view of a phone (Req 4.13). On a phone one line of safety stays above them; the whole
+          guidance and the Calibration line follow the controls, as they do in Simulation mode,
+          where the guidance is about the real Sun. */}
+      {!simulation && (
+        <p data-testid="sun-safety" style={LOOK.readout}>
+          {SUN_SAFETY_TEXT}
         </p>
       )}
-      {simulation && info}
+      {/* The saved sight leads, above the capture's raw reading (Req 4.15). */}
+      {savedSight}
+      <SunSightingPane onCapture={onCapture} />
+      {failure !== null && <FailureNotice failure={failure} />}
+      <section data-testid="calibration-line" style={LOOK.panel}>
+        <p style={LOOK.readout}>{calibrationLine.ok ? calibrationLine.value : ''}</p>
+      </section>
+      <GuidanceBlock collapsed={count > 0} />
+      {/* Until a sight is captured the pinned control is a way back, not an action (Req 4.14). */}
       <PrimaryAction>
-        <button type="button" data-primary="true" onClick={onDone} style={LOOK.primaryButton}>
-          Done
-        </button>
+        {count > 0 ? (
+          <button type="button" data-primary="true" onClick={onDone} style={LOOK.primaryButton}>
+            Done
+          </button>
+        ) : (
+          <button type="button" onClick={onDone} style={LOOK.button}>
+            Back
+          </button>
+        )}
       </PrimaryAction>
     </section>
   );

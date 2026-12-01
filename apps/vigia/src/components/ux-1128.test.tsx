@@ -146,12 +146,44 @@ describe('the reviewer’s step line (Req 17.7, 22.19)', () => {
       'Step 3 of 5 · Sight it from the Side post',
     );
     // All three have sighted but the position was made from two: not done yet.
+    // (Amended 2026-12-01: the located phone is not the one to send; it waits for East's.)
     expect(reviewerStep([west({ ...located, held: 2 }), east(all), side(all)], 'west')).toBe(
-      'Step 4 of 5 · Send this sighting to the phone at the East post',
+      'Step 4 of 5 · Go to the East post: its sighting must come here',
     );
     expect(reviewerStep([west({ ...located, held: 3 }), east(all), side(all)], 'west')).toBe(
       'Done · the smoke is located: Show on map',
     );
+  });
+});
+
+// Req 22.19 (f4), added 2026-12-01 (judges' list, p95): after the first join in "Three posts" the
+// line told West (which holds the position) to send, and told Side (which had sent) to send again.
+describe('the step line after the first join in Three posts (22.19 (f4))', () => {
+  const sighted = { sightings: 1 };
+  // West sighted, East sighted, Side sighted, Side sent to West, West added it: West holds two.
+  const afterJoin = () => [
+    post({ id: 'west', name: 'West post', ...sighted, located: true, held: 2, inLocated: true }),
+    post({ id: 'east', name: 'East post', ...sighted, inLocated: false }),
+    post({ id: 'side', name: 'Side post', ...sighted, inLocated: true }),
+  ];
+  it('tells West to go to East: its sighting must come here', () => {
+    expect(reviewerStep(afterJoin(), 'west')).toBe(
+      'Step 4 of 5 · Go to the East post: its sighting must come here',
+    );
+  });
+  it('does not ask Side, which has already sent, to send again', () => {
+    expect(reviewerStep(afterJoin(), 'side')).toBe(
+      'Step 4 of 5 · Go to the East post: its sighting must come here',
+    );
+  });
+  it('still asks East to send to the located phone', () => {
+    expect(reviewerStep(afterJoin(), 'east')).toBe(
+      'Step 4 of 5 · Send this sighting to the phone at the West post',
+    );
+  });
+  it('says Done once the located phone holds one from every post', () => {
+    const done = afterJoin().map((p) => ({ ...p, inLocated: true, held: 3 }));
+    expect(reviewerStep(done, 'west')).toBe('Done · the smoke is located: Show on map');
   });
 });
 

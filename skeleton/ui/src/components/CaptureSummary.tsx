@@ -3,7 +3,8 @@
 // the hand's shake (the Spread, or the altitudes' standard deviation, as Sensors summarised them),
 // the north reference (the phone's compass with the heading 1-sigma, or the Yaw reference with
 // where it came from), the Declination Sensors used, and the lens and tap as they enter the
-// result. A part the capture did not use is left out. The prop is the whole `CapturedResult`,
+// result. A part the capture did not use is left out. An altitude has no compass line and sits
+// under "Measurement details" (Req 13.5, amended 2026-12-01). The prop is the whole `CapturedResult`,
 // which carries its sigma, so a bearing or an altitude cannot be shown without it.
 
 import { formatAzimuthDeg, formatSignedDeg } from '../math/display-format';
@@ -76,6 +77,8 @@ export function CaptureSummary({
       </ul>
     </>
   );
+  // The compass line is about a bearing: an altitude is read from gravity, not from a compass.
+  const limits = result.kind === 'bearing' ? <LimitsNote /> : null;
   return (
     <section
       data-testid="capture-summary"
@@ -88,6 +91,14 @@ export function CaptureSummary({
         padding: SIZES.gapPx,
       }}
     >
+      {result.kind === 'altitude' && (
+        <h3
+          data-part="details-heading"
+          style={{ margin: 0, fontSize: SIZES.labelPx, color: COLOURS.inkDim, fontWeight: 600 }}
+        >
+          Measurement details
+        </h3>
+      )}
       {showHeadline && (
         <p
           data-part="headline"
@@ -99,12 +110,12 @@ export function CaptureSummary({
       {compact ? (
         <Disclosure summary="Why this accuracy?">
           {madeOf}
-          <LimitsNote />
+          {limits}
         </Disclosure>
       ) : (
         <>
           {madeOf}
-          <LimitsNote />
+          {limits}
         </>
       )}
     </section>
