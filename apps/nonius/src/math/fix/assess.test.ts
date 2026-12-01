@@ -325,3 +325,22 @@ function scan(
   }
   return null;
 }
+
+describe('assess: shrunk counterexample of P-6.9, seed -914170688 (2026-12-01)', () => {
+  it('finds the truth, as a Shown Fix or as one of Two places, from four noise-free sights without Sun side', () => {
+    const truth: Position = { latRad: -0.2793210448658934, lonRad: -1.0643402274695635 };
+    const times = [1863785760000, 1863797460000, 1863801420000, 1863803760000];
+    const a = run(noiseFreeSights(truth, times, 0, false, params));
+    if (a.kind === 'failed') throw new Error(`failed: ${a.failure.reason}`);
+    const nearestM =
+      a.kind === 'fix'
+        ? dist(a.fix.position, truth)
+        : a.kind === 'two_places'
+          ? Math.min(...a.places.map((p) => dist(p.fix.position, truth)))
+          : Number.NaN;
+    expect(nearestM).toBeLessThanOrEqual(0.1);
+    // The false crossing is a flat minimum whose Fix solve does not converge: the truth alone.
+    expect(a.kind).toBe('fix');
+    if (a.kind === 'fix') expect(a.choice.kind).toBe('other_failed');
+  });
+});

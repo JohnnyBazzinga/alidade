@@ -90,7 +90,7 @@ Counts below were made on 2026-11-29 from the files in this repository.
 - **169 named properties** in property-based tests (`fast-check`): the distinct `P-n.m` identifiers
   in the 80 `*.property.test.ts` files, counted once per package because numbering restarts in each
   (`grep -ohE "P-[0-9]+\.[0-9]+"`, then `sort -u`).
-- **6 768 tests** pass, 3 skipped, in 7 packages: the sum of the `Tests` lines of `pnpm test`.
+- **6 769 tests** pass, 3 skipped, in 7 packages: the sum of the `Tests` lines of `pnpm test`.
 - **The project agent** `.kiro/agents/alidade.json` loads the five steering files and the MCP
   server, denies reading and writing `notes/`, and denies `git commit`, `git push` and `pkill`. It
   has three hooks that run `tools/kiro-guard`: at session start it prints the branch, the last

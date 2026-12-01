@@ -352,6 +352,9 @@ if two:
   else if used ≥ 3 and |CostA − CostB| ≥ CROSSING_COST_MARGIN → choice fit
   else if userChoice matches usedIdsKey → choice user
   else → two_places (each place through placeFix; why from §7.5.2)
+         (2026-12-01) a place whose placeFix fails with `not_converged` is out of the choice, like a failed check solve:
+         the other place alone is the Shown Fix, choice other_failed; both failing → failed. Other failures
+         (`fix_too_uncertain` among them) still fail the assessment.
 fix   = placeFix(chosen)        // §7.3; failure → failed
 disagreement = used = 3 and some |check.residuals[i].studentisedResidual| > OUTLIER_STUDENTISED_RESIDUAL
 setAside += check.excludedIds as outlier

@@ -297,8 +297,16 @@ export function assess(
   }
 
   const fixA = placeFix(prepared, a.check, params);
-  if (!fixA.ok) return failed(fixA);
   const fixB = placeFix(prepared, b.check, params);
+  // A place whose Fix solve does not converge is out of the choice, as a failed check solve is
+  // (Req 6.7, amended 2026-12-01): the other place alone is the Shown Fix.
+  if (!fixA.ok && fixA.reason === 'not_converged' && fixB.ok) {
+    return shown(b, { kind: 'other_failed', compassDisagrees: contradictedB });
+  }
+  if (!fixB.ok && fixB.reason === 'not_converged' && fixA.ok) {
+    return shown(a, { kind: 'other_failed', compassDisagrees: contradictedA });
+  }
+  if (!fixA.ok) return failed(fixA);
   if (!fixB.ok) return failed(fixB);
   const why: TwoPlacesWhy[] = [];
   if (prepared.length === 2) why.push('two_sights');
