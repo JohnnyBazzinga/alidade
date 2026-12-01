@@ -24,8 +24,12 @@ import {
   HOME_TITLE,
   NEXT_HERE_LINE,
   NEXT_HERE_TITLE,
+  NEXT_AGAIN_TITLE,
+  NEXT_ASK_LINE,
+  NEXT_ASK_TITLE,
+  NEXT_BACK_LINE,
+  NEXT_BACK_TITLE,
   NEXT_MOVE_LINE,
-  NEXT_MOVE_TITLE,
   WAITING_LINE,
   NEXT_SEND_LINE,
   NEXT_SEND_TITLE,
@@ -390,8 +394,27 @@ export function SmokeScreen({
     open !== null &&
     open.incident.entries.length > 0 &&
     open.incident.entries.every((e) => e.sighting.origin === 'received');
-  const moveTitle = move?.title ?? (receivedOnly ? NEXT_HERE_TITLE : NEXT_MOVE_TITLE);
-  const moveLine = move?.line ?? (receivedOnly ? NEXT_HERE_LINE : NEXT_MOVE_LINE);
+  // The sighter's cards (Req 22.18 as amended 2026-12-01): another person first, then another
+  // viewpoint. The Simulator's cards (a post to go to, or only "Send") and the second person's
+  // keep their own words and order.
+  const asking = !sendIsNext && move === undefined && !receivedOnly;
+  const moveTitle = move?.title ?? NEXT_HERE_TITLE;
+  const moveLine = move?.line ?? NEXT_HERE_LINE;
+  // Req 22.23: a result that holds a sighting received from someone, and a sighting of this phone
+  // that was never shared (the newest one, none set aside): the way to send it back.
+  const sendBack =
+    located && open !== null && open.incident.entries.some((e) => e.sighting.origin === 'received')
+      ? open.incident.entries
+          .filter((e) => e.sighting.origin === 'local' && !e.hidden && e.shared.length === 0)
+          .reduce<(typeof open.incident.entries)[number] | undefined>(
+            (newest, e) =>
+              newest === undefined ||
+              e.sighting.bearing.timeUtcMs >= newest.sighting.bearing.timeUtcMs
+                ? e
+                : newest,
+            undefined,
+          )
+      : undefined;
   // Right after a capture with more than one sighting, "Send this sighting" is the primary action
   // and this one is secondary.
   const sendIsPrimary = saved !== undefined && savedEntry !== undefined && single === undefined;
@@ -582,46 +605,86 @@ export function SmokeScreen({
           )}
           {single !== undefined && (
             <div data-testid="next-step" style={{ ...LOOK.stack, gap: 10 }}>
-              {!sendIsNext && (
-                <button
-                  type="button"
-                  {...(!waitingIsPrimary ? { 'data-primary': 'true' } : {})}
-                  data-choice="true"
-                  aria-label={moveTitle}
-                  onClick={move?.onGo ?? onSight}
-                  style={{
-                    ...LOOK.optionButton,
-                    minHeight: 84,
-                    ...(!waitingIsPrimary ? yellowCard : {}),
-                  }}
-                >
-                  <OptionWords
-                    icon="crosshair"
-                    title={moveTitle}
-                    sub={moveLine}
-                    dim={waitingIsPrimary}
-                  />
-                </button>
+              {asking ? (
+                <>
+                  <button
+                    type="button"
+                    {...(!waitingIsPrimary ? { 'data-primary': 'true' } : {})}
+                    data-choice="true"
+                    aria-label={NEXT_ASK_TITLE}
+                    onClick={() => onSend?.(single.sighting.sightingId)}
+                    style={{
+                      ...LOOK.optionButton,
+                      minHeight: 84,
+                      ...(!waitingIsPrimary ? yellowCard : {}),
+                    }}
+                  >
+                    <OptionWords
+                      icon="send"
+                      title={NEXT_ASK_TITLE}
+                      sub={NEXT_ASK_LINE}
+                      dim={waitingIsPrimary}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    data-choice="true"
+                    aria-label={NEXT_AGAIN_TITLE}
+                    onClick={onSight}
+                    style={{ ...LOOK.optionButton, minHeight: 84 }}
+                  >
+                    <OptionWords
+                      icon="crosshair"
+                      title={NEXT_AGAIN_TITLE}
+                      sub={NEXT_MOVE_LINE}
+                      dim
+                    />
+                  </button>
+                </>
+              ) : (
+                <>
+                  {!sendIsNext && (
+                    <button
+                      type="button"
+                      {...(!waitingIsPrimary ? { 'data-primary': 'true' } : {})}
+                      data-choice="true"
+                      aria-label={moveTitle}
+                      onClick={move?.onGo ?? onSight}
+                      style={{
+                        ...LOOK.optionButton,
+                        minHeight: 84,
+                        ...(!waitingIsPrimary ? yellowCard : {}),
+                      }}
+                    >
+                      <OptionWords
+                        icon="crosshair"
+                        title={moveTitle}
+                        sub={moveLine}
+                        dim={waitingIsPrimary}
+                      />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    {...(sendIsNext && !waitingIsPrimary ? { 'data-primary': 'true' } : {})}
+                    data-choice="true"
+                    aria-label={NEXT_SEND_TITLE}
+                    onClick={() => onSend?.(single.sighting.sightingId)}
+                    style={{
+                      ...LOOK.optionButton,
+                      minHeight: 84,
+                      ...(sendIsNext && !waitingIsPrimary ? yellowCard : {}),
+                    }}
+                  >
+                    <OptionWords
+                      icon="send"
+                      title={NEXT_SEND_TITLE}
+                      sub={NEXT_SEND_LINE}
+                      dim={!(sendIsNext && !waitingIsPrimary)}
+                    />
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                {...(sendIsNext && !waitingIsPrimary ? { 'data-primary': 'true' } : {})}
-                data-choice="true"
-                aria-label={NEXT_SEND_TITLE}
-                onClick={() => onSend?.(single.sighting.sightingId)}
-                style={{
-                  ...LOOK.optionButton,
-                  minHeight: 84,
-                  ...(sendIsNext && !waitingIsPrimary ? yellowCard : {}),
-                }}
-              >
-                <OptionWords
-                  icon="send"
-                  title={NEXT_SEND_TITLE}
-                  sub={NEXT_SEND_LINE}
-                  dim={!(sendIsNext && !waitingIsPrimary)}
-                />
-              </button>
               {/* The line of Req 4.12, under the step it is about, so that both steps stay in view. */}
               {statusLine !== undefined && (
                 <div style={LOOK.statusCard('info')}>
@@ -637,6 +700,19 @@ export function SmokeScreen({
             </div>
           )}
           {open.assessment.ok ? parts?.first : <FailureNotice failure={open.assessment} />}
+          {sendBack !== undefined && (
+            <div data-testid="send-back" style={{ ...LOOK.stack, gap: 10 }}>
+              <button
+                type="button"
+                data-choice="true"
+                aria-label={NEXT_BACK_TITLE}
+                onClick={() => onSend?.(sendBack.sighting.sightingId)}
+                style={{ ...LOOK.optionButton, minHeight: 84 }}
+              >
+                <OptionWords icon="send" title={NEXT_BACK_TITLE} sub={NEXT_BACK_LINE} dim />
+              </button>
+            </div>
+          )}
           {single === undefined && !sightIsPrimary && sightButton}
           <NavRow icon="inbox" onClick={onInbox}>
             Add a sighting someone sent me{inbox.length > 0 ? ` (${inbox.length} waiting)` : ''}

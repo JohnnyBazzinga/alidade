@@ -227,3 +227,12 @@ export function ControlBar({ controls }: { readonly controls: readonly ControlSp
     </div>
   );
 }
+
+/**
+ * The current action rendered into a host of the caller's page (Req 13.20): the first control of
+ * the bar, as it looks beside a Back, taking the rest of its row.
+ */
+export function HostedAction({ control }: { readonly control: ControlSpec }) {
+  const rowPx = control.primary === true ? SIZES.primaryPx : SIZES.touchPx;
+  return <ControlButton control={control} style={{ ...besideBackStyle(rowPx), width: '100%' }} />;
+}

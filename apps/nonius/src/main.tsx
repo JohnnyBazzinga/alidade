@@ -17,6 +17,7 @@ import {
   applyTheme,
   browserCameraSurface,
   checkTileSource,
+  createHistoryPage,
   defaultSessionParameters,
   loadMapLibre,
   mira,
@@ -96,6 +97,8 @@ function build(): void {
         coarseLocationLimitM: parameters.locationCoarseLimitM,
       }),
     simulatedTruth: null,
+    // The phone's own Back (Req 17): the browser's history and `popstate`.
+    page: createHistoryPage(window.history, window),
     loadMap: loadMapLibre,
     tiles: tiles.tiles,
     tilesFailure: tiles.tilesFailure,

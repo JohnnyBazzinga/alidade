@@ -211,8 +211,10 @@ describe('a sighting that waits is the next step (22.19 (c))', () => {
     expect(screen.children[1]).toBe(card);
     expect(card.textContent).toContain('1 sighting waiting');
     expect(a.primaries()).toEqual(['1 sighting waiting: add']);
-    // "Move and sight again" stays, as the second choice.
-    expect(a.getByRole('button', { name: 'Move and sight again' }).dataset.primary).toBeUndefined();
+    // "Ask someone at another viewpoint" stays, as the second choice (Req 22.18, 2026-12-01).
+    expect(
+      a.getByRole('button', { name: 'Ask someone at another viewpoint' }).dataset.primary,
+    ).toBeUndefined();
     await a.settle(() => fireEvent.click(card));
     expect(a.getByTestId('inbox-sheet')).toBeTruthy();
   });
@@ -241,10 +243,10 @@ describe('"Sent it?" only after something was shared (22.19 (e))', () => {
     const a = mountApp();
     await a.settle();
     await a.firstSighting();
-    await a.tap('Send this sighting');
+    await a.tap('Ask someone at another viewpoint');
     await a.tap('Close');
     expect(a.queryByTestId('status-line')).toBeNull();
-    await a.tap('Send this sighting');
+    await a.tap('Ask someone at another viewpoint');
     await a.tap('Show QR code (someone beside you)');
     await a.tap('Back');
     await a.tap('Close');
@@ -257,7 +259,7 @@ describe('the question after a second capture says it is not saved (22.19 (b))',
     const a = mountApp();
     await a.settle();
     await a.firstSighting();
-    await a.tap('Move and sight again');
+    await a.tap('Sight again from another safe viewpoint');
     await a.press('start');
     await a.advance(1500);
     await a.press('freeze');

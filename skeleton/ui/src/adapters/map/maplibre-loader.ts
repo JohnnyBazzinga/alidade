@@ -25,12 +25,14 @@ interface RealMap {
   removeLayer(id: string): unknown;
   removeSource(id: string): unknown;
   fitBounds(bounds: unknown, options: unknown): unknown;
+  addControl(control: unknown, position?: string): unknown;
   remove(): void;
 }
 
 interface RealModule {
   readonly Map: new (options: unknown) => RealMap;
   readonly setWorkerUrl?: (url: string) => void;
+  readonly ScaleControl?: new (options: { readonly unit: 'metric' }) => unknown;
 }
 
 /** The start of the message `maplibre-gl` 6.16.0 fires when a worker fails to load. */
@@ -43,7 +45,7 @@ function isWorkerFailure(event: unknown): boolean {
   return error instanceof Error && error.message.startsWith(WORKER_FAILURE_TEXT);
 }
 
-function adapt(map: RealMap): MapLike {
+function adapt(map: RealMap, real: RealModule): MapLike {
   return {
     on: (type, listener) => {
       if (type === 'load') return map.on('load', listener);
@@ -73,6 +75,10 @@ function adapt(map: RealMap): MapLike {
     fitBounds: (bounds, options) => {
       map.fitBounds(bounds, options);
     },
+    addScaleControl: () => {
+      if (typeof real.ScaleControl !== 'function') return;
+      map.addControl(new real.ScaleControl({ unit: 'metric' }));
+    },
     remove: () => map.remove(),
   };
 }
@@ -93,7 +99,7 @@ export async function loadMapLibre(): Promise<UiResult<MapLibreLike>> {
     }
     real.setWorkerUrl(worker.default);
     const MapClass = real.Map;
-    return ok({ createMap: (options: MapOptionsLike) => adapt(new MapClass(options)) });
+    return ok({ createMap: (options: MapOptionsLike) => adapt(new MapClass(options), real) });
   } catch (error) {
     const name = error instanceof Error ? error.name : undefined;
     return err('map_unavailable', name === undefined ? {} : { errorName: name });

@@ -63,6 +63,11 @@ export function MapScreen() {
       {libFailure !== null && <FailureNotice failure={libFailure} />}
       {environment.tilesFailure !== null && <FailureNotice failure={environment.tilesFailure} />}
       {model !== null && !model.ok && <FailureNotice failure={model} />}
+      {drawn?.ellipseCaption != null && (
+        <p data-testid="map-oval-caption" style={LOOK.dim}>
+          {drawn.ellipseCaption}
+        </p>
+      )}
       <section data-testid="map-legend" style={LOOK.panel}>
         <h2 style={LOOK.heading}>What the map shows</h2>
         <ul style={{ ...LOOK.stack, margin: 0, paddingLeft: 20 }}>

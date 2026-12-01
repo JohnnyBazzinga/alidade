@@ -31,6 +31,7 @@
 
 import { wrapPi } from '@alidade/core';
 import { useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { CameraCalibration } from '../math/camera-calibration';
 import { bezelTurnDeg } from '../math/dial';
 import type { ImageFit, ImageLayout, SourceSize } from '../math/image-layout';
@@ -40,8 +41,8 @@ import type { UiReason } from '../reasons';
 import type { ActionRequest } from '../math/session/session-events';
 import { yawStatus } from '../math/session/yaw-status';
 import { CaptureSummary } from './CaptureSummary';
-import { DOCKED_IMAGE_MIN_HEIGHT_PX } from '../defaults';
-import { ControlBar, controlStyle, DockedBar, type ControlSpec } from './ControlBar';
+import { DOCKED_IMAGE_MIN_HEIGHT_PX, YAW_EXPIRY_WARNING_MS } from '../defaults';
+import { ControlBar, controlStyle, DockedBar, HostedAction, type ControlSpec } from './ControlBar';
 import type { ObserveElementSize } from './dom-size';
 import { FailureNotice } from './FailureNotice';
 import { Brackets, ImageSurface, type AimGesture } from './ImageSurface';
@@ -53,6 +54,7 @@ import { Readout } from './Readout';
 import {
   DialBar,
   DialDetails,
+  DialHostedAction,
   DialLens,
   dialLensSize,
   DialReadout,
@@ -116,6 +118,14 @@ export interface SightingScreenProps {
   readonly intro?: ReactNode;
   /** The application's icon for a control, by its id (Vigia Req 22.8: Capture a camera, …). */
   readonly controlIcons?: Readonly<Partial<Record<string, IconName>>>;
+  /**
+   * Flow layout (Req 13.20): an element of the caller's page that takes the current action (Start,
+   * Freeze, Capture, Start again), so that an app with a pinned row keeps it in view. `null`: the
+   * element is not attached yet, the action is rendered nowhere for that moment. Absent: the action
+   * is in the screen's own bar. Nothing is hosted in the state `captured`. The docked layout has a
+   * bar of its own and ignores it.
+   */
+  readonly actionHost?: HTMLElement | null;
 }
 
 /** The idle image's height: in the middle part, which scrolls, so the budget is unchanged. */
@@ -259,7 +269,18 @@ export function SightingScreen(props: SightingScreenProps) {
   const frame = newestFrame(session);
   // Req 13.14: with no valid north on the Relative frame, a bearing cannot be captured; setting
   // north is what the user must do first.
-  const northFirst = bearing && frame === 'relative' && status.status !== 'valid';
+  // Req 11.11: and with a north that is stale or lost on either frame, whatever the user aims at.
+  const northFirst =
+    bearing &&
+    ((frame === 'relative' && status.status !== 'valid') ||
+      status.status === 'stale' ||
+      status.status === 'invalidated');
+  // Req 11.10: a valid north that is about to expire, said before the Freeze.
+  const expiring =
+    bearing &&
+    state === 'live' &&
+    status.status === 'valid' &&
+    status.ageMs >= parameters.yawReferenceMaxAgeMs - YAW_EXPIRY_WARNING_MS;
 
   const controls: ControlSpec[] = [];
   if (state === 'permission') {
@@ -351,6 +372,7 @@ export function SightingScreen(props: SightingScreenProps) {
       headingSigmaRad={parameters.headingSigmaRad}
       lineOnly={lineOnly}
       inBar={inBar}
+      expiring={expiring}
     />
   );
 
@@ -479,7 +501,7 @@ export function SightingScreen(props: SightingScreenProps) {
     const needsPrompt =
       bearing &&
       (state === 'live' || frozen) &&
-      (northFirst || promptReason(status.status, frame) !== null);
+      (northFirst || expiring || promptReason(status.status, frame) !== null);
     const shownPromptReason = needsPrompt ? promptReason(status.status, frame) : null;
     const notice =
       state !== 'failed' &&
@@ -727,6 +749,22 @@ export function SightingScreen(props: SightingScreenProps) {
   // same parts and controls as the flow layout, drawn as the dial draws them: the lens, the numeral,
   // the north prompt among the content, two tiles (Details; "Other ways to set north", which opens
   // the known-azimuth form in place), then the controls as pills.
+  const hostedControl =
+    !docked && props.actionHost !== undefined && state !== 'captured'
+      ? (controls[0] ?? null)
+      : null;
+  const barControls = hostedControl === null ? controls : controls.slice(1);
+  const hostedAction =
+    hostedControl === null || props.actionHost === undefined || props.actionHost === null
+      ? null
+      : createPortal(
+          dial ? (
+            <DialHostedAction control={hostedControl} />
+          ) : (
+            <HostedAction control={hostedControl} />
+          ),
+          props.actionHost,
+        );
   if (dial) {
     const flowLens = `min(calc(100vw - 40px), ${DIAL_LENS_MAX_PX}px)`;
     const askNorthFlow = bearing && (state === 'live' || frozen);
@@ -785,7 +823,9 @@ export function SightingScreen(props: SightingScreenProps) {
         {state === 'captured' && session.captured !== null && (
           <CaptureSummary result={session.captured} />
         )}
-        {askNorthFlow && northFirst && <div style={{ padding: '12px 0 0' }}>{yawBar()}</div>}
+        {askNorthFlow && (northFirst || expiring) && (
+          <div style={{ padding: '12px 0 0' }}>{yawBar()}</div>
+        )}
         {state === 'failed' && session.failure !== null && (
           <div style={{ padding: '12px 0 0' }}>
             <FailureNotice failure={session.failure} />
@@ -803,7 +843,7 @@ export function SightingScreen(props: SightingScreenProps) {
             details={
               <>
                 {state === 'live' && <DialDetails readout={session.readout} kind={session.kind} />}
-                {bearing && !northFirst && yawBar(true)}
+                {bearing && !northFirst && !expiring && yawBar(true)}
                 <LimitsNote />
               </>
             }
@@ -828,7 +868,8 @@ export function SightingScreen(props: SightingScreenProps) {
             />
           </section>
         )}
-        <DialBar text={null} controls={controls} sidePx={0} />
+        {barControls.length > 0 && <DialBar text={null} controls={barControls} sidePx={0} />}
+        {hostedAction}
       </div>
     );
   }
@@ -865,7 +906,8 @@ export function SightingScreen(props: SightingScreenProps) {
         <FailureNotice failure={session.failure} />
       )}
       {state !== 'failed' && session.notice !== null && <FailureNotice failure={session.notice} />}
-      <ControlBar controls={controls} />
+      <ControlBar controls={barControls} />
+      {hostedAction}
       {state === 'live' && (
         <p data-part="hint" style={text}>
           {SCREEN_TEXT.liveHint}

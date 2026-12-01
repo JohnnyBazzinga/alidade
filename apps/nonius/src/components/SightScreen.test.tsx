@@ -69,7 +69,14 @@ describe('SightScreen', () => {
     expect(screen.dataset.layout).toBeUndefined();
     expect(screen.style.height).toBe('');
     expect(m.screen.container.querySelector('[data-part="middle"]')).toBeNull();
+    // Freeze is in the pinned bar (Req 4.16); what is left of the page's bar is below the image.
+    expect(screen.querySelector('[data-control="freeze"]')).toBeNull();
+    await m.press('freeze');
     expect(m.q.getByTestId('control-bar').dataset.placement).toBe('lower');
+    expect(
+      m.q.getByTestId('control-bar').querySelector('[data-control="unfreeze"]'),
+    ).not.toBeNull();
+    await m.press('unfreeze');
     expect(m.q.getByTestId('readout').querySelector('details')).toBeNull();
   });
 

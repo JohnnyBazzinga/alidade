@@ -304,26 +304,31 @@ describe('the stacks of the first view (design D24, D26.3)', () => {
 // Req 22.18 (2026-11-28, after the lead's walk and two reviews): with one used sighting and no
 // position, the screen's next step is two cards, whatever brought the user here.
 describe('the next step after one sighting (Req 22.18)', () => {
-  it('shows "Move and sight again" in the yellow and "Send this sighting" beside it, before the advice, with no fixed row', () => {
+  it('shows "Ask someone at another viewpoint" in the yellow and "Sight again from another safe viewpoint" beside it, before the advice, with no fixed row', () => {
     const incident = postsIncident(['west']);
     const id = incident.entries[0]?.sighting.sightingId ?? '';
     const s = show([incident], { saved: { sightingId: id } });
     const next = s.getByTestId('next-step');
-    const [move, send] = [...next.querySelectorAll<HTMLButtonElement>('button')];
-    expect(move?.getAttribute('aria-label')).toBe('Move and sight again');
-    expect(move?.dataset.primary).toBe('true');
-    expect(move?.style.background).toBe('var(--alidade-primary)');
-    expect(send?.getAttribute('aria-label')).toBe('Send this sighting');
-    expect(send?.dataset.primary).toBeUndefined();
+    const [ask, again] = [...next.querySelectorAll<HTMLButtonElement>('button')];
+    expect(ask?.getAttribute('aria-label')).toBe('Ask someone at another viewpoint');
+    expect(ask?.textContent).toContain('Send this sighting');
+    expect(ask?.dataset.primary).toBe('true');
+    expect(ask?.style.background).toBe('var(--alidade-primary)');
+    expect(again?.getAttribute('aria-label')).toBe('Sight again from another safe viewpoint');
+    expect(again?.textContent).toContain('Walk or drive sideways first');
+    expect(again?.dataset.primary).toBeUndefined();
     expect(
       next.compareDocumentPosition(s.getByTestId('advice')) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(s.queryByTestId('primary-action')).toBeNull();
-    // The outline "Sight the smoke" is gone: the yellow card is the way to the camera.
+    // The outline "Sight the smoke" is gone: the second card is the way to the camera.
     expect(s.queryByRole('button', { name: 'Sight the smoke' })).toBeNull();
-    fireEvent.click(move as HTMLButtonElement);
-    fireEvent.click(send as HTMLButtonElement);
-    expect(s.calls).toEqual(['sight', `send:${id}`]);
+    // Both actions are kept: the first sends, the second sights.
+    fireEvent.click(ask as HTMLButtonElement);
+    fireEvent.click(again as HTMLButtonElement);
+    expect(s.calls).toEqual([`send:${id}`, 'sight']);
+    // The old words are gone.
+    expect(s.queryByRole('button', { name: 'Move and sight again' })).toBeNull();
   });
 
   // Req 22.18 as amended 2026-12-01: "Move and sight again" is for the person who sighted it.
@@ -341,13 +346,14 @@ describe('the next step after one sighting (Req 22.18)', () => {
     expect(first?.getAttribute('aria-label')).toBe('Sight it from here');
     expect(first?.dataset.primary).toBe('true');
     expect(first?.textContent).toContain('You are at another place: that is what it needs');
-    expect(s.queryByRole('button', { name: 'Move and sight again' })).toBeNull();
+    expect(s.queryByRole('button', { name: 'Sight again from another safe viewpoint' })).toBeNull();
+    expect(s.queryByRole('button', { name: 'Ask someone at another viewpoint' })).toBeNull();
     expect(s.getByTestId('smoke-screen').textContent).not.toContain('Walk or drive sideways first');
     fireEvent.click(first as HTMLButtonElement);
     expect(s.calls).toEqual(['sight']);
   });
 
-  it('keeps "Move and sight again" when one sighting was taken on this phone, even beside a received one', () => {
+  it('keeps the sighter\u2019s cards when one sighting was taken on this phone, even beside a received one', () => {
     const mixed = postsIncident(['west', 'east']);
     const incident: Incident = {
       ...mixed,
@@ -363,7 +369,7 @@ describe('the next step after one sighting (Req 22.18)', () => {
       entries: incident.entries.map((e, i) => (i === 1 ? { ...e, hidden: true } : e)),
     };
     const s = show([hiddenSecond]);
-    expect(s.getByRole('button', { name: 'Move and sight again' })).toBeTruthy();
+    expect(s.getByRole('button', { name: 'Sight again from another safe viewpoint' })).toBeTruthy();
     expect(s.queryByRole('button', { name: 'Sight it from here' })).toBeNull();
   });
 
@@ -391,5 +397,66 @@ describe('the next step after one sighting (Req 22.18)', () => {
     expect(s.getByRole('button', { name: 'Sight the smoke' }).dataset.primary).toBeUndefined();
     fireEvent.click(map);
     expect(s.calls).toContain('map');
+  });
+});
+
+// Req 22.23 (2026-12-01, the judges' list part 3): A opened B's sighting and has the position; B has
+// one sighting and none. The way to send A's own sighting back is a card under the result.
+describe('"Send your sighting back" (Req 22.23)', () => {
+  const asReceived = (incident: Incident, indexes: readonly number[]): Incident => ({
+    ...incident,
+    entries: incident.entries.map((e, i) =>
+      indexes.includes(i)
+        ? { ...e, sighting: { ...e.sighting, origin: 'received' as const, receivedUtcMs: 1 } }
+        : e,
+    ),
+  });
+  const ownId = (incident: Incident): string => incident.entries[0]?.sighting.sightingId ?? '';
+
+  it('shows the card on a position with a received sighting and an own one not shared, and opens the sheet for the own one', () => {
+    const incident = asReceived(postsIncident(['west', 'east']), [1]);
+    const s = show([incident]);
+    const card = s.getByRole('button', { name: 'Send your sighting back' });
+    expect(card.textContent).toContain('So that they see the position too');
+    expect(card.dataset.primary).toBeUndefined();
+    // Under the result card, in the next step, and "Show on map" keeps the primary action.
+    expect(
+      s.getByTestId('fix-headline').compareDocumentPosition(card) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(s.getByRole('button', { name: 'Show on map' }).dataset.primary).toBe('true');
+    fireEvent.click(card);
+    expect(s.calls).toEqual([`send:${ownId(incident)}`]);
+  });
+
+  it('is gone once the own sighting has a share record', () => {
+    const incident = asReceived(postsIncident(['west', 'east']), [1]);
+    const shared: Incident = {
+      ...incident,
+      entries: incident.entries.map((e, i) =>
+        i === 0 ? { ...e, shared: [{ channel: 'link' as const, atUtcMs: 5 }] } : e,
+      ),
+    };
+    expect(show([shared]).queryByRole('button', { name: 'Send your sighting back' })).toBeNull();
+  });
+
+  it.each([
+    ['nothing was received', () => postsIncident(['west', 'east'])],
+    ['every sighting was received', () => asReceived(postsIncident(['west', 'east']), [0, 1])],
+    ['there is no position', () => asReceived(postsIncident(['west']), [])],
+  ])('is not shown when %s', (_name, incident) => {
+    const s = show([incident()]);
+    expect(s.queryByRole('button', { name: 'Send your sighting back' })).toBeNull();
+  });
+
+  it('does not offer a sighting that is set aside', () => {
+    const incident = asReceived(postsIncident(['west', 'east', 'side']), [1]);
+    const aside: Incident = {
+      ...incident,
+      entries: incident.entries.map((e, i) => (i === 2 ? { ...e, hidden: true } : e)),
+    };
+    const s = show([aside]);
+    fireEvent.click(s.getByRole('button', { name: 'Send your sighting back' }));
+    expect(s.calls).toEqual([`send:${ownId(aside)}`]);
   });
 });

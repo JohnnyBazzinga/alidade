@@ -138,6 +138,13 @@ export function createMapAdapter(
     const name = nameOf(error);
     return err('map_unavailable', name === undefined ? {} : { errorName: name });
   }
+  // The scale of the map (Req 15.19): the library's own control, once. Without it the map still
+  // draws everything, so a failure of the control is not a failure of the map.
+  try {
+    map.addScaleControl();
+  } catch {
+    // No scale; the features are drawn.
+  }
 
   const latest: Record<GeoJsonSourceId, FeatureCollection> = {
     observers: EMPTY_COLLECTION,

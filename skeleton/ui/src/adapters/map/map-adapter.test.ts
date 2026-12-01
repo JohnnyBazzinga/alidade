@@ -379,3 +379,27 @@ describe('a worker that does not start (Req 15.18)', () => {
     }
   });
 });
+
+// Req 15.19 (added 2026-12-01): the scale of the map, from the library's own control.
+describe('the scale control (Req 15.19)', () => {
+  it('adds it once, at creation, and only once however much is drawn', () => {
+    const { lib, adapter } = setUp(TILES);
+    expect(lib.last().scaleControlCalls).toBe(1);
+    adapter.setFix(FIX);
+    adapter.setBearings([BEARING], 5000);
+    expect(lib.last().scaleControlCalls).toBe(1);
+  });
+
+  it('adds it with no tile source too', () => {
+    const { lib } = setUp(null);
+    expect(lib.last().scaleControlCalls).toBe(1);
+  });
+
+  it('does not fail the map when the control cannot be added', () => {
+    const { lib, adapter } = setUp(null, { addScaleControl: 'throw' });
+    expect(lib.last().scaleControlCalls).toBe(1);
+    lib.last().fire('load');
+    adapter.setFix(FIX);
+    expect(lib.last().data.get('fix')).toBeDefined();
+  });
+});

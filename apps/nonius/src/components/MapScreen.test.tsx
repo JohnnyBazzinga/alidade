@@ -195,3 +195,24 @@ describe('MapScreen shows the failure of the map model (Req 9.5)', () => {
     expect(coordinatesOf(t.maplibre.last(), 'app-places-point')).toHaveLength(0);
   });
 });
+
+// Req 9.10 (2026-12-01): the scale and the size of the oval.
+describe('MapScreen: the scale and the size of the oval (Req 9.10, skeleton-ui 15.19)', () => {
+  it('adds the scale control once and puts the caption directly above the legend', async () => {
+    const m = await show(T, true);
+    expect(m.map.scaleControlCalls).toBe(1);
+    const caption = m.q.getByTestId('map-oval-caption');
+    expect(caption.textContent).toMatch(
+      /^Yellow oval: the 95 % area, \d+ km and \d+ km from its centre along its axes$/,
+    );
+    expect(caption.nextElementSibling).toBe(m.q.getByTestId('map-legend'));
+  });
+
+  it('has no caption with one sight or with Two places', async () => {
+    const one = await show([T[0] ?? 0], false);
+    expect(one.q.queryByTestId('map-oval-caption')).toBeNull();
+    one.screen.unmount();
+    const two = await show([T[0] ?? 0, T[2] ?? 0], false);
+    expect(two.q.queryByTestId('map-oval-caption')).toBeNull();
+  });
+});

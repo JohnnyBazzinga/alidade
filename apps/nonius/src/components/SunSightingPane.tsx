@@ -22,9 +22,11 @@ export const SIMULATION_VALUES_TEXT =
 export interface SunSightingPaneProps {
   readonly onCapture: (captured: CapturedResult, frozen: FrozenSighting | null) => void;
   readonly onSession?: (session: Session) => void;
+  /** Device mode: the element that takes the current action (Req 4.16); `null` while not attached. */
+  readonly actionHost?: HTMLElement | null;
 }
 
-export function SunSightingPane({ onCapture, onSession }: SunSightingPaneProps) {
+export function SunSightingPane({ onCapture, onSession, actionHost }: SunSightingPaneProps) {
   const environment = useEnvironment();
   const lastFrozen = useRef<FrozenSighting | null>(null);
   const lastCaptured = useRef<CapturedResult | null>(null);
@@ -65,6 +67,7 @@ export function SunSightingPane({ onCapture, onSession }: SunSightingPaneProps) 
       calibration={null}
       tapSigmaPx={NO_TAP_SIGMA_PX}
       kind="altitude"
+      {...(actionHost === undefined ? {} : { actionHost })}
       onSession={handle}
       {...(source.observe === undefined ? {} : { observe: source.observe })}
     />

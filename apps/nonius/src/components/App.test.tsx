@@ -2,7 +2,7 @@
 
 import { fireEvent, render, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { App } from '../App';
+import { App, scrollerSides } from '../App';
 import { appWrap } from '../test-support/app-wrap';
 import { createNoniusStore } from './store';
 import { testEnvironment } from '../test-support/test-environment';
@@ -120,5 +120,35 @@ describe('App', () => {
     expect(follows(getByTestId('path'))).toBe(true);
     expect(follows(getByTestId('fix-screen'))).toBe(true);
     expect(getByTestId('app-main').firstElementChild?.firstElementChild).toBe(mode);
+  });
+});
+
+// 2026-12-01 (judges' list part 3, item 2): with the pointer in the margins of a laptop the wheel did
+// nothing, because only `main`, inside the 480 px column, scrolled. `main` is now the full-width
+// scroller: it reaches both edges of the page, and its padding keeps the content in the column.
+describe('the scroller spans the page (2026-12-01)', () => {
+  it('has the sides of the full-width scroller: a margin out to the page and a padding back in', () => {
+    const sides = scrollerSides(20);
+    expect(sides.marginLeft).toBe('calc(50% - 50vw)');
+    expect(sides.marginRight).toBe('calc(50% - 50vw)');
+    expect(sides.paddingLeft).toBe('calc(50vw - 50% + 20px)');
+    expect(sides.paddingRight).toBe('calc(50vw - 50% + 20px)');
+    expect(scrollerSides(0).paddingLeft).toBe('calc(50vw - 50% + 0px)');
+  });
+
+  it('puts them on the element that scrolls, and keeps the column and the bars where they were', () => {
+    const m = mount().q;
+    const main = m.getByTestId('app-main');
+    expect(main.style.overflowY).toBe('auto');
+    expect(main.style.marginLeft).toBe('calc(50% - 50vw)');
+    expect(main.style.marginRight).toBe('calc(50% - 50vw)');
+    // The simulated DOM rewrites a calc(), so the expectation is written through it too.
+    const probe = document.createElement('div');
+    probe.style.paddingLeft = 'calc(50vw - 50% + 20px)';
+    expect(main.style.paddingLeft).toBe(probe.style.paddingLeft);
+    expect(main.style.paddingRight).toBe(probe.style.paddingLeft);
+    const shell = m.getByTestId('app-shell');
+    expect(shell.style.maxWidth).toBe('480px');
+    expect(shell.lastElementChild).toBe(m.getByTestId('tab-bar'));
   });
 });

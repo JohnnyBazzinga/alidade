@@ -130,39 +130,36 @@ function firstView(m: Mounted, viewportWidthPx: number, heightPx: number) {
     ))
       parts[el.dataset.part ?? el.dataset.testid ?? 'text'] = paragraph(el, innerPx);
   }
-  const bar = m.q.getByTestId('control-bar');
-  const buttons = [...bar.querySelectorAll<HTMLElement>('button')];
-  const primary = buttons.filter((b) => b.dataset.primary === 'true');
-  const rows = [
-    ...primary.map((b) => px(b.style.height)),
-    ...(buttons.length > primary.length
-      ? [
-          Math.max(
-            ...buttons.filter((b) => b.dataset.primary !== 'true').map((b) => px(b.style.height)),
-          ),
-        ]
-      : []),
-  ];
-  parts.controlBar =
-    rows.reduce((a, b) => a + b, 0) + px(bar.style.gap) * (rows.length - 1) + vertical(bar);
+  // The page's own bar holds what is not the current action (nothing, before Freeze).
+  const bar = m.screen.container.querySelector<HTMLElement>('[data-testid="control-bar"]');
+  if (bar !== null) {
+    const buttons = [...bar.querySelectorAll<HTMLElement>('button')];
+    parts.controlBar = Math.max(...buttons.map((b) => px(b.style.minHeight))) + vertical(bar);
+  }
+  // The pinned row holds Back and the action side by side: the taller of the two, and its padding.
   const row = m.q.getByTestId('primary-action');
-  const button = row.querySelector('button') as HTMLElement;
-  parts.primaryRow = px(button.style.minHeight) + vertical(row);
+  const heights = [...row.querySelectorAll<HTMLElement>('button')].map((b) =>
+    Math.max(px(b.style.minHeight), px(b.style.height)),
+  );
+  parts.primaryRow = Math.max(...heights) + vertical(row);
   const total = Object.values(parts).reduce((a, b) => a + b, 0);
   return { parts, total, heightPx };
 }
 
 describe('SightScreen on a phone: the controls come first (Req 4.13)', () => {
-  it('puts the Sun-safety line and Start before the guidance and the Calibration line', async () => {
+  it('puts the Sun-safety line and the camera before the guidance, with Start pinned in the bar', async () => {
     const m = mount();
     await m.screen.settle();
     const safety = m.q.getByTestId('sun-safety');
     expect(safety.textContent).toContain('Look only at the screen, never at the Sun');
-    const start = m.screen.container.querySelector('[data-control="start"]');
-    if (start === null) throw new Error('no Start');
-    expect(before(safety, start)).toBe(true);
-    expect(before(start, m.q.getByTestId('guidance'))).toBe(true);
-    expect(before(start, m.q.getByTestId('calibration-line'))).toBe(true);
+    // Start is in the pinned bar (Req 4.16), which is not part of the scrolling page.
+    const start = within(m.q.getByTestId('primary-action')).getByRole('button', { name: 'Start' });
+    expect(start).toBeTruthy();
+    expect(before(safety, m.q.getByTestId('sighting-screen'))).toBe(true);
+    expect(before(m.q.getByTestId('sighting-screen'), m.q.getByTestId('guidance'))).toBe(true);
+    expect(before(m.q.getByTestId('sighting-screen'), m.q.getByTestId('calibration-line'))).toBe(
+      true,
+    );
   });
 
   it('keeps the whole guidance, open, before the first sight and one tap away after', async () => {
@@ -206,34 +203,85 @@ describe('SightScreen on a phone: the controls come first (Req 4.13)', () => {
   });
 });
 
-describe('SightScreen: Back until a sight is captured (Req 4.14)', () => {
-  it('has the outline "Back" as the pinned control, and no yellow "Done", before a capture', async () => {
+// Req 4.16 (added 2026-12-01, the judges' list part 3): at 390 x 664 with the camera live Freeze sat
+// under the pinned bar. The bar holds the round Back at the left and the state's action at the
+// right; Done after a capture. The handlers are the Session's own and the screen's.
+describe('SightScreen: the pinned bar, Back and the state\u2019s action (Req 4.16, 4.14)', () => {
+  const bar = (m: Mounted) => m.q.getByTestId('primary-action');
+  const names = (m: Mounted) =>
+    [...bar(m).querySelectorAll('button')].map(
+      (b) => b.getAttribute('aria-label') ?? b.textContent ?? '',
+    );
+
+  it('before the camera: the round Back, then the primary Start', async () => {
     const m = mount();
     await m.screen.settle();
-    const row = m.q.getByTestId('primary-action');
-    const back = within(row).getByRole('button', { name: 'Back' });
+    expect(names(m)).toEqual(['Back', 'Start']);
+    const back = within(bar(m)).getByRole('button', { name: 'Back' });
     expect(back.dataset.primary).toBeUndefined();
-    expect(back.style.border).toBe(LOOK.button.border);
-    expect(back.style.background).toBe('transparent');
-    expect(within(row).queryByRole('button', { name: 'Done' })).toBeNull();
+    expect(back.style.width).toBe(`${LOOK.roundButton.width}px`);
+    expect(back.style.borderRadius).toBe('50%');
+    expect(back.textContent).toBe('');
+    expect(back.querySelector('svg')).not.toBeNull();
+    const start = within(bar(m)).getByRole('button', { name: 'Start' });
+    expect(start.dataset.primary).toBe('true');
+    expect(within(bar(m)).queryByRole('button', { name: 'Done' })).toBeNull();
+    // Nothing of the action is left in the page.
+    expect(m.q.getByTestId('sighting-screen').querySelector('[data-control="start"]')).toBeNull();
     fireEvent.click(back);
     expect(m.onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('stays Back with the camera live and after a refusal; it is the primary "Done" after a capture', async () => {
+  it('live: Back, then the primary Freeze, which freezes', async () => {
     const m = mount();
     await m.screen.settle();
     await m.goLive();
-    const row = () => within(m.q.getByTestId('primary-action'));
-    expect(row().queryByRole('button', { name: 'Done' })).toBeNull();
-    expect(row().getByRole('button', { name: 'Back' })).toBeTruthy();
+    expect(m.q.getByTestId('sighting-screen').dataset.state).toBe('live');
+    expect(names(m)).toEqual(['Back', 'Freeze']);
+    expect(within(bar(m)).getByRole('button', { name: 'Freeze' }).dataset.primary).toBe('true');
     await m.press('freeze');
+    expect(m.q.getByTestId('sighting-screen').dataset.state).toBe('frozen');
+  });
+
+  it('frozen: Back, then the primary Capture; "Back to live" stays in the page', async () => {
+    const m = mount();
+    await m.screen.settle();
+    await m.goLive();
+    await m.press('freeze');
+    expect(names(m)).toEqual(['Back', 'Capture']);
+    const unfreeze = m.screen.container.querySelector('[data-control="unfreeze"]');
+    expect(unfreeze).not.toBeNull();
+    expect(bar(m).contains(unfreeze)).toBe(false);
     await m.press('capture');
-    const done = row().getByRole('button', { name: 'Done' });
+    expect(m.q.getByTestId('sight-taken')).toBeTruthy();
+  });
+
+  it('after a capture: Back, then the primary Done, with the same handler as Back', async () => {
+    const m = mount();
+    await m.screen.settle();
+    await m.takeSight();
+    expect(names(m)).toEqual(['Back', 'Done']);
+    const done = within(bar(m)).getByRole('button', { name: 'Done' });
     expect(done.dataset.primary).toBe('true');
-    expect(row().queryByRole('button', { name: 'Back' })).toBeNull();
     fireEvent.click(done);
     expect(m.onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns to Freeze after "Take another"', async () => {
+    const m = mount();
+    await m.screen.settle();
+    await m.takeSight();
+    await m.press('again');
+    expect(m.q.getByTestId('sighting-screen').dataset.state).toBe('live');
+    expect(names(m)).toEqual(['Back', 'Freeze']);
+  });
+
+  it('keeps the Sun-safety line above the camera and the bar in the flow', async () => {
+    const m = mount();
+    await m.screen.settle();
+    await m.goLive();
+    expect(before(m.q.getByTestId('sun-safety'), m.q.getByTestId('sighting-screen'))).toBe(true);
+    expect(bar(m).style.position).toBe('');
   });
 });
 

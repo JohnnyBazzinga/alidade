@@ -381,3 +381,25 @@ describe('the Overlays panel (Req 1.10, 13.1, 18.4)', () => {
     await act(async () => undefined);
   });
 });
+
+// Req 18.8 (2026-12-01, the judges' list part 3): the judges could not tell the size of the answer.
+describe('the scale and the size of the oval (Req 18.8, skeleton-ui 15.19)', () => {
+  it('adds the scale control once, and writes the oval\u2019s two semi-axes above the legend', async () => {
+    const s = show([postsIncident(['west', 'east', 'side'])]);
+    const map = await loaded(s);
+    expect(map.scaleControlCalls).toBe(1);
+    const caption = s.getByTestId('map-oval-caption');
+    expect(caption.textContent).toMatch(
+      /^Yellow oval: the 95 % area, \d+(\.\d)? (m|km) and \d+(\.\d)? (m|km) from its centre along its axes$/,
+    );
+    const legend = s.getByTestId('map-legend');
+    expect(caption.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(caption.nextElementSibling).toBe(legend);
+  });
+
+  it('has no caption with no Fix', async () => {
+    const s = show([postsIncident(['west'])]);
+    await loaded(s);
+    expect(s.queryByTestId('map-oval-caption')).toBeNull();
+  });
+});

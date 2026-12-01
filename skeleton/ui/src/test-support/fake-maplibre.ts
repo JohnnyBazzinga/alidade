@@ -19,6 +19,8 @@ export interface FakeMapOptions {
   readonly addLayer?: 'ok' | 'throw';
   /** `removeLayer` throws. */
   readonly removeLayer?: 'ok' | 'throw';
+  /** `addScaleControl` throws (Req 15.19). */
+  readonly addScaleControl?: 'ok' | 'throw';
 }
 
 export class FakeMap implements MapLike {
@@ -27,6 +29,8 @@ export class FakeMap implements MapLike {
   readonly fitBoundsCalls: unknown[][] = [];
   readonly listeners = new Map<MapEventName, Set<(event: unknown) => void>>();
   removeCount = 0;
+  /** How many times the scale control was added (Req 15.19). */
+  scaleControlCalls = 0;
   /** The style's layers, then those added, in draw order (bottom first). */
   readonly layers: MapLayer[];
   readonly addSourceCalls: string[] = [];
@@ -125,6 +129,11 @@ export class FakeMap implements MapLike {
 
   fitBounds(...args: unknown[]): void {
     this.fitBoundsCalls.push(args);
+  }
+
+  addScaleControl(): void {
+    this.scaleControlCalls += 1;
+    if (this.behaviour.addScaleControl === 'throw') throw new Error('addScaleControl threw');
   }
 
   remove(): void {

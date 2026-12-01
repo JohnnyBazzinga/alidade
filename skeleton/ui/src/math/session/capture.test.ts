@@ -520,3 +520,94 @@ describe('establishYaw (Req 11.1, 11.5, 11.6, D24)', () => {
     });
   });
 });
+
+// Req 12.11 (added 2026-12-01): a capture after a minute was refused for the position while north
+// had expired too. The reason that needs an action is returned.
+describe('capture: north before the position (Req 12.11)', () => {
+  const staleAt = (frozen: NonNullable<Session['frozen']>, ageMs: number) => {
+    const fix = frozen.history.positionFix;
+    if (fix === null) throw new Error('fix');
+    return {
+      ...frozen.history,
+      positionFix: { ...fix, timeUtcMs: frozen.window.endUtcMs - ageMs },
+    };
+  };
+  const reference = (establishedUtcMs: number) => ({
+    offsetRad: 0.1,
+    sigmaRad: 0.01,
+    northReference: 'true' as const,
+    frame: 'absolute' as const,
+    establishedUtcMs,
+  });
+  const frozenBearing = () => {
+    const { session, endUtcMs } = liveSession('bearing');
+    const frozen = frozenOf(session, endUtcMs).frozen;
+    if (frozen === null) throw new Error('frozen');
+    return frozen;
+  };
+
+  it('returns stale_yaw_reference when the position is stale and north is too old', () => {
+    const frozen = frozenBearing();
+    const both = {
+      ...frozen,
+      history: staleAt(frozen, PARAMETERS.positionStalenessMs + 1000),
+      yawReference: reference(frozen.window.endUtcMs - PARAMETERS.yawReferenceMaxAgeMs - 1000),
+      yawReferenceSource: 'compass' as const,
+    };
+    expect(captureFrozen('bearing', both, PARAMETERS)).toEqual({
+      ok: false,
+      reason: 'stale_yaw_reference',
+    });
+  });
+
+  it('keeps stale_position when north is fine', () => {
+    const frozen = frozenBearing();
+    const onlyPosition = {
+      ...frozen,
+      history: staleAt(frozen, PARAMETERS.positionStalenessMs + 1000),
+      yawReference: reference(frozen.window.endUtcMs - 5000),
+      yawReferenceSource: 'compass' as const,
+    };
+    expect(captureFrozen('bearing', onlyPosition, PARAMETERS)).toEqual({
+      ok: false,
+      reason: 'stale_position',
+    });
+  });
+
+  it('keeps stale_yaw_reference when only north is too old, and stale_position with no yaw reference on the Absolute frame', () => {
+    const frozen = frozenBearing();
+    const onlyNorth = {
+      ...frozen,
+      yawReference: reference(frozen.window.endUtcMs - PARAMETERS.yawReferenceMaxAgeMs - 1000),
+      yawReferenceSource: 'compass' as const,
+    };
+    expect(captureFrozen('bearing', onlyNorth, PARAMETERS)).toEqual({
+      ok: false,
+      reason: 'stale_yaw_reference',
+    });
+    const none = { ...frozen, history: staleAt(frozen, PARAMETERS.positionStalenessMs + 1000) };
+    expect(captureFrozen('bearing', none, PARAMETERS)).toEqual({
+      ok: false,
+      reason: 'stale_position',
+    });
+  });
+
+  it('also puts a lost north (frame_reset) before a coarse position', () => {
+    const frozen = frozenBearing();
+    const fix = frozen.history.positionFix;
+    if (fix === null) throw new Error('fix');
+    const coarse = {
+      ...frozen,
+      history: {
+        ...frozen.history,
+        positionFix: { ...fix, reportedAccuracyM: PARAMETERS.coarseLocationLimitM + 1000 },
+      },
+      yawReference: { ...reference(frozen.window.endUtcMs - 1000), frame: 'relative' as const },
+      yawReferenceSource: 'compass' as const,
+    };
+    expect(captureFrozen('bearing', coarse, PARAMETERS)).toEqual({
+      ok: false,
+      reason: 'frame_reset',
+    });
+  });
+});

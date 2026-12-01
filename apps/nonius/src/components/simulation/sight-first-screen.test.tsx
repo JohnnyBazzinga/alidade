@@ -146,3 +146,17 @@ describe('the reviewer’s Sight screen, live, on a phone’s first screen (task
     expect(total, JSON.stringify(parts)).toBeLessThanOrEqual(844);
   });
 });
+
+describe('the reviewer\u2019s pinned bar keeps Back until a capture, then Done (Req 4.14, 4.16)', () => {
+  it('is the outline Back while live, and the primary Done after a capture, with no round Back', async () => {
+    const m = await liveSightScreen();
+    const row = () => m.getByTestId('primary-action');
+    expect(row().querySelector('button')?.textContent).toBe('Back');
+    expect(row().querySelector('[data-primary="true"]')).toBeNull();
+    expect(row().querySelector('[aria-label="Back"]')).toBeNull();
+    await m.press('freeze');
+    await m.press('capture');
+    expect(row().querySelector('button')?.textContent).toBe('Done');
+    expect(row().querySelector('button')?.dataset.primary).toBe('true');
+  });
+});

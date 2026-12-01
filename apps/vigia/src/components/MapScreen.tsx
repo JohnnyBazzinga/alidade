@@ -195,6 +195,11 @@ export function MapScreen({ overlays }: { readonly overlays: OverlaySlot | null 
       {libFailure !== null && <FailureNotice failure={libFailure} />}
       {environment.tilesFailure !== null && <FailureNotice failure={environment.tilesFailure} />}
       {model !== null && !model.ok && <FailureNotice failure={model} />}
+      {drawn?.ellipseCaption != null && (
+        <p data-testid="map-oval-caption" style={LOOK.dim}>
+          {drawn.ellipseCaption}
+        </p>
+      )}
       <section data-testid="map-legend" style={{ ...LOOK.card, gap: 14 }}>
         <h2 style={LOOK.cardTitle}>What the map shows</h2>
         <ul style={{ ...LOOK.stack, gap: 14, margin: 0, padding: 0, listStyle: 'none' }}>

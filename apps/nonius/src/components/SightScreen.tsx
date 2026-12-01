@@ -2,7 +2,7 @@
 // makes a Sight from the capture and the Sun side of the Frozen sighting and gives it to the
 // store; a refusal is shown beside the controls through `messageFor`.
 
-import type { CapturedResult, FrozenSighting } from '@alidade/ui';
+import { Icon, type CapturedResult, type FrozenSighting, type Session } from '@alidade/ui';
 import { useCallback, useState } from 'react';
 import { toDeg } from '../math/degrees';
 import { calibrationText, sigmaDegText } from '../math/fix/format';
@@ -47,6 +47,9 @@ export function SightScreen({ onDone }: SightScreenProps) {
   const [taken, setTaken] = useState<string | null>(null);
   const [failure, setFailure] = useState<NoniusFailure | null>(null);
   const [count, setCount] = useState(0);
+  // The Session's state, for the bar (Req 4.16), and the element that takes the current action.
+  const [sessionState, setSessionState] = useState<Session['state'] | null>(null);
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const calibration = calibrationInUse(state.indexError);
   const calibrationLine = calibrationText(calibration, environment.clock(), environment.parameters);
 
@@ -97,7 +100,10 @@ export function SightScreen({ onDone }: SightScreenProps) {
     [store, environment],
   );
 
+  const onSession = useCallback((session: Session) => setSessionState(session.state), []);
+
   const simulation = environment.mode === 'simulation';
+  const device = environment.sighting.kind === 'device';
   const savedSight =
     taken === null ? null : (
       <p data-testid="sight-taken" style={LOOK.readout}>
@@ -119,24 +125,57 @@ export function SightScreen({ onDone }: SightScreenProps) {
       )}
       {/* The saved sight leads, above the capture's raw reading (Req 4.15). */}
       {savedSight}
-      <SunSightingPane onCapture={onCapture} />
+      <SunSightingPane
+        onCapture={onCapture}
+        onSession={onSession}
+        {...(device ? { actionHost: actionSlot } : {})}
+      />
       {failure !== null && <FailureNotice failure={failure} />}
       <section data-testid="calibration-line" style={LOOK.panel}>
         <p style={LOOK.readout}>{calibrationLine.ok ? calibrationLine.value : ''}</p>
       </section>
       <GuidanceBlock collapsed={count > 0} />
-      {/* Until a sight is captured the pinned control is a way back, not an action (Req 4.14). */}
-      <PrimaryAction>
-        {count > 0 ? (
-          <button type="button" data-primary="true" onClick={onDone} style={LOOK.primaryButton}>
-            Done
-          </button>
-        ) : (
-          <button type="button" onClick={onDone} style={LOOK.button}>
-            Back
-          </button>
-        )}
-      </PrimaryAction>
+      {device ? (
+        // Req 4.16: the round Back at the left, the Session's current action at the right (hosted
+        // by the skeleton's screen into the slot), and Done in its place after a capture.
+        <PrimaryAction>
+          <div data-part="bar-row" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <button type="button" aria-label="Back" onClick={onDone} style={LOOK.roundButton}>
+              <Icon name="chevron-left" style={{ width: 18, height: 18 }} />
+            </button>
+            {sessionState === 'captured' && taken !== null ? (
+              <button
+                type="button"
+                data-primary="true"
+                onClick={onDone}
+                style={{ ...LOOK.primaryButton, flex: '1 1 0' }}
+              >
+                Done
+              </button>
+            ) : (
+              <div
+                ref={setActionSlot}
+                data-testid="action-slot"
+                style={{ display: 'flex', flex: '1 1 0', minWidth: 0 }}
+              />
+            )}
+          </div>
+        </PrimaryAction>
+      ) : (
+        // Simulation mode: the Simulator's own controls are in its panel. Until a sight is captured
+        // the pinned control is a way back, not an action (Req 4.14).
+        <PrimaryAction>
+          {count > 0 ? (
+            <button type="button" data-primary="true" onClick={onDone} style={LOOK.primaryButton}>
+              Done
+            </button>
+          ) : (
+            <button type="button" onClick={onDone} style={LOOK.button}>
+              Back
+            </button>
+          )}
+        </PrimaryAction>
+      )}
     </section>
   );
 }

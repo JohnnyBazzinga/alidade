@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { postsIncident } from '../../test-support/geometry-fixtures';
 import { NOW_UTC_MS, ORIGIN, PARAMETERS, sightingIdOf } from '../../test-support/incident-fixtures';
 import { assess, type Assessment } from '../assessment/assess';
+import { fixWords } from './fix-words';
 import { mapModel, SET_ASIDE_LAYER_IDS } from './map-model';
 
 const assessed = (incident: Parameters<typeof assess>[0]): Assessment => {
@@ -177,5 +178,24 @@ describe('mapModel (Req 18.3, 18.7, design §7.18)', () => {
       reason: 'invalid_number',
       field: 'maxCodeLengthChars',
     });
+  });
+});
+
+// Req 18.8 (2026-12-01): the caption that gives the oval its size.
+describe('mapModel: the caption of the oval (Req 18.8)', () => {
+  it('writes the 95 % semi-axes as the Fix\u2019s own words do, the long one first', () => {
+    const a = assessed(postsIncident(['west', 'east', 'side']));
+    const m = modelOf(a);
+    const words = a.fix?.ok ? fixWords(a.fix.value, a, NOW_UTC_MS, PARAMETERS) : null;
+    if (words === null || !words.ok) throw new Error('fixWords');
+    const [, major, minor] = /semi-axes (.+) and (.+), long axis/.exec(words.value.area) ?? [];
+    expect(major).toBeDefined();
+    expect(m.ellipseCaption).toBe(
+      `Yellow oval: the 95 % area, ${major} and ${minor} from its centre along its axes`,
+    );
+  });
+
+  it('is null with no Fix', () => {
+    expect(modelOf(assessed(postsIncident(['west']))).ellipseCaption).toBeNull();
   });
 });

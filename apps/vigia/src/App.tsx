@@ -45,6 +45,29 @@ import { useOverlaySlot } from './overlays/shared/components/OverlayPanel';
 /** The App's column at most (Mira's design is drawn at 390; a large phone is 430). */
 export const APP_MAX_WIDTH_PX = 480;
 
+/**
+ * The sides of `main`, the page's one scroller (2026-12-01, the judges' list part 3). The column is
+ * `APP_MAX_WIDTH_PX` wide and in the middle, so that a wheel over the margins of a laptop used to
+ * scroll nothing. `main` reaches both edges of the page by a margin of `50% - 50vw` (`50%` is half
+ * the column), and a padding of `50vw - 50% + sidePx` puts its content back in the column with the
+ * page margin. The header, the banners, the primary row and the tab bar stay in the column, where
+ * they were; at the width of the column and under it both are `0` and `sidePx`.
+ */
+export function scrollerSides(sidePx: number): {
+  readonly marginLeft: string;
+  readonly marginRight: string;
+  readonly paddingLeft: string;
+  readonly paddingRight: string;
+} {
+  const padding = `calc(50vw - 50% + ${sidePx}px)`;
+  return {
+    marginLeft: 'calc(50% - 50vw)',
+    marginRight: 'calc(50% - 50vw)',
+    paddingLeft: padding,
+    paddingRight: padding,
+  };
+}
+
 export interface AppProps {
   readonly environment: VigiaEnvironment;
   readonly store: VigiaStore;
@@ -383,10 +406,13 @@ function Shell({
           overflowX: 'hidden',
           // The phone's Sight screen is the whole column, `100dvh` high (Req 3.10, D23.1): any
           // padding would make the page scroll.
-          padding:
-            route.kind === 'sight' && environment.mode === 'device'
-              ? 0
-              : `${route.kind === 'tab' ? 16 : 28}px 20px 16px`,
+          ...(route.kind === 'sight' && environment.mode === 'device'
+            ? { ...scrollerSides(0), paddingTop: 0, paddingBottom: 0 }
+            : {
+                ...scrollerSides(20),
+                paddingTop: route.kind === 'tab' ? 16 : 28,
+                paddingBottom: 16,
+              }),
         }}
       >
         <HeaderProvider value={setHeaderOverride}>

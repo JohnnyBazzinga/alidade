@@ -2,7 +2,13 @@
 // it works), one column of the screen's height: banner and phone bar in Simulation mode, the
 // scrolling screen, the primary-action row, and the tab bar. Nothing is a layer over anything.
 
-import { BODY_FONT_STACK, COLOURS } from '@alidade/ui';
+import {
+  BackHistoryProvider,
+  BODY_FONT_STACK,
+  COLOURS,
+  useBackViews,
+  type BackView,
+} from '@alidade/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EnvironmentProvider, type NoniusEnvironment } from './components/environment';
 import { FixScreen } from './components/FixScreen';
@@ -19,6 +25,29 @@ import { TabBar, TABS, type TabId } from './components/TabBar';
 
 /** Mira is a phone's design: on a wide screen the App is a column of this width, in the middle. */
 export const APP_MAX_WIDTH_PX = 480;
+
+/**
+ * The sides of `main`, the page's one scroller (2026-12-01, the judges' list part 3). The column is
+ * `APP_MAX_WIDTH_PX` wide and in the middle, so that a wheel over the margins of a laptop used to
+ * scroll nothing. `main` reaches both edges of the page by a margin of `50% - 50vw` (`50%` is half
+ * the column), and a padding of `50vw - 50% + sidePx` puts its content back in the column with the
+ * page margin. The header, the banners, the primary row and the tab bar stay in the column, where
+ * they were; at the width of the column and under it both are `0` and `sidePx`.
+ */
+export function scrollerSides(sidePx: number): {
+  readonly marginLeft: string;
+  readonly marginRight: string;
+  readonly paddingLeft: string;
+  readonly paddingRight: string;
+} {
+  const padding = `calc(50vw - 50% + ${sidePx}px)`;
+  return {
+    marginLeft: 'calc(50% - 50vw)',
+    marginRight: 'calc(50% - 50vw)',
+    paddingLeft: padding,
+    paddingRight: padding,
+  };
+}
 
 export interface AppProps {
   readonly environment: NoniusEnvironment;
@@ -49,6 +78,13 @@ function Shell({ phoneBar, reviewerPath, modeControl, environment }: Omit<AppPro
 
   const currentTab: TabId = route.kind === 'tab' ? route.tab : route.back;
   const toTab = (tab: TabId) => setRoute({ kind: 'tab', tab });
+
+  // The views that the phone's own Back closes (Req 17.1), each with its own control's handler:
+  // the tabs register nothing, so a Back from a tab is the browser's. Nothing is saved by it: a
+  // sight that is frozen and not captured is dropped as the screen's Back drops it (Req 17.2).
+  const backViews: BackView[] =
+    route.kind === 'tab' ? [] : [{ key: route.kind, onBack: () => toTab(route.back) }];
+  useBackViews(backViews);
 
   let content;
   if (route.kind === 'sight') {
@@ -112,7 +148,9 @@ function Shell({ phoneBar, reviewerPath, modeControl, environment }: Omit<AppPro
           minHeight: 0,
           overflowY: 'auto',
           overflowX: 'hidden',
-          padding: `${route.kind === 'tab' ? 16 : 28}px 20px 16px`,
+          ...scrollerSides(20),
+          paddingTop: route.kind === 'tab' ? 16 : 28,
+          paddingBottom: 16,
         }}
       >
         <PrimaryRowProvider value={primaryRow}>{content}</PrimaryRowProvider>
@@ -131,12 +169,14 @@ export function App({ environment, store, phoneBar, reviewerPath, modeControl }:
   return (
     <EnvironmentProvider value={environment}>
       <StoreProvider value={store}>
-        <Shell
-          environment={environment}
-          {...(phoneBar === undefined ? {} : { phoneBar })}
-          {...(reviewerPath === undefined ? {} : { reviewerPath })}
-          {...(modeControl === undefined ? {} : { modeControl })}
-        />
+        <BackHistoryProvider page={environment.page}>
+          <Shell
+            environment={environment}
+            {...(phoneBar === undefined ? {} : { phoneBar })}
+            {...(reviewerPath === undefined ? {} : { reviewerPath })}
+            {...(modeControl === undefined ? {} : { modeControl })}
+          />
+        </BackHistoryProvider>
       </StoreProvider>
     </EnvironmentProvider>
   );

@@ -129,8 +129,8 @@ export function mountSimulation(options: MountOptions = {}) {
     click(
       q.queryByRole('button', { name: 'Sight the smoke' }) !== null
         ? 'Sight the smoke'
-        : q.queryByRole('button', { name: 'Move and sight again' }) !== null
-          ? 'Move and sight again'
+        : q.queryByRole('button', { name: 'Sight again from another safe viewpoint' }) !== null
+          ? 'Sight again from another safe viewpoint'
           : /^Sight it from /,
     );
   const chooseScene = (sceneId: string) =>

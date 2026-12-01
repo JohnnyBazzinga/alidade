@@ -15,6 +15,8 @@ export class FakeMap implements MapLike {
   readonly listeners = new Map<MapEventName, Set<(event: unknown) => void>>();
   readonly layers: MapLayer[];
   removeCount = 0;
+  /** How many times the scale control was added (skeleton-ui Req 15.19). */
+  scaleControlCalls = 0;
   private readonly sources = new Map<string, GeoJsonSourceLike>();
 
   constructor(readonly options: MapOptionsLike) {
@@ -74,6 +76,10 @@ export class FakeMap implements MapLike {
 
   fitBounds(...args: unknown[]): void {
     this.fitBoundsCalls.push(args);
+  }
+
+  addScaleControl(): void {
+    this.scaleControlCalls += 1;
   }
 
   remove(): void {

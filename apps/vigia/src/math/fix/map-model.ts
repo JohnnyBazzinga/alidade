@@ -3,12 +3,19 @@
 // the lines, and the two application layers that show the set-aside Sightings in grey dashes, so
 // that a user sees which line was left out. No accuracy circle is drawn (Req 18.7).
 
-import { destinationPosition, greatCircleDistanceM, type Bearing, type Fix } from '@alidade/core';
+import {
+  destinationPosition,
+  ellipse95,
+  greatCircleDistanceM,
+  type Bearing,
+  type Fix,
+} from '@alidade/core';
 import { appFeature, type AppFeature, type AppLayer, type MapObserver } from '@alidade/ui';
 import { err, ok, type VigiaResult } from '../../result';
 import type { Assessment } from '../assessment/assess';
 import { hasOnlyFiniteNumbers } from '../incident/incident-state';
 import { checkParameters, type VigiaParameters } from '../parameters';
+import { lengthText95 } from './format';
 
 /** The two layers of the set-aside Sightings: with the wind Overlay's two, four of UI's eight. */
 export const SET_ASIDE_LAYER_IDS = ['set-aside', 'set-aside-observers'] as const;
@@ -35,6 +42,12 @@ export interface MapModel {
    * 6.1, 6.11).
    */
   readonly fixLegend: string | null;
+  /**
+   * The size of the oval, above the legend (Req 18.8): "Yellow oval: the 95 % area, 750 m and
+   * 200 m from its centre along its axes", the semi-axes as the Fix's words write them; `null`
+   * with no Fix.
+   */
+  readonly ellipseCaption: string | null;
 }
 
 const FIX_LEGEND = 'The point and its ellipse: where the smoke probably is, and its 95 % area.';
@@ -56,6 +69,17 @@ export function mapModel(
   const fix = assessment.fix?.ok ? assessment.fix.value : null;
   if (fix !== null && !hasOnlyFiniteNumbers(fix)) return err('invalid_number', { field: 'fix' });
   const used = assessment.used.map((e) => e.sighting.bearing);
+
+  let ellipseCaption: string | null = null;
+  if (fix !== null) {
+    const e95 = ellipse95(fix.ellipse);
+    if (!e95.ok) return e95;
+    const major = lengthText95(e95.value.semiMajorM);
+    const minor = lengthText95(e95.value.semiMinorM);
+    if (!major.ok) return major;
+    if (!minor.ok) return minor;
+    ellipseCaption = `Yellow oval: the 95 % area, ${major.value} and ${minor.value} from its centre along its axes`;
+  }
 
   let lineLengthM = LINE_LENGTH_NO_FIX_M;
   if (fix !== null) {
@@ -99,6 +123,7 @@ export function mapModel(
     bearings: used,
     fix,
     lineLengthM,
+    ellipseCaption,
     fixLegend:
       fix === null ? null : assessment.disagreement === 'none' ? FIX_LEGEND : FIX_LEGEND_DISAGREE,
     layers: [

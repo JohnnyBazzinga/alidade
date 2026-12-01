@@ -53,6 +53,10 @@ a band there and 2 000 in `test:deep`, where their bounds are applied).
 | 4.10 | math/sun/refraction, math/sun/sun-fixture |
 | 4.11 | math/sun/refraction.property |
 | 4.12 | math/sight/sight.property |
+| 4.13 | components/SightScreen.phone (the order: safety line, camera, guidance; Start and Freeze inside the first view at 390 × 664 and 1280 × 800 by the sum of what the components set; the pixels are Device check D1) |
+| 4.14 | components/simulation/sight-first-screen (Simulation mode: the outline Back until a capture, then the primary Done), components/App (Back, no Done, before a sight), components/SightScreen |
+| 4.15 | components/SightScreen.phone (the saved sight leads; the raw reading under "Measurement details"; no compass tip) |
+| 4.16 | components/SightScreen.phone (the bar in each state: Back and Start, Freeze, Capture, Done; "Back to live" in the page; Freeze again after "Take another"), components/SightScreen |
 | 5.1 | **partial:** no test; `git diff` of `skeleton/core` against the commit before the first Nonius commit is empty (checked by hand at the final checkpoint), and math/fix/altitude-model implements Core's `MeasurementModel` interface (a type check) |
 | 5.2 | math/fix/altitude-model, math/fix/altitude-model.property |
 | 5.3 | math/fix/altitude-model |
@@ -99,6 +103,7 @@ a band there and 2 000 in `test:deep`, where their bounds are applied).
 | 9.7 | components/FixScreen, math/fix/fix-words |
 | 9.8 | math/fix/fix-words.property |
 | 9.9 | math/sphere/circle-arc, math/sphere/circle-arc.property |
+| 9.10 | components/MapScreen (the scale control once; the caption above the legend; none with one sight or Two places), math/fix/map-model (the caption's values) |
 | 10.1 | components/FixScreen, math/fix/geometry-class |
 | 10.2 | build-output, components/FixScreen, math/fix/advice, math/fix/advice.property |
 | 10.3 | *cut from this release (the lead's decision of 2026-11-21): not built, no test*; P-10.6 is not written |
@@ -143,3 +148,8 @@ a band there and 2 000 in `test:deep`, where their bounds are applied).
 | 16.2 | components/screens-look (Mira's least sizes 11, 44 and 62; the art's colours in art-colours alone), components/TabBar (the grid of three, labels at 11) |
 | 16.3 | components/fix-mira (the header and its caption; the warning as the title in every state; the order dial, calibration, rule, How it works; the dial's button; the warning card with Measure in it; the drawing's label; the mode control, and its line "Try three Sun sights in a few minutes."), components/App (the primary action in the flow, the row empty; the header above the banner; the mode control before the reviewer's path and the Fix screen) |
 | 16.4 | components/fix-mira (with sights: calibration before position before dial, one primary), components/FixScreen (Two places: "I am near A" and "I am near B" the primary controls) |
+| 16.5 | components/App (`scrollerSides`; `main` carries the margin and the padding) |
+| 17.1 | components/App.back (an entry for the Sight screen, the Index error screen and How it works; each returns to its tab; nothing on a tab) |
+| 17.2 | components/App.back (a frozen sight is dropped, nothing saved) |
+| 17.3 | components/App.back (a tab registers nothing) |
+| 17.4 | components/App.back (Simulation mode pushes nothing) |

@@ -189,6 +189,7 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 18.5 | components/MapScreen |
 | 18.6 | components/MapScreen, math/network/tile-setup |
 | 18.7 | math/fix/map-model |
+| 18.8 | math/fix/map-model (the caption equals the Fix's words; none with no Fix), components/MapScreen (the scale control once; the caption directly above the legend) |
 | 19.1 | adapters/network-gate, defaults, math/fix/emergency-text, math/parameters; 2026-12-01: math/parameters, defaults (1010) |
 | 19.2 | math/parameters, purity |
 | 19.3 | adapters/network-gate, hostile-totality.property, math/assessment/assess, math/fix/format, math/incident/join, math/network/request-boxes, math/parameters |
@@ -226,4 +227,6 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 22.19 | components/ux-1128 ((a) the judge's path from post to post, Go to the phone; (b) "Not saved yet" and Discard; (c) the waiting card; (d) the siren, no pill on Emergency, Sight the smoke there; (e) "Sent it?" only after a share; (f) the step line), components/simulation/SimulationShell (no question for a capture already given), components/App, components/SmokeScreen.first-view ((g) Show on map the primary action with a position), components/SightScreen (Discard); 2026-12-01: components/ux-1128 ((f1) to (f3) the counts, the same step in the line and the card in the scenes two and three posts, Done; (h) a notice stays on its phone; (i) the line under "1 of 2 places"), math/texts ((f1) the title and the lines of the path), hostile-totality ((f) the step line, the path) |
 | 22.20 | adapters/page-address (the push, the back, the pop listener, their failures), components/back-history (the entries kept in step with the views; the browser's Back runs the view's handler; no stale entry), components/App and components/SightScreen and components/ShareSheet (each view, with the fake page's real stack), components/simulation/SimulationShell (off), purity (`history` in the adapter alone) |
 | 22.21 | components/ways-back (the table: pages with the round Back first, sheets with the outline Close in the foot row, the decisions unchanged, the device Sight screen's exception), components/SightScreen, components/ShareSheet |
+| 22.22 | App (`scrollerSides`; `main` carries the margin and the padding; the phone's Sight route keeps no padding; the column and the tab bar stay) |
+| 22.23 | components/SmokeScreen.first-view (the card under the result, its line, the sheet it opens, gone once shared, the cases where it is not shown, a set-aside sighting never offered) |
 | 21.8 | components/simulation/sight-first-screen (rewritten), components/SmokeScreen.first-view, components/ShareSheet, components/InboxSheet, components/SightScreen, components/flow-next-step, components/look |

@@ -595,3 +595,20 @@ export function DialBar({
     </div>
   );
 }
+
+/** The current action rendered into a host of the caller's page (Req 13.20), as the dial's bar draws it. */
+export function DialHostedAction({ control }: { readonly control: ControlSpec }) {
+  const primary = control.primary === true;
+  return (
+    <DialButton
+      control={control}
+      style={{
+        ...pill(primary, 62),
+        flex: '1 1 0',
+        width: '100%',
+        ...(primary ? {} : { fontSize: 16 }),
+        ...(control.label.length > 18 && primary ? { fontSize: 16 } : {}),
+      }}
+    />
+  );
+}

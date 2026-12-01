@@ -5,6 +5,7 @@
 import type { PositionFix, SensorResult, SensorSource } from '@alidade/sensors';
 import type { Position } from '@alidade/core';
 import type {
+  BackPage,
   CameraSurface,
   MapLibreLike,
   ObserveElementSize,
@@ -72,6 +73,11 @@ export interface NoniusEnvironment {
   readonly tilesFailure: NoniusFailure | null;
   readonly tileSourceNote?: TileSourceNote | undefined;
   readonly sighting: SightingSource;
+  /**
+   * The page's history, for the phone's own Back (Req 17): on a phone UI's `createHistoryPage`; in
+   * Simulation mode a page that accepts no entry.
+   */
+  readonly page: BackPage;
 }
 
 const EnvironmentContext = createContext<NoniusEnvironment | null>(null);

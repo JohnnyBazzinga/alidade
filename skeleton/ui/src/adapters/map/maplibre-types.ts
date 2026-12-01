@@ -81,6 +81,12 @@ export interface MapLike {
       readonly animate: false;
     },
   ): void;
+  /**
+   * The library's own scale control, in metric units (Req 15.19): `new ScaleControl({ unit:
+   * 'metric' })` added with `addControl`, in `maplibre-gl` 6.16's `ScaleControl`. A library
+   * without the control does nothing.
+   */
+  addScaleControl(): void;
   remove(): void;
 }
 

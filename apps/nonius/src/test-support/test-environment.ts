@@ -3,11 +3,12 @@
 // phone's location was asked.
 
 import type { PositionFix } from '@alidade/sensors';
-import type { MapLibreLike } from '@alidade/ui';
+import { createHistoryPage, type MapLibreLike } from '@alidade/ui';
 import { createMemoryStorage, type NoniusStorage } from '../adapters/storage';
 import type { NoniusEnvironment } from '../components/environment';
 import { defaultParameters } from '../math/parameters';
 import type { NoniusResult } from '../result';
+import { createFakeHistoryPage, type FakeHistoryPage } from './fake-history-page';
 import { FakeMapLibre } from './fake-maplibre';
 import { FakeTimer } from './fake-timer';
 
@@ -16,6 +17,8 @@ export interface TestEnvironment {
   readonly timer: FakeTimer;
   readonly storage: NoniusStorage;
   readonly maplibre: FakeMapLibre;
+  /** The browser's history and `popstate` behind `environment.page` (Req 17). */
+  readonly historyPage: FakeHistoryPage;
   /** The number of calls of `askLocation`. */
   readonly locationCalls: { count: number };
   /** What the next `askLocation` returns. */
@@ -28,11 +31,13 @@ export function testEnvironment(over: Partial<NoniusEnvironment> = {}): TestEnvi
   const timer = new FakeTimer();
   const storage = over.storage ?? createMemoryStorage();
   const maplibre = new FakeMapLibre();
+  const historyPage = createFakeHistoryPage();
   const locationCalls = { count: 0 };
   const handle: TestEnvironment = {
     timer,
     storage,
     maplibre,
+    historyPage,
     locationCalls,
     locationResult: {
       ok: true,
@@ -56,6 +61,7 @@ export function testEnvironment(over: Partial<NoniusEnvironment> = {}): TestEnvi
       return Promise.resolve(handle.locationResult);
     },
     simulatedTruth: null,
+    page: createHistoryPage(historyPage.history, historyPage.events),
     loadMap: () => Promise.resolve({ ok: true, value: maplibre as unknown as MapLibreLike }),
     tiles: null,
     tilesFailure: null,

@@ -181,6 +181,23 @@ export const LOOK = {
   /** A tile: a row that opens a view. */
   tile,
   /** The screen's one primary action (Mira: a yellow pill of 62, extra bold, lifted). */
+  /** A round control with an icon only, named by `aria-label` (Mira's Back, 44; Vigia's look). */
+  roundButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flex: '0 0 auto',
+    boxSizing: 'border-box',
+    width: 44,
+    height: 44,
+    minHeight: 44,
+    padding: 0,
+    borderRadius: '50%',
+    border: `1.5px solid ${ROLE_VARS.ruleStrong}`,
+    background: 'transparent',
+    color: ROLE_VARS.ink,
+    cursor: 'pointer',
+  } satisfies CSSProperties,
   primaryButton: {
     ...buttonBase,
     ...withIcon,

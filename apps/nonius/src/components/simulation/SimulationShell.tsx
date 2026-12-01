@@ -50,6 +50,13 @@ export interface SimulationShellProps {
   readonly onSession?: (session: Session, context: SimulatorContext) => void;
 }
 
+/** A page that accepts no history entry: the phone's own Back is off in Simulation mode (Req 17.4). */
+const INERT_PAGE: NoniusEnvironment['page'] = {
+  pushEntry: () => false,
+  goBack: () => false,
+  onPop: () => () => undefined,
+};
+
 /** The simulated "now" is this long after the current Sight time, so that ages and advice are read from just after it. Unit: ms. */
 const NOW_AFTER_SIGHT_MS = 60_000;
 
@@ -101,6 +108,8 @@ export function SimulationShell(props: SimulationShellProps) {
         );
       },
       simulatedTruth: forScene.truth,
+      // The phone's own Back is off in Simulation mode (Req 17.4).
+      page: INERT_PAGE,
       loadMap: base.loadMap,
       tiles: base.tiles,
       tilesFailure: base.tilesFailure,

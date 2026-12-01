@@ -5,7 +5,7 @@
 
 import { act, fireEvent, render, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { App } from '../App';
+import { App, scrollerSides } from '../App';
 import { SIMULATION_TEXT } from '../math/texts';
 import {
   createFakeEnvironment,
@@ -326,13 +326,23 @@ describe('the phone in hand, in Simulation mode (task 21.5)', () => {
 
 // Task 23.4 and 23.6 (2026-11-21; Req 3.10, 6.12).
 describe('the Sight route is the whole column (Req 3.10, design D23.1)', () => {
-  it('gives the route of the phone no padding, and the other routes their padding', () => {
+  it('gives the route of the phone no padding in the column, and the other routes their padding', () => {
+    // The sides are those of the full-width scroller (2026-12-01): `+ 0px` is no page margin.
+    const probe = (value: string) => {
+      const el = document.createElement('div');
+      el.style.paddingLeft = value;
+      return el.style.paddingLeft;
+    };
     const a = mount();
-    expect(a.getByTestId('app-main').style.padding).not.toBe('0px');
+    expect(a.getByTestId('app-main').style.paddingTop).not.toBe('0px');
+    expect(a.getByTestId('app-main').style.paddingLeft).toBe(probe(scrollerSides(20).paddingLeft));
     a.tap('Sight the smoke');
-    expect(a.getByTestId('app-main').style.padding).toBe('0px');
+    const main = a.getByTestId('app-main');
+    expect(main.style.paddingTop).toBe('0px');
+    expect(main.style.paddingBottom).toBe('0px');
+    expect(main.style.paddingLeft).toBe(probe(scrollerSides(0).paddingLeft));
     a.tap('Back');
-    expect(a.getByTestId('app-main').style.padding).not.toBe('0px');
+    expect(a.getByTestId('app-main').style.paddingTop).not.toBe('0px');
   });
 });
 
@@ -538,5 +548,35 @@ describe('the phone\u2019s own Back (Req 22.20)', () => {
     fireEvent.click(within(a.getByTestId('qr-view')).getByRole('button', { name: 'Back' }));
     await settle();
     expect(history(a).index).toBe(1);
+  });
+});
+
+// 2026-12-01 (judges' list part 3, item 2): with the pointer in the margins of a laptop the wheel did
+// nothing, because only `main`, inside the 480 px column, scrolled. `main` is now the full-width
+// scroller: it reaches both edges of the page, and its padding keeps the content in the column.
+describe('the scroller spans the page (2026-12-01)', () => {
+  it('has the sides of the full-width scroller: a margin out to the page and a padding back in', () => {
+    const sides = scrollerSides(20);
+    expect(sides.marginLeft).toBe('calc(50% - 50vw)');
+    expect(sides.marginRight).toBe('calc(50% - 50vw)');
+    expect(sides.paddingLeft).toBe('calc(50vw - 50% + 20px)');
+    expect(sides.paddingRight).toBe('calc(50vw - 50% + 20px)');
+    expect(scrollerSides(0).paddingLeft).toBe('calc(50vw - 50% + 0px)');
+  });
+
+  it('puts them on the element that scrolls, and keeps the column and the bars where they were', () => {
+    const m = mount();
+    const main = m.getByTestId('app-main');
+    expect(main.style.overflowY).toBe('auto');
+    expect(main.style.marginLeft).toBe('calc(50% - 50vw)');
+    expect(main.style.marginRight).toBe('calc(50% - 50vw)');
+    // The simulated DOM rewrites a calc(), so the expectation is written through it too.
+    const probe = document.createElement('div');
+    probe.style.paddingLeft = 'calc(50vw - 50% + 20px)';
+    expect(main.style.paddingLeft).toBe(probe.style.paddingLeft);
+    expect(main.style.paddingRight).toBe(probe.style.paddingLeft);
+    const shell = m.getByTestId('app-shell');
+    expect(shell.style.maxWidth).toBe('480px');
+    expect(shell.lastElementChild).toBe(m.getByTestId('tab-bar'));
   });
 });

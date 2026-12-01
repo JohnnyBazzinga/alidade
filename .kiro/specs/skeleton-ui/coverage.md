@@ -122,6 +122,8 @@ Criteria no test cites by number are listed with what covers them.
 | 11.7 | math/session/yaw-status, math/session/yaw-status.property |
 | 11.8 | math/session/yaw-status.property |
 | 11.9 | components/SightingScreen, math/session/step, math/session/yaw-loss, math/session/yaw-loss.property |
+| 11.10 | components/SightingScreen.north-expiry (the warning with the age, in Instrument and Mira; not while young, not frozen; Freeze stays primary) |
+| 11.11 | components/SightingScreen.north-expiry (a stale north: "Set north from the compass" is primary on the Absolute frame, and acts) |
 | 12.1 | math/session/capture |
 | 12.2 | math/session/capture |
 | 12.3 | math/session/capture |
@@ -132,6 +134,7 @@ Criteria no test cites by number are listed with what covers them.
 | 12.8 | math/session/capture, math/session/capture-details.property, math/session/freeze.property |
 | 12.9 | math/session/capture, math/session/step.property |
 | 12.10 | math/session/capture, math/session/freeze.property |
+| 12.11 | math/session/capture (north before a stale or coarse position; the position alone and north alone unchanged) |
 | 13.1 | components/Reticle |
 | 13.2 | components/theme, components/theme/palette (every pair of every theme), math/contrast, math/map/map-style |
 | 13.3 | components/MarkRing |
@@ -152,6 +155,7 @@ Criteria no test cites by number are listed with what covers them.
 | 13.18 | components/SightingScreen.docked-parts ("Other ways to set north") |
 | 13.18 (amended 2026-11-29) | components/SightingScreen.docked-parts (the round Back, first, named "Back", the chevron alone) |
 | 13.19 | the tests of 13.15 to 13.18, which check structure; Device check 11 holds the pixels |
+| 13.20 | components/SightingScreen.action-host (the action in the host in each state, the handlers, "Back to live" kept in the bar, nothing in `captured`, `null` and an absent host, Mira's pill and no empty bar) |
 | 14.1 | math/map/map-geometry |
 | 14.2 | math/map/map-geometry |
 | 14.3 | math/map/map-geometry |
@@ -184,6 +188,7 @@ Criteria no test cites by number are listed with what covers them.
 | 15.16 | adapters/map/map-adapter.layers, adapters/map/map-adapter.property (P-15.17), math/map/map-style |
 | 15.17 | adapters/map/map-adapter.property (P-15.17, with P-15.11 and P-15.12 on the same sequences), components/MapView |
 | 15.18 | adapters/map/maplibre-loader-adapt (the worker's address given before any map; worker failure to `unavailable`), adapters/map/maplibre-loader-worker (no `setWorkerUrl`: `map_unavailable`), adapters/map/map-adapter (`map_unavailable` once, never `tiles_unavailable`), components/MapView (the Message kept), math/messages (its wording), playground/build-output (the worker emitted unchanged, referred to by a relative address) |
+| 15.19 | adapters/map/map-adapter (the scale control, once, with or without tiles; a throw does not fail the map), adapters/map/maplibre-loader-adapt (the library's ScaleControl, metric, through addControl) |
 | 16.1 | math/scene/scene |
 | 16.2 | math/scene/scene |
 | 16.3 | math/scene/end-to-end.property, math/scene/scene, math/scene/scene.property |
@@ -221,6 +226,7 @@ Criteria no test cites by number are listed with what covers them.
 | 18.9 | playground/Playground.integration |
 | 18.10 | components/DeviceSighting (the `kind` tests of task group 32: an altitude Session, the capture equal to Sensors' `captureAltitude`, no `startPosition`; no `kind` gives a bearing Session), playground/Playground.integration (the Playground's device-mode tests, unchanged) |
 | 18.11 | playground/Playground.integration (device mode: the sighting screen first, the calibration form after it in a closed `details`; simulator mode unchanged) |
+| 18.12 | playground/Playground.integration (the title, the two sentences, the instruction in Simulator mode only and above the Simulator block, the import line of each block), site-page |
 | 19.1 | defaults, math/session/parameters |
 | 19.2 | math/session/parameters |
 | 19.3 | math/session/parameters |
@@ -262,3 +268,8 @@ Criteria no test cites by number are listed with what covers them.
 | 22.17 | components/dial (the lens and its ring, the crosshair, no brackets, the numeral and caption, Details and the tiles, the Frozen badge, the bar's round Back; the lens's size), components/Icon, components/icon-use (an icon alone only with a name), math/dial.property (P-22.2, the lens's side); the status card at `15` and `13` and the sizes are by the same files, the reserves by Vigia's sight-first-screen |
 | 22.18 | components/dial ((a) the bezel turned, still, no north; (b) the flow layout in Mira), math/dial.property (P-22.1, the bezel's turn and its north tick), components/SceneImage ((c) the landscape, the plume, the label; the dark sky unchanged in Field) |
 | 22.19 | site-page ((b) Mira's colours, (c) the two links of each card and which is primary by pointer, the two cards' words, the skeleton card, the fonts as data, fluid width by structure; the page's drawing and the sizes of its text are Device check 12), nonius theme-entry and fix-mira ((a) Nonius in Mira) |
+| 23.1 | components/back-history (the hook and provider), adapters/page/page-history (the Page adapter), index |
+| 23.2 | components/back-history (one entry for each view; the newest handler on the user's Back; the app's own pops run none; a close and an open in one step) |
+| 23.3 | components/back-history (a deferred back; a refused push; a throwing handler; no provider), adapters/page/page-history (false on a refusal) |
+| 23.4 | components/back-history (dispose) |
+| 23.5 | components/back-history, adapters/page/page-history |

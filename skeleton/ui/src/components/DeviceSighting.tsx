@@ -61,6 +61,8 @@ export interface DeviceSightingProps {
   readonly idleImage?: ReactNode;
   /** Docked, before Start only: the app's words in place of the screen's (Vigia Req 22.8). */
   readonly intro?: ReactNode;
+  /** Flow layout: an element that takes the current action (Req 13.20); `null` while not attached. */
+  readonly actionHost?: HTMLElement | null;
   /** The application's icon for a control, by its id. */
   readonly controlIcons?: Readonly<Partial<Record<string, IconName>>>;
 }
@@ -143,6 +145,7 @@ export function DeviceSighting(props: DeviceSightingProps) {
       {...(props.extra === undefined ? {} : { extra: props.extra })}
       {...(props.idleImage === undefined ? {} : { idleImage: props.idleImage })}
       {...(props.intro === undefined ? {} : { intro: props.intro })}
+      {...(props.actionHost === undefined ? {} : { actionHost: props.actionHost })}
       {...(props.controlIcons === undefined ? {} : { controlIcons: props.controlIcons })}
       renderImage={(_layout, frozen) => <CameraImage stream={stream} frozen={frozen} fit="cover" />}
     />

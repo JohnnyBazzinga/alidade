@@ -1,5 +1,6 @@
 // What the Map screen gives UI's MapView (Req 9.4, 9.5, 11.4; design D16).
 
+import { ellipse95 } from '@alidade/core';
 import { CATALOGUE_ORIGIN, MAX_APP_LAYERS } from '@alidade/ui';
 import { describe, expect, it } from 'vitest';
 import { noiseFreeSights } from '../../test-support/noise-free';
@@ -128,5 +129,25 @@ describe('mapModel', () => {
     expect(mapModel(assessed(T, true), null, { ...params, circleArcStepRad: Number.NaN }).ok).toBe(
       false,
     );
+  });
+});
+
+// Req 9.10 (2026-12-01, the judges' list part 3): the caption that gives the oval its size.
+describe('mapModel: the caption of the oval (Req 9.10)', () => {
+  it('writes the 95 % semi-axes in kilometres rounded up to 10 km, the long one first', () => {
+    const a = assessed(T, true);
+    if (a.kind !== 'fix') throw new Error(a.kind);
+    const e95 = ellipse95(a.fix.ellipse);
+    if (!e95.ok) throw new Error('ellipse95');
+    // The rounding of Requirement 11.3's neighbour: up to 10 km below 1 000 km.
+    const km = (m: number) => `${Math.ceil(m / 10_000 - 1e-9) * 10} km`;
+    expect(model(a).ellipseCaption).toBe(
+      `Yellow oval: the 95 % area, ${km(e95.value.semiMajorM)} and ${km(e95.value.semiMinorM)} from its centre along its axes`,
+    );
+  });
+
+  it('is null with no Fix, with one sight and with Two places', () => {
+    expect(model(assessed([T[0] ?? 0], false)).ellipseCaption).toBeNull();
+    expect(model(assessed([T[0] ?? 0, T[2] ?? 0], false)).ellipseCaption).toBeNull();
   });
 });

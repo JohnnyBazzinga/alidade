@@ -9,6 +9,7 @@ import { checkParameters, type NoniusParameters } from '../parameters';
 import type { CalibrationInUse } from '../sight/index-error';
 import type { PreparedSight, SetAside } from '../sight/prepare';
 import { circleArc } from '../sphere/circle-arc';
+import { lengthText95 } from './format';
 import { refractionRad } from '../sun/refraction';
 import { subsolarPoint } from '../sun/sun-wrapper';
 import type { Assessment } from './assess';
@@ -40,6 +41,11 @@ const GPS_COLOUR = '#0B6E4F';
 export interface MapModel {
   /** The Fix, for UI's `setFix`; `null` with none and with Two places. */
   readonly fix: ShownFix | null;
+  /**
+   * The size of the oval, above the legend (Req 9.10): "Yellow oval: the 95 % area, 20 km and 10 km
+   * from its centre along its axes"; `null` unless there is one Shown Fix.
+   */
+  readonly ellipseCaption: string | null;
   readonly layers: readonly AppLayer[];
 }
 
@@ -202,8 +208,20 @@ export function mapModel(
     gps.push(marker.value);
   }
 
+  let ellipseCaption: string | null = null;
+  if (fix !== null) {
+    const e95 = ellipse95(fix.ellipse);
+    if (!e95.ok) return err('invalid_number', { field: 'ellipse' });
+    const major = lengthText95(e95.value.semiMajorM);
+    const minor = lengthText95(e95.value.semiMinorM);
+    if (!major.ok) return major;
+    if (!minor.ok) return minor;
+    ellipseCaption = `Yellow oval: the 95 % area, ${major.value} and ${minor.value} from its centre along its axes`;
+  }
+
   return ok({
     fix,
+    ellipseCaption,
     layers: [
       layer('circles-used', used, { kind: 'line', colour: USED_COLOUR, widthPx: 3 }, true),
       layer('circles-set-aside', setAside, {

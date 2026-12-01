@@ -1,18 +1,38 @@
 // Capture (Req 12, design §7.9): Sensors' capture of the Frozen sighting, with the Mark's Image
 // angular sigma added to the sigma.
 
-import { validateBearing } from '@alidade/core';
+import { validateBearing, type Bearing } from '@alidade/core';
 import {
   captureAltitude,
   captureBearing,
   MAX_CAPTURE_SIGMA_RAD,
   selectWindow,
+  type SensorResult,
 } from '@alidade/sensors';
 import { err, ok, type UiResult } from '../../result';
 import { captureSpreadRad } from './capture-spread';
 import { markAzimuthTermRad, sigmaWithMark } from './mark-altitude';
 import type { SessionParameters } from './parameters';
 import type { CaptureNorth, CapturedResult, FrozenSighting, SessionKind } from './session';
+
+const POSITION_REASONS: ReadonlySet<string> = new Set([
+  'stale_position',
+  'coarse_location',
+  'invalid_position',
+]);
+const NORTH_REASONS: ReadonlySet<string> = new Set([
+  'no_yaw_reference',
+  'stale_yaw_reference',
+  'frame_reset',
+]);
+
+/** The refusal of north from the second answer when there is one, else the first (Req 12.11). */
+function northRefusal(
+  asked: SensorResult<Bearing>,
+  again: SensorResult<Bearing>,
+): SensorResult<Bearing> {
+  return !again.ok && NORTH_REASONS.has(again.reason) ? again : asked;
+}
 
 /**
  * The capture of a Frozen sighting. A failure of Sensors passes through (the Session stays
@@ -59,21 +79,40 @@ export function captureFrozen(
   }
   const positionFix = history.positionFix;
   if (positionFix === null) return err('position_unavailable');
-  const bearing = captureBearing({
-    id: `bearing-${frozen.frozenAtUtcMs}`,
-    timeUtcMs: frozen.frozenAtUtcMs,
-    samples: history.samples,
-    frameResets: history.frameResets,
-    window,
-    ...(mark === null ? {} : { rayOffset: mark.offset }),
-    ...(frozen.yawReference === null ? {} : { yawReference: frozen.yawReference }),
-    yawReferenceMaxAgeMs: parameters.yawReferenceMaxAgeMs,
-    headingSigmaRad: parameters.headingSigmaRad,
-    ...(frozen.declination === null ? {} : { declination: frozen.declination }),
-    positionFix,
-    positionStalenessMs: parameters.positionStalenessMs,
-    coarseLocationLimitM: parameters.coarseLocationLimitM,
-  });
+  const bearingOf = (fix: typeof positionFix) =>
+    captureBearing({
+      id: `bearing-${frozen.frozenAtUtcMs}`,
+      timeUtcMs: frozen.frozenAtUtcMs,
+      samples: history.samples,
+      frameResets: history.frameResets,
+      window,
+      ...(mark === null ? {} : { rayOffset: mark.offset }),
+      ...(frozen.yawReference === null ? {} : { yawReference: frozen.yawReference }),
+      yawReferenceMaxAgeMs: parameters.yawReferenceMaxAgeMs,
+      headingSigmaRad: parameters.headingSigmaRad,
+      ...(frozen.declination === null ? {} : { declination: frozen.declination }),
+      positionFix: fix,
+      positionStalenessMs: parameters.positionStalenessMs,
+      coarseLocationLimitM: parameters.coarseLocationLimitM,
+    });
+  const asked = bearingOf(positionFix);
+  // Req 12.11: when the position and north both refuse, the user is told about north, the one
+  // that needs an action. Sensors answers again with a fix that cannot refuse, so that the rule of
+  // north stays Sensors'.
+  const bearing =
+    !asked.ok && POSITION_REASONS.has(asked.reason)
+      ? northRefusal(
+          asked,
+          bearingOf({
+            ...positionFix,
+            timeUtcMs: frozen.window.endUtcMs,
+            reportedAccuracyM: Math.min(
+              positionFix.reportedAccuracyM,
+              parameters.coarseLocationLimitM,
+            ),
+          }),
+        )
+      : asked;
   if (!bearing.ok) return bearing;
   // What Sensors used (its table of North references): the Yaw reference when there is one, else
   // the phone's own compass; the Declination exactly when the North reference was magnetic.

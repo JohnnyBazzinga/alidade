@@ -13,6 +13,9 @@ vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?url', () => ({
 
 // A stand-in for the library's module: a `Map` class with the four members the adapter uses.
 vi.mock('maplibre-gl', () => ({
+  ScaleControl: class {
+    constructor(readonly options: unknown) {}
+  },
   setWorkerUrl: (url: string) => {
     order.push(`setWorkerUrl ${url}`);
   },
@@ -44,6 +47,10 @@ vi.mock('maplibre-gl', () => ({
     }
     removeSource(...args: unknown[]) {
       calls.push(['removeSource', ...args]);
+      return this;
+    }
+    addControl(...args: unknown[]) {
+      calls.push(['addControl', ...args]);
       return this;
     }
     remove() {}
@@ -154,5 +161,26 @@ describe('loadMapLibre adapts the module (Req 15.1)', () => {
     fireReal({ error: new Error('AJAXError: Not Found (404)') });
     fireReal({});
     expect(seen).toEqual(['error', 'error']);
+  });
+});
+
+// Req 15.19 (2026-12-01): the library's own scale control, metric, added with `addControl`.
+describe('loadMapLibre adds the scale control (Req 15.19)', () => {
+  it("makes the library's ScaleControl with metric units and adds it to the map", async () => {
+    const { loadMapLibre } = await import('./maplibre-loader');
+    const lib = await loadMapLibre();
+    if (!lib.ok) throw new Error(lib.reason);
+    const map = lib.value.createMap({
+      container: 'c',
+      style: { version: 8, sources: {}, layers: [] },
+      interactive: true,
+      attributionControl: { compact: false },
+    });
+    calls.length = 0;
+    map.addScaleControl();
+    expect(calls).toHaveLength(1);
+    const [name, control] = calls[0] as [string, { options: unknown }];
+    expect(name).toBe('addControl');
+    expect(control.options).toEqual({ unit: 'metric' });
   });
 });

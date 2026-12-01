@@ -91,3 +91,9 @@ export const MAX_APP_LAYERS = 8;
 
 /** One application layer holds at most this many features (Req 15.15): 2 000. */
 export const MAX_LAYER_FEATURES = 2000;
+
+/**
+ * How long before a Yaw reference expires the live screen warns (Req 11.10). The limit itself is
+ * the Session's `yawReferenceMaxAgeMs` (Sensors Requirement 5.12).
+ */
+export const YAW_EXPIRY_WARNING_MS = 10_000;

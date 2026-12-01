@@ -24,6 +24,8 @@ export interface YawStatusBarProps {
   readonly lineOnly?: boolean;
   /** In the docked bar: the compact card of D37.11. */
   readonly inBar?: boolean;
+  /** The status is valid but about to expire: the prompt says so (Req 11.10). */
+  readonly expiring?: boolean;
 }
 
 export const ABSOLUTE_NONE_PROMPT = 'Setting north on the Sun or a landmark reduces the error.';
@@ -41,6 +43,7 @@ export function YawStatusBar({
   headingSigmaRad,
   lineOnly = false,
   inBar = false,
+  expiring = false,
 }: YawStatusBarProps) {
   const cards = useActiveTheme().flags.cards;
   const age = formatAge(status.ageMs);
@@ -68,6 +71,8 @@ export function YawStatusBar({
       break;
     case 'valid':
       line = `North set ${age} ago,${detail}.`;
+      // Req 11.10: still valid, and the user is told before the Freeze, not by a refusal after it.
+      if (expiring) prompt = `North was set ${age} ago: set it again`;
       break;
     case 'stale':
       line = `North set ${age} ago,${detail}.`;
@@ -83,7 +88,7 @@ export function YawStatusBar({
   // A status card (Req 22.13): set north, or the compass's advice, is information; the rest is a
   // warning. In Instrument the line is in ink and the prompt in the alert colour, as before; in a
   // theme with cards the line is the bold headline in the tone's ink and the prompt the rest.
-  const tone = status.status === 'valid' || advice ? 'info' : 'warning';
+  const tone = (status.status === 'valid' && !expiring) || advice ? 'info' : 'warning';
   const shown = prompt !== null && !lineOnly;
   const common = {
     tone,

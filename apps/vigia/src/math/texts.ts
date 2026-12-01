@@ -294,10 +294,20 @@ export const WAITING_LINE = 'From another phone. Tap to add it.';
 export const NEXT_HERE_TITLE = 'Sight it from here';
 export const NEXT_HERE_LINE = 'You are at another place: that is what it needs';
 
-export const NEXT_MOVE_TITLE = 'Move and sight again';
+/**
+ * The two cards after one sighting taken on this phone (Req 22.18 as amended 2026-12-01): another
+ * person at another viewpoint first, since for a witness that is often better than moving.
+ */
+export const NEXT_ASK_TITLE = 'Ask someone at another viewpoint';
+export const NEXT_ASK_LINE = 'Send this sighting';
+export const NEXT_AGAIN_TITLE = 'Sight again from another safe viewpoint';
 export const NEXT_MOVE_LINE = 'Walk or drive sideways first';
+/** The Simulator's card, when every post has sighted (Req 22.19 (a)): the sighting itself. */
 export const NEXT_SEND_TITLE = 'Send this sighting';
 export const NEXT_SEND_LINE = 'For someone at another place';
+/** The card under a result that holds a received sighting (Req 22.23). */
+export const NEXT_BACK_TITLE = 'Send your sighting back';
+export const NEXT_BACK_LINE = 'So that they see the position too';
 /** The line on the Smoke screen after the Share sheet closes, while the smoke has one sighting. */
 export const SENT_BACK_TEXT = 'Sent it? Ask them to send theirs back to see the position here too.';
 

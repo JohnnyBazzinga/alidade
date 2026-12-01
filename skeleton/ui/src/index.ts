@@ -132,6 +132,10 @@ export { createMapAdapter, checkTileSource } from './adapters/map/map-adapter';
 export type { MapAdapter } from './adapters/map/map-adapter';
 export { loadMapLibre } from './adapters/map/maplibre-loader';
 export type { MapLibreLike, MapLike } from './adapters/map/maplibre-types';
+export { createHistoryPage } from './adapters/page/page-history';
+export type { BackPage, HistoryLike, PopEventsLike } from './adapters/page/page-history';
+export { BackHistoryProvider, createBackHistory, useBackViews } from './components/back-history';
+export type { BackHistory, BackView } from './components/back-history';
 export { createCameraAdapter } from './adapters/camera/camera-adapter';
 export type {
   CameraAdapter,
