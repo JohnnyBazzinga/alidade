@@ -135,6 +135,13 @@ export type { MapLibreLike, MapLike } from './adapters/map/maplibre-types';
 export { createHistoryPage } from './adapters/page/page-history';
 export type { BackPage, HistoryLike, PopEventsLike } from './adapters/page/page-history';
 export { BackHistoryProvider, createBackHistory, useBackViews } from './components/back-history';
+export {
+  createTapGuard,
+  TAP_GUARD_WINDOW_MS,
+  TapGuardProvider,
+  useMarkView,
+} from './components/tap-guard';
+export type { TapGuard, TapGuardOptions } from './components/tap-guard';
 export type { BackHistory, BackView } from './components/back-history';
 export { createCameraAdapter } from './adapters/camera/camera-adapter';
 export type {

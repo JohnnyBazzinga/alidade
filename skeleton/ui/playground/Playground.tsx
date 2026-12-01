@@ -36,6 +36,7 @@ import { CalibrationForm, type CalibrationChoice } from './CalibrationForm';
 import { CaptureList, type PlaygroundCapture } from './CaptureList';
 import { Diagnostics } from './Diagnostics';
 import { SimulatorMode } from './SimulatorMode';
+import { simulatorRequested } from './start-mode';
 
 export type PlaygroundMode = 'device' | 'simulator';
 
@@ -51,6 +52,11 @@ export interface PlaygroundDeps {
   readonly sensorOptions: SensorSourceOptions;
   /** How the image's size is read; the default watches the element (tests inject one). */
   readonly observe?: ObserveElementSize;
+  /**
+   * The page's address: with `?mode=simulator` the Playground starts in simulator mode whatever
+   * the browser has, as both applications do (Req 18.13, 2026-12-01).
+   */
+  readonly address?: string;
 }
 
 /** How far each bearing line is drawn on the map. */
@@ -83,7 +89,7 @@ const summaryStyle = {
 
 export function Playground({ deps }: { readonly deps: PlaygroundDeps }) {
   const [mode, setMode] = useState<PlaygroundMode>(
-    deps.hasDeviceOrientation ? 'device' : 'simulator',
+    deps.hasDeviceOrientation && !simulatorRequested(deps.address ?? '') ? 'device' : 'simulator',
   );
   const [choice, setChoice] = useState<CalibrationChoice>({
     calibration: null,

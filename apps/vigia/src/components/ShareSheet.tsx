@@ -18,8 +18,11 @@ import { directionText } from '../math/fix/format';
 import { incidentMode } from '../math/incident/ids';
 import type { ShareChannel } from '../math/incident/incident-state';
 import {
+  CODE_HOLDS_FORWARD_TEXT,
   CODE_HOLDS_TEXT,
+  LEAVES_FORWARD_TEXT,
   LEAVES_STATEMENT_TEXT,
+  SHARE_FORWARD_TEXT,
   QR_ONE_LINE_TEXT,
   SHARE_OTHER_LABEL,
   SHARE_QR_FOR,
@@ -30,7 +33,7 @@ import {
   SHARE_SEND_TITLE,
 } from '../math/texts';
 import type { VigiaFailure, VigiaResult } from '../result';
-import { Icon, NUMERIC_FONT_STACK, ROLE_VARS } from '@alidade/ui';
+import { Icon, NUMERIC_FONT_STACK, ROLE_VARS, useMarkView } from '@alidade/ui';
 import { useEnvironment } from './environment';
 import { FailureNotice } from './FailureNotice';
 import { Disclosure } from './Disclosure';
@@ -88,6 +91,7 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
   const [outcomes, setOutcomes] = useState<Readonly<Record<string, Outcome>>>({});
   const [qr, setQr] = useState<QrMatrix | null>(null);
   const viewRef = useOpenAtTop<HTMLElement>(qr === null ? 'sheet' : 'qr');
+  useMarkView(qr === null ? 'sheet' : 'qr');
   // The QR view is a view of its own: the phone's Back is its Back to the sheet (Req 22.20).
   useBackViews(qr === null ? [] : [{ key: 'qr', onBack: () => setQr(null) }]);
   // The views of the sheet have no App header (Mira): each has its own title.
@@ -144,6 +148,9 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
     entry.sighting.bearing.azimuthRad,
     entry.sighting.bearing.azimuthSigmaRad,
   );
+  // A sighting that came from someone else is forwarded, not made: whose position it holds and what
+  // the message beside the link says follow (Req 10.14, 2026-12-01).
+  const forwarded = entry.sighting.origin === 'received';
   const simulationMode = environment.mode === 'simulation';
   const simulatedSmoke = incidentMode(incident.incidentId) === 'simulation';
   const link =
@@ -289,7 +296,9 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
             onClick={() =>
               environment.clipboard.canShare
                 ? act('link', 'system_share', 'Link shared.', () =>
-                    environment.clipboard.shareLink(link.value),
+                    forwarded
+                      ? environment.clipboard.shareLink(link.value, SHARE_FORWARD_TEXT)
+                      : environment.clipboard.shareLink(link.value),
                   )
                 : act('link', 'link', 'Link copied.', () =>
                     environment.clipboard.copyText(link.value),
@@ -357,14 +366,15 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
           color: ROLE_VARS.infoInk,
         }}
       >
-        <HeadlineLast text={LEAVES_STATEMENT_TEXT} />
+        <HeadlineLast text={forwarded ? LEAVES_FORWARD_TEXT : LEAVES_STATEMENT_TEXT} />
       </p>
       <Disclosure testId="code-holds-details" summary="What the code holds">
         <p data-testid="code-holds" style={LOOK.text}>
-          {CODE_HOLDS_TEXT}
+          {forwarded ? CODE_HOLDS_FORWARD_TEXT : CODE_HOLDS_TEXT}
         </p>
       </Disclosure>
-      {textSection}
+      {/* A simulated sighting on a phone has no way out, the text included (Req 10.13). */}
+      {simulationMode || !simulatedSmoke ? textSection : null}
       {closeButton}
     </section>
   );

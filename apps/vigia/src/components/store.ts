@@ -73,6 +73,11 @@ export interface VigiaSnapshot {
   readonly sharesThisSession: number;
   /** A backup copy of a saved value that could not be read is kept (design D4). */
   readonly hasBackup: boolean;
+  /**
+   * How many smokes the expiry removed while the app was open, since the user last acted on the
+   * smokes (Req 4.21): the Smoke screen says so in one line.
+   */
+  readonly expiredSmokes: number;
 }
 
 export interface VigiaStore {
@@ -102,11 +107,23 @@ export interface VigiaStore {
 }
 
 /** The channels that would carry a simulated smoke out of the page (Req 17.4). */
-const OUTWARD_CHANNELS: readonly ShareChannel[] = ['link', 'qr', 'system_share'];
+const OUTWARD_CHANNELS: readonly ShareChannel[] = ['link', 'qr', 'system_share', 'text'];
 
 /** Two bytes a symbol: 9 symbols of a Sighting id, 10 of an Incident id (`ids.ts`). */
 const SIGHTING_ID_BYTES = 18;
 const INCIDENT_ID_BYTES = 20;
+
+/**
+ * The state without the smokes that hold no Sighting (Req 4.14, 2026-12-01). A smoke is made with
+ * its first Sighting; an empty one is what an earlier version left behind when the last Sighting
+ * was deleted, or the one a capture or an added code has just replaced.
+ */
+function withoutEmptySmokes(state: VigiaState): VigiaState {
+  const kept = state.incidents.filter((i) => i.entries.length > 0);
+  if (kept.length === state.incidents.length) return state;
+  const stillOpen = kept.some((i) => i.incidentId === state.openIncidentId);
+  return { incidents: kept, openIncidentId: stillOpen ? state.openIncidentId : null };
+}
 
 /** The newest local Sighting of any Incident: where this phone stood last. */
 function ownPositionOf(state: VigiaState): OwnPosition | null {
@@ -178,6 +195,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
   let transportStatus: TransportStatus = { kind: 'available' };
   let sharesThisSession = 0;
   let hasBackup = false;
+  let expiredSmokes = 0;
   let open: OpenView | null = null;
   let openLimitUtcMs = Number.POSITIVE_INFINITY;
   let snapshot: VigiaSnapshot | null = null;
@@ -248,8 +266,12 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
     }
     const changed = result.value.state !== state;
     state = result.value.state;
-    if (action.kind === 'deleteAll') eraseAll();
-    else if (changed) write();
+    if (action.kind === 'deleteAll') {
+      eraseAll();
+      // "Every smoke and every sighting" includes the ones waiting in the Inbox (Req 4.19).
+      inbox = [];
+      receiveFailure = null;
+    } else if (changed) write();
     refreshOpen(false);
     notify();
     return ok(undefined);
@@ -291,7 +313,11 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
     }
     if (value.dropped > 0) addNotice({ reason: 'storage_corrupt', count: value.dropped });
     const replaced = applyAction(state, { kind: 'replace', state: value.state }, parameters);
-    if (replaced.ok) state = replaced.value.state;
+    if (replaced.ok) {
+      state = withoutEmptySmokes(replaced.value.state);
+      // The empty smoke is not kept in the storage either (Req 4.14).
+      if (state !== replaced.value.state) write();
+    }
   };
 
   /** Decodes a text that reached the phone into the Inbox (Req 9.4). */
@@ -327,12 +353,18 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
     nowUtcMs = clock();
     const result = applyAction(state, { kind: 'expire', nowUtcMs }, parameters);
     if (result.ok && result.value.state !== state) {
+      // The user is told, while the app is open (Req 4.21); at load nothing was on the screen.
+      expiredSmokes += state.incidents.length - result.value.state.incidents.length;
       state = result.value.state;
       write();
     }
     refreshOpen(false);
     notify();
   };
+
+  /** A Sighting older than the retention would be deleted by the next tick: it is not taken in (Req 4.20). */
+  const tooOld = (item: InboxItem): boolean =>
+    nowUtcMs - item.sighting.bearing.timeUtcMs > parameters.incidentRetentionMs;
 
   const findEntry = (sightingId: string) => {
     for (const incident of state.incidents) {
@@ -359,6 +391,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
         transportStatus,
         sharesThisSession,
         hasBackup,
+        expiredSmokes,
       };
       return snapshot;
     },
@@ -404,14 +437,20 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
     },
     dispatch(action) {
       nowUtcMs = clock();
+      expiredSmokes = 0;
       return apply(action);
     },
     capture(bearing, answer) {
       nowUtcMs = clock();
+      expiredSmokes = 0;
       const random = environment.random;
       if (!random.ok) return random;
       let incidentId = state.openIncidentId;
       if (answer === 'same' && incidentId === null) return err('incident_unknown');
+      // A capture never joins a smoke of the other kind (Req 4.17), as a code never does.
+      if (answer === 'same' && incidentId !== null && incidentMode(incidentId) !== mode) {
+        return err('incident_not_joinable');
+      }
       let bytes: Uint8Array;
       let incidentBytes: Uint8Array | null = null;
       try {
@@ -444,7 +483,8 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
           parameters,
         );
         if (!added.ok) return added;
-        state = added.value.state;
+        // The smoke this one replaces, if it held nothing, goes (Req 4.14).
+        state = withoutEmptySmokes(added.value.state);
         write();
         refreshOpen(false);
         notify();
@@ -460,6 +500,9 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
     },
     paste(text) {
       nowUtcMs = clock();
+      // A read replaces the status of the one before it (Req 4.19); a failure of this one is the
+      // result, shown beside the field.
+      receiveFailure = null;
       const result = receive(text);
       notify();
       return result;
@@ -468,6 +511,8 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
       const item = inbox.find((i) => i.code === code);
       if (item === undefined) return err('code_not_a_sighting');
       nowUtcMs = clock();
+      if (tooOld(item)) return err('sighting_too_old');
+      expiredSmokes = 0;
       const result = applyAction(
         state,
         { kind: 'addReceived', item, nowUtcMs, joinIfUnknown },
@@ -477,7 +522,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
       inbox = inbox.filter((i) => i !== item);
       for (const notice of result.value.notices) addNotice({ reason: notice.reason });
       const changed = result.value.state !== state;
-      state = result.value.state;
+      state = joinIfUnknown ? withoutEmptySmokes(result.value.state) : result.value.state;
       if (changed) write();
       refreshOpen(false);
       notify();
@@ -487,6 +532,8 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
       const item = inbox.find((i) => i.code === code);
       if (item === undefined) return err('code_not_a_sighting');
       nowUtcMs = clock();
+      if (tooOld(item)) return err('sighting_too_old');
+      expiredSmokes = 0;
       const result = applyAction(state, { kind: 'joinIncident', item, nowUtcMs }, parameters);
       if (!result.ok) return result;
       inbox = inbox.filter((i) => i !== item);

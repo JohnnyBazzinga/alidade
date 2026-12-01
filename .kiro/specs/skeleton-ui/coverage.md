@@ -156,6 +156,7 @@ Criteria no test cites by number are listed with what covers them.
 | 13.18 (amended 2026-11-29) | components/SightingScreen.docked-parts (the round Back, first, named "Back", the chevron alone) |
 | 13.19 | the tests of 13.15 to 13.18, which check structure; Device check 11 holds the pixels |
 | 13.20 | components/SightingScreen.action-host (the action in the host in each state, the handlers, "Back to live" kept in the bar, nothing in `captured`, `null` and an absent host, Mira's pill and no empty bar) |
+| 13.21 | components/tap-guard (the window to the millisecond; a new mark starts it again; a window or a clock that is not a number never blocks; an ignored tap reaches nothing, inside or outside; no guard; the same key marks nothing) |
 | 14.1 | math/map/map-geometry |
 | 14.2 | math/map/map-geometry |
 | 14.3 | math/map/map-geometry |
@@ -215,6 +216,7 @@ Criteria no test cites by number are listed with what covers them.
 | 17.13 | math/scene/script-for-station, math/hostile-map-scene.property (P-2.6) |
 | 17.14 | math/scene/catalogue-regression (against `fixtures/catalogue-before-task-27.json`) |
 | 17.15 | math/scene/script-for-station, math/scene/script-for-station.property (P-17.15) |
+| 17.16 | components/SimulatorPanel.compact ("Take another" with none; the control instead, pressed, calls the application and not the session; not in the other states) |
 | 18.1 | *not cited:* purity (the fixed file list; index.ts exports nothing from `playground`), `build:playground` at checkpoint 26 |
 | 18.2 | playground/Playground.integration |
 | 18.3 | playground/Playground.integration |
@@ -227,6 +229,7 @@ Criteria no test cites by number are listed with what covers them.
 | 18.10 | components/DeviceSighting (the `kind` tests of task group 32: an altitude Session, the capture equal to Sensors' `captureAltitude`, no `startPosition`; no `kind` gives a bearing Session), playground/Playground.integration (the Playground's device-mode tests, unchanged) |
 | 18.11 | playground/Playground.integration (device mode: the sighting screen first, the calibration form after it in a closed `details`; simulator mode unchanged) |
 | 18.12 | playground/Playground.integration (the title, the two sentences, the instruction in Simulator mode only and above the Simulator block, the import line of each block), site-page |
+| 18.13 | playground/Playground.integration (`?mode=simulator` with the device event; the other addresses, a query that is not the mode, the fragment) |
 | 19.1 | defaults, math/session/parameters |
 | 19.2 | math/session/parameters |
 | 19.3 | math/session/parameters |

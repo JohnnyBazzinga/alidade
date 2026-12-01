@@ -23,6 +23,8 @@ export type SmokeAnswer = 'same' | 'new';
 
 export interface ConfirmSmokeDialogProps {
   readonly captured: CapturedResult;
+  /** Which smoke "the same smoke" is about (Req 4.15): `openSmokeLine` of the open smoke. */
+  readonly openSmokeLine?: string | null;
   readonly failure: VigiaFailure | null;
   readonly onAnswer: (answer: SmokeAnswer) => void;
   /** Leaves without saving the capture. */
@@ -39,6 +41,7 @@ const value = {
 
 export function ConfirmSmokeDialog({
   captured,
+  openSmokeLine,
   failure,
   onAnswer,
   onBack,
@@ -73,6 +76,11 @@ export function ConfirmSmokeDialog({
         <h2 style={{ ...LOOK.title, fontSize: 30, lineHeight: 1.08, letterSpacing: '-1px' }}>
           Is this the same smoke as before?
         </h2>
+        {openSmokeLine !== undefined && openSmokeLine !== null && (
+          <p data-testid="open-smoke-line" style={{ ...LOOK.text, fontWeight: 700 }}>
+            {openSmokeLine}
+          </p>
+        )}
         <p style={{ ...LOOK.dim, fontSize: 14 }}>{TWO_SMOKES_TEXT}</p>
       </div>
       {failure !== null && <FailureNotice failure={failure} />}

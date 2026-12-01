@@ -34,16 +34,18 @@ import {
   NEXT_SEND_LINE,
   NEXT_SEND_TITLE,
   NOT_CALLING_LINE_TEXT,
+  expiredLineText,
   SIM_SEND_ACROSS_TEXT,
   smokeStateCaption,
 } from '../math/texts';
 import { AdviceView } from './AdviceView';
 import { DeleteAllDialog } from './DeleteAllDialog';
+import { DeleteSmokeDialog } from './DeleteSmokeDialog';
 import { useEnvironment } from './environment';
 import { FailureNotice } from './FailureNotice';
 import { FixWordsView } from './FixWordsView';
 import { LimitsBlock } from './LimitsBlock';
-import { Icon, ROLE_VARS } from '@alidade/ui';
+import { Icon, ROLE_VARS, useMarkView } from '@alidade/ui';
 import { BearingDial, HomeDial } from './art/Dials';
 import { HeadlineFirst, InlineIcon, NavRow, OptionWords } from './cards/parts';
 import { LOOK, SHAPE } from './look';
@@ -357,23 +359,28 @@ export function SmokeScreen({
   modeControl,
   reviewerPath,
   move,
-  sendIsNext = false,
+  sendIsNext: sendIsNextProp = false,
   sendStillToSend = true,
 }: SmokeScreenProps) {
   const store = useStore();
   const environment = useEnvironment();
   const snapshot = useVigia();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The smoke whose "Delete this smoke" is being confirmed, if any (Req 4.16): one at a time.
+  const [deletingSmokeId, setDeletingSmokeId] = useState<string | null>(null);
   const [dataOpen, setDataOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // A confirmation takes the place of the control that asked for it: a double tap must not confirm
+  // (Req 22.27).
+  useMarkView(`smoke:${confirmingDelete}:${deletingSmokeId ?? ''}`);
   const { open, nowUtcMs, inbox, notices, state, ownPosition } = snapshot;
   const others = state.incidents.filter((i) => i.incidentId !== state.openIncidentId);
+  // The sighting just saved is shown only for the smoke that holds it, the open one (Req 4.18):
+  // another smoke's bearing is not this smoke's, whatever the route still remembers.
   const savedEntry =
-    saved === undefined
+    saved === undefined || open === null
       ? undefined
-      : state.incidents
-          .flatMap((i) => i.entries)
-          .find((e) => e.sighting.sightingId === saved.sightingId);
+      : open.incident.entries.find((e) => e.sighting.sightingId === saved.sightingId);
   const usedCount = open !== null && open.assessment.ok ? open.assessment.value.used.length : 0;
   const located =
     open !== null &&
@@ -409,6 +416,9 @@ export function SmokeScreen({
   // The sighter's cards (Req 22.18 as amended 2026-12-01): another person first, then another
   // viewpoint. The Simulator's cards (a post to go to, or only "Send") and the second person's
   // keep their own words and order.
+  // A smoke whose sightings were all received always offers "Sight it from here": the Simulator's
+  // "send is next" does not apply to it (Req 22.24 wins over Req 22.19 (a); Req 22.25).
+  const sendIsNext = sendIsNextProp && !receivedOnly;
   const asking = !sendIsNext && move === undefined && !receivedOnly;
   const moveTitle = move?.title ?? NEXT_HERE_TITLE;
   const moveLine = move?.line ?? NEXT_HERE_LINE;
@@ -543,6 +553,14 @@ export function SmokeScreen({
         <HeadlineFirst text={NOT_CALLING_LINE_TEXT} />
       </p>
       {waitingCard}
+      {snapshot.expiredSmokes > 0 && (
+        <div style={LOOK.statusCard('info')}>
+          <p data-testid="expired-line" style={{ ...LOOK.text, color: ROLE_VARS.infoInk }}>
+            <InlineIcon name="info" colour={ROLE_VARS.infoIcon} />
+            {expiredLineText(snapshot.expiredSmokes, environment.parameters.incidentRetentionMs)}
+          </p>
+        </div>
+      )}
       {statusLine !== undefined && single === undefined && (
         <div style={LOOK.statusCard('info')}>
           <p data-testid="status-line" style={{ ...LOOK.text, color: ROLE_VARS.infoInk }}>
@@ -765,6 +783,28 @@ export function SmokeScreen({
                 </p>
               )}
               {parts?.details}
+              {deletingSmokeId === open.incident.incidentId ? (
+                <DeleteSmokeDialog
+                  sightingCount={open.incident.entries.length}
+                  onConfirm={() => {
+                    store.dispatch({
+                      kind: 'deleteIncident',
+                      incidentId: open.incident.incidentId,
+                    });
+                    setDeletingSmokeId(null);
+                  }}
+                  onCancel={() => setDeletingSmokeId(null)}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDeletingSmokeId(open.incident.incidentId)}
+                  style={LOOK.dangerButton}
+                >
+                  <Icon name="trash" />
+                  Delete this smoke
+                </button>
+              )}
             </section>
           }
           {dataPanel}
@@ -773,19 +813,41 @@ export function SmokeScreen({
       {others.length > 0 && (
         <section data-testid="other-smokes" style={LOOK.card}>
           <h2 style={LOOK.cardTitle}>Other smokes on this phone</h2>
-          {others.map((incident) => (
-            <button
-              key={incident.incidentId}
-              type="button"
-              onClick={() =>
-                store.dispatch({ kind: 'openIncident', incidentId: incident.incidentId })
-              }
-              style={LOOK.button}
-            >
-              Open the smoke started {clockTextUtc(incident.createdUtcMs)} (
-              {plural(incident.entries.length, 'sighting', 'sightings')})
-            </button>
-          ))}
+          {others.map((incident) =>
+            deletingSmokeId === incident.incidentId ? (
+              <DeleteSmokeDialog
+                key={incident.incidentId}
+                sightingCount={incident.entries.length}
+                onConfirm={() => {
+                  store.dispatch({ kind: 'deleteIncident', incidentId: incident.incidentId });
+                  setDeletingSmokeId(null);
+                }}
+                onCancel={() => setDeletingSmokeId(null)}
+              />
+            ) : (
+              <div key={incident.incidentId} style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    store.dispatch({ kind: 'openIncident', incidentId: incident.incidentId })
+                  }
+                  style={{ ...LOOK.button, flex: '1 1 auto' }}
+                >
+                  Open the smoke started {clockTextUtc(incident.createdUtcMs)} (
+                  {plural(incident.entries.length, 'sighting', 'sightings')})
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete the smoke started ${clockTextUtc(incident.createdUtcMs)}`}
+                  onClick={() => setDeletingSmokeId(incident.incidentId)}
+                  style={{ ...LOOK.dangerButton, flex: '0 0 auto' }}
+                >
+                  <Icon name="trash" />
+                  Delete
+                </button>
+              </div>
+            ),
+          )}
         </section>
       )}
       {open !== null && single === undefined && (

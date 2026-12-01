@@ -11,6 +11,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { checkStatement } from '../math/assessment/statements';
 import { emergencyText } from '../math/fix/emergency-text';
+import { incidentMode } from '../math/incident/ids';
 import { EMERGENCY_NOT_CALLING_TEXT } from '../math/texts';
 import type { VigiaFailure } from '../result';
 import { COLOURS, Icon, ROLE_VARS, SIZES } from '@alidade/ui';
@@ -36,7 +37,13 @@ export function EmergencyScreen({ onSight }: EmergencyScreenProps = {}) {
   const [copy, setCopy] = useState<'done' | VigiaFailure | null>(null);
   const block = useRef<HTMLPreElement | null>(null);
   const assessment = open !== null && open.assessment.ok ? open.assessment.value : null;
-  const simulation = environment.mode === 'simulation';
+  // The warning follows the smoke's sightings, not the mode the page is running in (Req 14.12,
+  // 2026-12-01): a simulated code on a phone is a simulation, a real one in the Simulator is not.
+  const simulation =
+    open !== null &&
+    (incidentMode(open.incident.incidentId) === 'simulation' ||
+      open.incident.formerIds.some((id) => incidentMode(id) === 'simulation') ||
+      open.incident.entries.some((e) => incidentMode(e.sighting.incidentId) === 'simulation'));
 
   const text = useMemo(() => {
     if (assessment === null || assessment.used.length === 0) return null;
@@ -44,13 +51,13 @@ export function EmergencyScreen({ onSight }: EmergencyScreenProps = {}) {
       {
         assessment,
         nowUtcMs: environment.clock(),
-        mode: environment.mode,
+        mode: simulation ? 'simulation' : 'device',
         ownPosition,
         includeOwnPosition,
       },
       environment.parameters,
     );
-  }, [assessment, ownPosition, includeOwnPosition, environment]);
+  }, [assessment, ownPosition, includeOwnPosition, simulation, environment]);
 
   const onCopy = (value: string) => {
     void environment.clipboard.copyText(value).then((result) => {

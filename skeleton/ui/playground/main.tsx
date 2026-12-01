@@ -57,6 +57,7 @@ const deps: PlaygroundDeps = {
   createDeviceSource: () => createBrowserSensorSource(environment, systemClock, sensorOptions),
   catalogue: buildCatalogue(),
   sensorOptions,
+  address: window.location.href,
 };
 
 // The Playground's look is Instrument (Req 22.14): written on the root before the first render.

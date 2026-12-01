@@ -146,3 +146,11 @@ Vigia's working rules (`.kiro/specs/vigia/tasks.md`, "Working rules for every ta
 
 - [x] 16. The judges' list part 4, item 3 (2026-12-01; Req 11.3 as amended). Tests first, seen to fail: `math/fix/comparison-words.test.ts` (in the Simulator the index error's sentence names the scene's true position and not the GPS; on a phone it is as before). Code: `math/fix/fix-words.ts`. Where the Simulator's index error comes from: the scene's own record (`SCENE_INDEX_ERROR`, a script made for the scene's truth) or one the reviewer measures, with `askLocation`, which answers with the scene's true position.
   - _Requirements: 11.3_
+
+- [x] 17. The judges' list part 5 (2026-12-01; Vigia task group 30, skeleton-ui task group 40)
+  - [x] 17.1 Item 1: the screens belong to a scene (Req 13.9). Tests first, seen to fail (4 of 4): `components/simulation/scene-change.integration.test.tsx` (an index error measured in Good day not saved into Uncalibrated; the receipt after a scene change; Next before Done; the confirmation of removing the index error). Code: `App.tsx` (`scopeKey`, `sightKey`), `components/simulation/SimulationShell.tsx`. The lead asked for Requirement 16 to be amended; it is the look, so the amendment is Requirement 13, the Simulator's.
+    - _Requirements: 13.9_
+  - [x] 17.2 Items 4, 5 and 6 (Req 4.17, 13.10, 13.11). Tests first, seen to fail: `components/SightScreen.receipt.test.tsx` (the receipt's basis), `components/simulation/next-sight-time.integration.test.tsx` ("Next sight time" in place of "Take another"; the guide of each of the five scenes). `SightScreen.phone.test.tsx` has one assertion changed because the requirement did (a phone with no index error no longer says "with calibration"). Code: `components/SightScreen.tsx` (`takenText`), `components/simulation/SimulationShell.tsx` (`capturedControl`), `components/simulation/ReviewerPath.tsx` (`reviewerPathLines`).
+    - _Requirements: 4.17, 13.10, 13.11_
+  - [x] 17.3 Item 8: the tap guard on Capture and Done (Req 4.18; skeleton-ui 13.21). Tests first, seen to fail: `components/SightScreen.receipt.test.tsx` (two quick taps on Capture are Capture). Code: `components/SightScreen.tsx`, `App.tsx`, `components/Root.tsx`, `components/simulation/SimulationShell.tsx`, `main.tsx`. At the end the package's tests pass: 101 files, 964 tests.
+    - _Requirements: 4.18_

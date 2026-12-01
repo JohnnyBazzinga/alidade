@@ -230,3 +230,51 @@ describe('SimulatorPanel with the scene chosen by the application (task group 33
     expect(m.last()?.context.scene.id).toBe('iphone');
   });
 });
+
+// Req 17.16 (added 2026-12-01, Nonius item 5): the application may replace "Take another" after a
+// capture, because the simulated Sun does not move between two captures at one time.
+describe('SimulatorPanel capturedControl (Req 17.16)', () => {
+  const capture = async (m: ReturnType<typeof mount>) => {
+    await m.start();
+    await m.ticks(20);
+    await m.settle(() =>
+      fireEvent.click(m.container.querySelector('[data-control="freeze"]') as HTMLElement),
+    );
+    await m.settle(() =>
+      fireEvent.click(m.container.querySelector('[data-control="capture"]') as HTMLElement),
+    );
+    expect(m.state()).toBe('captured');
+  };
+
+  it('with none, "Take another" is there, as before', async () => {
+    const m = mount({ presentation: 'compact' });
+    await capture(m);
+    expect(m.container.querySelector('[data-control="again"]')?.textContent).toBe('Take another');
+  });
+
+  it('with one, its label stands in place of "Take another", and pressing it calls it and not the session', async () => {
+    const calls: string[] = [];
+    const m = mount({
+      presentation: 'compact',
+      capturedControl: { label: 'Next sight time', onPress: () => void calls.push('next') },
+    });
+    await capture(m);
+    expect(m.container.querySelector('[data-control="again"]')).toBeNull();
+    const control = m.container.querySelector('[data-control="next-sight-time"]');
+    expect(control?.textContent).toBe('Next sight time');
+    await m.settle(() => fireEvent.click(control as HTMLElement));
+    expect(calls).toEqual(['next']);
+    expect(m.state()).toBe('captured');
+  });
+
+  it('is not shown in the other states', async () => {
+    const m = mount({
+      presentation: 'compact',
+      capturedControl: { label: 'Next sight time', onPress: () => undefined },
+    });
+    expect(m.container.querySelector('[data-control="next-sight-time"]')).toBeNull();
+    await m.start();
+    await m.ticks(20);
+    expect(m.container.querySelector('[data-control="next-sight-time"]')).toBeNull();
+  });
+});

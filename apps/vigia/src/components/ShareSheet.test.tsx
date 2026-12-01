@@ -265,7 +265,10 @@ describe('a simulated smoke', () => {
     expect(s.getByRole('button', { name: 'Send to the phone at the east post' })).toBeTruthy();
   });
 
-  it('on a phone: simulation_not_shareable, and the text only', async () => {
+  // Requirement change (Req 10.13, added 2026-12-01): this test used to expect the text code and
+  // "Copy text" on a phone, after "cannot be sent out of this page": the text follows the rule of
+  // the outward channels, and is neither shown nor copied.
+  it('on a phone: simulation_not_shareable, and no way out at all: no text code, no Copy text', async () => {
     const s = renderScreen(<FirstSighting />, { href: ADDRESS });
     const code = canonicalOf(1, 'ZB4N8RTY5C', {}, 'received').code;
     await s.settle(() => {
@@ -277,7 +280,10 @@ describe('a simulated smoke', () => {
     );
     expect(s.queryByRole('button', { name: SEND })).toBeNull();
     expect(s.queryByRole('button', { name: QR })).toBeNull();
-    expect(s.getByTestId('share-text').textContent).toContain(groupCode(code));
+    expect(s.queryByRole('button', { name: 'Copy text' })).toBeNull();
+    expect(s.queryByTestId('share-text')).toBeNull();
+    expect(s.container.textContent).not.toContain(groupCode(code));
+    expect(s.container.textContent).not.toContain('Text code copied.');
   });
 });
 

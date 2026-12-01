@@ -2,7 +2,12 @@
 // Start, Freeze, Capture, answer the question, change the Station, open a tab. Used by the shell's
 // tests and by the reviewer's integration test. Time moves only by the fake Timer.
 
-import { defaultSessionParameters, type CatalogueScene, type Session } from '@alidade/ui';
+import {
+  defaultSessionParameters,
+  type CatalogueScene,
+  type Session,
+  type TapGuard,
+} from '@alidade/ui';
 import type { SimulatorContext } from '@alidade/ui';
 import { act, fireEvent, render, within } from '@testing-library/react';
 import { createClipboard } from '../adapters/clipboard';
@@ -49,6 +54,8 @@ export function noiseFree(scenes: readonly CatalogueScene[]): readonly Catalogue
 export interface MountOptions {
   readonly scenes?: readonly CatalogueScene[];
   readonly hasDeviceOrientation?: boolean;
+  /** The tap guard of Req 22.27; none in most tests, as the pages' own tests tap one at a time. */
+  readonly tapGuard?: TapGuard;
 }
 
 export function mountSimulation(options: MountOptions = {}) {
@@ -80,6 +87,7 @@ export function mountSimulation(options: MountOptions = {}) {
       onModeChange={(mode) => void modes.push(mode)}
       observe={fixedSize(390, 844)}
       onSession={(session, context) => void sessions.push({ session, context })}
+      {...(options.tapGuard === undefined ? {} : { tapGuard: options.tapGuard })}
     />,
   );
   const q = within(utils.container);

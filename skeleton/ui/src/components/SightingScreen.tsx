@@ -106,6 +106,12 @@ export interface SightingScreenProps {
   /** Docked: rows at the end of the middle part. */
   readonly extra?: ReactNode;
   /**
+   * In the state `captured`, this control replaces "Take another" (Req 17.16, 2026-12-01): an
+   * application whose scene does not change between two captures offers its own next step. With
+   * none, "Take another".
+   */
+  readonly capturedControl?: { readonly label: string; readonly onPress: () => void };
+  /**
    * Docked, before Start only (Req 22.15): a picture in the place the camera will take, inside a
    * frame of the theme's image radius with the four brackets. Decorative: no text. Without it the
    * screen before Start is as it was.
@@ -328,11 +334,15 @@ export function SightingScreen(props: SightingScreenProps) {
       });
     }
   } else if (state === 'captured') {
-    controls.push({
-      id: 'again',
-      label: 'Take another',
-      onPress: () => onAction({ kind: 'again' }),
-    });
+    controls.push(
+      props.capturedControl === undefined
+        ? { id: 'again', label: 'Take another', onPress: () => onAction({ kind: 'again' }) }
+        : {
+            id: 'next-sight-time',
+            label: props.capturedControl.label,
+            onPress: props.capturedControl.onPress,
+          },
+    );
   } else if (state === 'failed') {
     controls.push({
       id: 'restart',

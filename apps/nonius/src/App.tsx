@@ -6,10 +6,13 @@ import {
   BackHistoryProvider,
   BODY_FONT_STACK,
   COLOURS,
+  TapGuardProvider,
   useBackViews,
+  useMarkView,
   type BackView,
+  type TapGuard,
 } from '@alidade/ui';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { EnvironmentProvider, type NoniusEnvironment } from './components/environment';
 import { FixScreen } from './components/FixScreen';
 import { HowItWorks } from './components/HowItWorks';
@@ -58,6 +61,19 @@ export interface AppProps {
   readonly reviewerPath?: ReactNode;
   /** Where the sights come from, shown on the first screen when the browser offers both. */
   readonly modeControl?: ReactNode;
+  /**
+   * What the screens' own state belongs to (Req 13.9, 2026-12-01): in the Simulator, the scene.
+   * When it changes every screen is mounted again, so that the Index error screen's sights, a
+   * receipt and a confirmation of the old scene are not the new scene's. The route is kept.
+   */
+  readonly scopeKey?: string;
+  /**
+   * What the Sight screen's own state belongs to: the scene and its Sight time. A receipt of a
+   * sight taken at one Sight time is not shown at the next (Req 13.9).
+   */
+  readonly sightKey?: string;
+  /** Ignores the tap that follows a change of view by a moment (Req 4.18); none: all are taken. */
+  readonly tapGuard?: TapGuard;
 }
 
 type Route =
@@ -66,7 +82,14 @@ type Route =
   | { readonly kind: 'index_error'; readonly back: TabId }
   | { readonly kind: 'how'; readonly back: TabId };
 
-function Shell({ phoneBar, reviewerPath, modeControl, environment }: Omit<AppProps, 'store'>) {
+function Shell({
+  phoneBar,
+  reviewerPath,
+  modeControl,
+  environment,
+  scopeKey,
+  sightKey,
+}: Omit<AppProps, 'store'>) {
   const { state } = useNonius();
   const [route, setRoute] = useState<Route>({ kind: 'tab', tab: 'fix' });
   const main = useRef<HTMLElement | null>(null);
@@ -76,6 +99,7 @@ function Shell({ phoneBar, reviewerPath, modeControl, environment }: Omit<AppPro
     if (main.current !== null) main.current.scrollTop = 0;
   }, [route]);
 
+  useMarkView(route.kind === 'tab' ? `tab:${route.tab}` : route.kind);
   const currentTab: TabId = route.kind === 'tab' ? route.tab : route.back;
   const toTab = (tab: TabId) => setRoute({ kind: 'tab', tab });
 
@@ -88,7 +112,7 @@ function Shell({ phoneBar, reviewerPath, modeControl, environment }: Omit<AppPro
 
   let content;
   if (route.kind === 'sight') {
-    content = <SightScreen onDone={() => toTab(route.back)} />;
+    content = <SightScreen key={sightKey ?? ''} onDone={() => toTab(route.back)} />;
   } else if (route.kind === 'index_error') {
     content = (
       <IndexErrorScreen onDone={() => toTab(route.back)} onCancel={() => toTab(route.back)} />
@@ -153,7 +177,9 @@ function Shell({ phoneBar, reviewerPath, modeControl, environment }: Omit<AppPro
           paddingBottom: 16,
         }}
       >
-        <PrimaryRowProvider value={primaryRow}>{content}</PrimaryRowProvider>
+        <PrimaryRowProvider value={primaryRow}>
+          <Fragment key={scopeKey ?? ''}>{content}</Fragment>
+        </PrimaryRowProvider>
       </main>
       <div
         ref={setPrimaryRow}
@@ -165,17 +191,30 @@ function Shell({ phoneBar, reviewerPath, modeControl, environment }: Omit<AppPro
   );
 }
 
-export function App({ environment, store, phoneBar, reviewerPath, modeControl }: AppProps) {
+export function App({
+  environment,
+  store,
+  phoneBar,
+  reviewerPath,
+  modeControl,
+  scopeKey,
+  sightKey,
+  tapGuard,
+}: AppProps) {
   return (
     <EnvironmentProvider value={environment}>
       <StoreProvider value={store}>
         <BackHistoryProvider page={environment.page}>
-          <Shell
-            environment={environment}
-            {...(phoneBar === undefined ? {} : { phoneBar })}
-            {...(reviewerPath === undefined ? {} : { reviewerPath })}
-            {...(modeControl === undefined ? {} : { modeControl })}
-          />
+          <TapGuardProvider guard={tapGuard}>
+            <Shell
+              environment={environment}
+              {...(phoneBar === undefined ? {} : { phoneBar })}
+              {...(reviewerPath === undefined ? {} : { reviewerPath })}
+              {...(modeControl === undefined ? {} : { modeControl })}
+              {...(scopeKey === undefined ? {} : { scopeKey })}
+              {...(sightKey === undefined ? {} : { sightKey })}
+            />
+          </TapGuardProvider>
         </BackHistoryProvider>
       </StoreProvider>
     </EnvironmentProvider>

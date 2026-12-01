@@ -15,8 +15,11 @@ export interface NavigatorLike {
 
 export interface VigiaClipboard {
   copyText(text: string): Promise<VigiaResult<void>>;
-  /** Opens the phone's share sheet with the link. `clipboard_unavailable` when there is none. */
-  shareLink(link: string): Promise<VigiaResult<void>>;
+  /**
+   * Opens the phone's share sheet with the link and the text beside it (`SHARE_MESSAGE_TEXT` unless
+   * one is given). `clipboard_unavailable` when there is none.
+   */
+  shareLink(link: string, text?: string): Promise<VigiaResult<void>>;
   /** Whether the browser has a share sheet. */
   readonly canShare: boolean;
 }
@@ -43,10 +46,10 @@ export function createClipboard(navigatorLike: NavigatorLike): VigiaClipboard {
         return failure(error);
       }
     },
-    async shareLink(link) {
+    async shareLink(link, text = SHARE_MESSAGE_TEXT) {
       if (typeof navigatorLike.share !== 'function') return err('clipboard_unavailable');
       try {
-        await navigatorLike.share({ url: link, text: SHARE_MESSAGE_TEXT });
+        await navigatorLike.share({ url: link, text });
         return ok(undefined);
       } catch (error) {
         return failure(error);

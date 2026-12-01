@@ -131,7 +131,7 @@ export interface PostState {
   readonly id: string;
   /** The Station's name, "West post". */
   readonly name: string;
-  /** The sightings taken on that phone (not received), of every smoke. */
+  /** The sightings of the smoke it has open that were taken on that phone (not received). */
   readonly sightings: number;
   /** The sightings waiting in its Inbox. */
   readonly waiting: number;
@@ -261,6 +261,65 @@ export const INBOX_FIRST_ADD = 'Add it';
 
 /** The text beside the link in the phone's share sheet (Req 10.1 as amended 2026-12-01). */
 export const SHARE_MESSAGE_TEXT = 'I sighted smoke. Open this and sight it from where you are.';
+
+/**
+ * The line after a capture that started a smoke of its own because the open one is of the other
+ * kind (Req 4.17, 2026-12-01): a simulated sighting never joins real ones, nor a real one simulated ones.
+ */
+export function kindLineText(mode: 'device' | 'simulation'): string {
+  return mode === 'simulation'
+    ? 'A simulated sighting cannot join real ones: it starts its own smoke.'
+    : 'A real sighting cannot join simulated ones: it starts its own smoke.';
+}
+
+/**
+ * One line when the expiry has removed smokes while the app was open (Req 4.21, 2026-12-01). `count`
+ * is how many; `retentionMs` is the retention, written in whole hours as in `tooOldText`.
+ */
+export function expiredLineText(count: number, retentionMs: number): string {
+  const n = Number.isInteger(count) && count >= 1 && count <= MAX_COUNT_LINE ? count : 1;
+  const rounded =
+    Number.isFinite(retentionMs) && retentionMs > 0 ? Math.round(retentionMs / 3_600_000) : 0;
+  const hours = rounded <= MAX_COUNT_LINE ? rounded : 0;
+  const age = `older than ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  return n === 1
+    ? `A smoke ${age} was removed from this phone.`
+    : `${n} smokes ${age} were removed from this phone.`;
+}
+
+/** The Sightings tab's statement when sightings are listed and every one is set aside (Req 22.26). */
+export const NONE_USED_TEXT = 'None of these sightings is used: each says why.';
+
+/** The text beside the link when the sighting was received, not taken here (Req 10.14, 2026-12-01). */
+export const SHARE_FORWARD_TEXT =
+  'Someone sighted smoke. Open this and sight it from where you are.';
+
+/** The statement of what leaves, and what a code holds, for a sighting that came from someone else (Req 10.14). */
+export const LEAVES_FORWARD_TEXT =
+  'Whoever receives this code sees where the person who sent it stood (to about 1 m, and how well their phone knew it), when, the direction with its uncertainty, and which smoke. It cannot be taken back.';
+export const CODE_HOLDS_FORWARD_TEXT =
+  'A sighting code holds where the person who sent it stood, to about 1 m, how well their phone knew that position, the time, the direction and its uncertainty, and which smoke it is of. Whoever holds the code sees where they stood and when. Once it has left this phone, it cannot be taken back.';
+
+/** The answer of Add to a card whose sighting this phone already holds (Req 4.19, 2026-12-01). */
+export const NOTHING_ADDED_TEXT = 'Nothing added: it is already on this phone.';
+
+/** Said after a card went into a smoke that is not the open one (Req 4.19); `started` is its clock text. */
+export function notOpenSmokeText(started: string): string {
+  return `In the smoke started ${started}, not the one open.`;
+}
+
+/**
+ * The card of a code older than the retention (Req 4.20, 2026-12-01): `age` is the age text, and
+ * the retention is written in whole hours.
+ */
+export function tooOldText(age: string, retentionMs: number): string {
+  // Whole hours of a retention that is a parameter (24 h); anything that is not one reads as 0, so
+  // that no number is ever written in exponent form (the counterexample of P-2.6, 1.79e308).
+  const rounded =
+    Number.isFinite(retentionMs) && retentionMs > 0 ? Math.round(retentionMs / 3_600_000) : 0;
+  const hours = rounded <= MAX_COUNT_LINE ? rounded : 0;
+  return `Too old to use: taken ${age}, and a sighting is kept for ${hours} ${hours === 1 ? 'hour' : 'hours'}.`;
+}
 
 /** The confirmation of opening a code as a new smoke here (Req 4.2). */
 export const OPEN_NEW_CONFIRM_TEXT =

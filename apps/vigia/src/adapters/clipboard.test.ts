@@ -75,6 +75,18 @@ describe('shareLink and canShare', () => {
     ]);
   });
 
+  // Req 10.14 (added 2026-12-01): a sighting forwarded for someone else has its own text.
+  it('shares the link with the text it is given, in place of the default', async () => {
+    const navigator = createFakeNavigator();
+    await createClipboard(navigator).shareLink(
+      'https://app.example.test/#ABC',
+      'Someone sighted smoke.',
+    );
+    expect(navigator.sharedData).toEqual([
+      { url: 'https://app.example.test/#ABC', text: 'Someone sighted smoke.' },
+    ]);
+  });
+
   it('without navigator.share, canShare is false and shareLink is clipboard_unavailable', async () => {
     const navigator = createFakeNavigator({ share: 'absent' });
     const clipboard = createClipboard(navigator);

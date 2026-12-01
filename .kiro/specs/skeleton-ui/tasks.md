@@ -763,3 +763,11 @@ into the skeleton-sensors requirements.
     - _Requirements: 22.20_
   - [x] 39.2 The title first (item 4; Req 18.11, 18.12 as amended). Tests first, seen to fail: `Playground.integration.test.tsx` (title, sentences, mode control, then the sighting screen, then the closed calibration form; the old test that put the title after the sighting screen is replaced, a requirement change). Code: `Playground.tsx`.
     - _Requirements: 18.11, 18.12_
+
+- [x] 40. The judges' list part 5 (2026-12-01; Vigia task group 30, Nonius task group 17)
+  - [x] 40.1 The tap guard (Req 13.21; design D40). Tests first, seen to fail (the module did not exist): `src/components/tap-guard.test.tsx` (8). Code: `src/components/tap-guard.tsx`, `src/index.ts` (`createTapGuard`, `TAP_GUARD_WINDOW_MS`, `TapGuardProvider`, `useMarkView`).
+    - _Requirements: 13.21_
+  - [x] 40.2 `capturedControl` (Req 17.16). Tests first, seen to fail: `src/components/SimulatorPanel.compact.test.tsx` (3). Code: `SightingScreen.tsx`, `SimulatorPanel.tsx`.
+    - _Requirements: 17.16_
+  - [x] 40.3 The Playground reads `?mode=simulator` (Req 18.13, item 7). Tests first: `playground/Playground.integration.test.tsx` (2; the first seen to fail, the second holds the old behaviour). Code: `playground/start-mode.ts`, `playground/Playground.tsx`, `playground/main.tsx`; `src/purity.test.ts` lists the new files. At the end the package's tests pass: 114 files, 1 317 tests.
+    - _Requirements: 18.13_

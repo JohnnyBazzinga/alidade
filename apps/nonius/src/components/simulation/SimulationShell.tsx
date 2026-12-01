@@ -10,6 +10,7 @@ import {
   type Session,
   type SessionParameters,
   type SimulatorContext,
+  type TapGuard,
   type TileSource,
 } from '@alidade/ui';
 import { useCallback, useMemo, useState } from 'react';
@@ -45,6 +46,8 @@ export interface SimulationShellProps {
   /** From Sensors' `browserEnvironment()`: the mode control is shown only then (Req 13.1). */
   readonly hasDeviceOrientation: boolean;
   readonly onModeChange?: (mode: NoniusMode) => void;
+  /** Ignores the tap that follows a change of view by a moment (Req 4.18); none: all are taken. */
+  readonly tapGuard?: TapGuard;
   readonly observe?: ObserveElementSize;
   /** Sees every Session the panel reports, with its scene and Station (diagnostics and tests). */
   readonly onSession?: (session: Session, context: SimulatorContext) => void;
@@ -156,6 +159,12 @@ export function SimulationShell(props: SimulationShellProps) {
             selectedStationId={`sight-${sightIndex + 1}`}
             presentation="compact"
             hideSceneChooser
+            // The simulated Sun stands still between two captures: the next sight is at the next
+            // Sight time, not another at this one (Req 13.10, 2026-12-01).
+            capturedControl={{
+              label: 'Next sight time',
+              onPress: () => setSightIndex((sightIndex + 1) % scene.sightTimesUtcMs.length),
+            }}
             {...(props.observe === undefined ? {} : { observe: props.observe })}
             onSession={(session, context) => {
               onSession(session);
@@ -200,7 +209,10 @@ export function SimulationShell(props: SimulationShellProps) {
           onSightIndex={setSightIndex}
         />
       }
-      reviewerPath={<ReviewerPath />}
+      reviewerPath={<ReviewerPath sceneId={scene.id} />}
+      scopeKey={scene.id}
+      sightKey={`${scene.id}:${sightIndex}`}
+      {...(props.tapGuard === undefined ? {} : { tapGuard: props.tapGuard })}
       {...(hasDeviceOrientation && onModeChange !== undefined
         ? { modeControl: <ModeControl mode="simulation" onModeChange={onModeChange} /> }
         : {})}

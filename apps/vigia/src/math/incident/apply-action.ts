@@ -229,10 +229,20 @@ export function applyAction(
     case 'deleteSighting': {
       const incident = holderOf(state, action.sightingId);
       if (incident === undefined) return err('invalid_number', { field: 'sightingId' });
+      const entries = incident.entries.filter((e) => e.sighting.sightingId !== action.sightingId);
+      // The last Sighting takes its smoke with it (Req 4.14, 2026-12-01): a smoke with nothing in
+      // it is not a smoke, and it would be asked about, listed and offered for a join.
+      if (entries.length === 0) {
+        return changed({
+          incidents: state.incidents.filter((i) => i !== incident),
+          openIncidentId:
+            state.openIncidentId === incident.incidentId ? null : state.openIncidentId,
+        });
+      }
       return changed(
         withIncident(state, {
           ...incident,
-          entries: incident.entries.filter((e) => e.sighting.sightingId !== action.sightingId),
+          entries,
           conflicts: incident.conflicts.filter((c) => c.sightingId !== action.sightingId),
         }),
       );

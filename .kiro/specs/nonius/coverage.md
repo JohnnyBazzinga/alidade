@@ -57,6 +57,8 @@ a band there and 2 000 in `test:deep`, where their bounds are applied).
 | 4.14 | components/simulation/sight-first-screen (Simulation mode: the outline Back until a capture, then the primary Done), components/App (Back, no Done, before a sight), components/SightScreen |
 | 4.15 | components/SightScreen.phone (the saved sight leads; the raw reading under "Measurement details"; no compass tip) |
 | 4.16 | components/SightScreen.phone (the bar in each state: Back and Start, Freeze, Capture, Done; "Back to live" in the page; Freeze again after "Take another"), components/SightScreen |
+| 4.17 | components/SightScreen.receipt ("with calibration" with an index error; "no index error applied" without), components/SightScreen.phone |
+| 4.18 | components/SightScreen.receipt (two quick taps on Capture are Capture; Done after the window), skeleton-ui components/tap-guard |
 | 5.1 | **partial:** no test; `git diff` of `skeleton/core` against the commit before the first Nonius commit is empty (checked by hand at the final checkpoint), and math/fix/altitude-model implements Core's `MeasurementModel` interface (a type check) |
 | 5.2 | math/fix/altitude-model, math/fix/altitude-model.property |
 | 5.3 | math/fix/altitude-model |
@@ -132,6 +134,9 @@ a band there and 2 000 in `test:deep`, where their bounds are applied).
 | 13.6 | components/simulation/SimulationShell.integration |
 | 13.7 | math/scenes/sun-scenes |
 | 13.8 | readme |
+| 13.9 | components/simulation/scene-change.integration (an index error measured in Good day not saved into Uncalibrated; the receipt after a scene change; Next before Done; the confirmation of removing the index error) |
+| 13.10 | components/simulation/next-sight-time.integration ("Next sight time" in place of "Take another"; two sights of two times; wraps after the last), skeleton-ui components/SimulatorPanel.compact |
+| 13.11 | components/simulation/next-sight-time.integration (each of the five scenes: the guide says "compare it with the true one" only if its Fix offers the comparison) |
 | 14.1 | defaults, math/parameters |
 | 14.2 | purity |
 | 14.3 | hostile-totality.property, math/parameters |

@@ -403,3 +403,31 @@ describe('the scale and the size of the oval (Req 18.8, skeleton-ui 15.19)', () 
     expect(s.queryByTestId('map-oval-caption')).toBeNull();
   });
 });
+
+// Req 18.9 (added 2026-12-01, the three reviewers): a map with nothing to draw said "5000 km" over a
+// blank map and listed the dots and lines that were not there.
+describe('the Map with nothing to draw (Req 18.9)', () => {
+  const legend = (s: ReturnType<typeof show>) => s.getByTestId('map-legend').textContent ?? '';
+
+  it('says "No sighting yet" over the map and lists only the background', () => {
+    const s = show([]);
+    expect(s.getByTestId('map-empty-chip').textContent).toBe('No sighting yet');
+    expect(legend(s)).not.toContain('Dots:');
+    expect(legend(s)).not.toContain('Lines and wedges:');
+    expect(legend(s)).toContain('Plain background');
+  });
+
+  it('an open smoke whose every sighting is set aside draws grey dashes only: no dots or wedges of used ones', () => {
+    const s = show([postsIncident(['west', 'east'], () => ({ hidden: true }))]);
+    expect(s.queryByTestId('map-empty-chip')).toBeNull();
+    expect(legend(s)).toContain('Grey dashed lines and grey dots');
+    expect(legend(s)).not.toContain('Dots: where each observer stood for a used sighting');
+  });
+
+  it('with a used sighting the chip is gone and the dots and wedges are listed', () => {
+    const s = show([postsIncident(['west', 'east'])]);
+    expect(s.queryByTestId('map-empty-chip')).toBeNull();
+    expect(legend(s)).toContain('Dots: where each observer stood for a used sighting');
+    expect(legend(s)).toContain('Lines and wedges: the direction of each used sighting');
+  });
+});

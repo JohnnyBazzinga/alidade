@@ -451,6 +451,8 @@ Task 10 computes each scene's numbers (the 95 % axes, the class, the Studentised
 
 **The shell** (`components/simulation/SimulationShell.tsx`): one store over a memory-or-`localStorage` adapter at `nonius.simulation.state`; the store's Index error is the scene's record when the scene is chosen. UI's `SimulatorPanel` in its compact presentation, given `catalogueSceneAt(scene, k)` and `selectedStationId` of Sight `k`. The phone bar under the banner: "Sight time 2 of 3: 14:40 UTC, 21 Dec 2026 (simulated)", a select of the Sight times and **Next sight time**; the note "The simulated Sun stands still: a sight taken a minute late is up to 15′ off." The Comparison and the Index error use the truth (Req 11.5, 15.7).
 
+**Screens belong to a scene (2026-12-01; Req 13.9 to 13.11, 4.17, 4.18; task group 17).** The `App` takes a `scopeKey` (the scene) and a `sightKey` (the scene and its Sight time): the screens are keyed by the first and mount again when it changes, the Sight screen by the second, so that the Index error screen's sights, a receipt and the confirmation of removing the index error are the scene's they were made in, and a receipt of a sight at one Sight time is not shown at the next. The route is kept. The Simulator panel's `capturedControl` is "Next sight time", which advances the bar as its own Next does; each scene's guide is `reviewerPathLines(sceneId)`, whose last step is the one its Fix has. The tap guard of skeleton-ui D40 is given to the `App` by `main.tsx`.
+
 ## 11. Correctness properties
 
 ### Generators (`test-support/generators.ts`; each states its domain)

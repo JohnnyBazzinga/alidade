@@ -9,8 +9,18 @@
 // the act. With one open, the question (Req 4.3) is a view of its own that replaces the camera.
 // Nothing is added until it is answered.
 
-import { DeviceSighting, Icon, SIZES, type CapturedResult, type Session } from '@alidade/ui';
+import {
+  DeviceSighting,
+  Icon,
+  SIZES,
+  useMarkView,
+  type CapturedResult,
+  type Session,
+} from '@alidade/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { incidentMode } from '../math/incident/ids';
+import { openSmokeLine } from '../math/incident/open-smoke-line';
+import { kindLineText } from '../math/texts';
 import { SIMULATION_VALUES_TEXT } from '../math/texts';
 import type { VigiaFailure } from '../result';
 import { ConfirmSmokeDialog, type SmokeAnswer } from './ConfirmSmokeDialog';
@@ -36,8 +46,11 @@ export interface SightScreenProps {
   /** A wind reading is shown on the map (Req 13.5): the guidance says that smoke drifts downwind. */
   readonly windShown?: boolean;
   readonly onBack: () => void;
-  /** The capture was added to a smoke: the App opens the Smoke screen on it (Req 4.11). */
-  readonly onAdded: (sightingId: string) => void;
+  /**
+   * The capture was added to a smoke: the App opens the Smoke screen on it (Req 4.11), with the
+   * line that says why it started a smoke of its own, when it did (Req 4.17).
+   */
+  readonly onAdded: (sightingId: string, line?: string) => void;
   /**
    * Switches the page to Simulation mode. When given, a phone-mode screen whose sensors never
    * sent an event offers it beside the refusal (Req 17.1): a desktop browser has the event type
@@ -57,7 +70,7 @@ export function SightScreen({
 }: SightScreenProps) {
   const environment = useEnvironment();
   const store = useStore();
-  const { open } = useVigia();
+  const { open, nowUtcMs } = useVigia();
   const [session, setSession] = useState<Session | null>(null);
   // The captured result that the user has answered, or has left behind with a refusal.
   const [done, setDone] = useState<CapturedResult | null>(null);
@@ -85,8 +98,16 @@ export function SightScreen({
     session.captured !== done
       ? session.captured
       : null;
-  const smokeOpen = open !== null;
+  // The question is about a smoke that holds a sighting (Req 4.14): an empty open one is not one.
+  const smokeHolds = open !== null && open.incident.entries.length > 0;
+  // A capture never joins a smoke of the other kind (Req 4.17, 2026-12-01): no question, and the
+  // capture starts a smoke of its own, with the reason.
+  const smokeOpen = smokeHolds && incidentMode(open.incident.incidentId) === environment.mode;
+  const otherKind = smokeHolds && !smokeOpen;
   const asking = captured !== null && smokeOpen && fresh === captured;
+  // The view under the finger changes from the camera to the question, or to a refusal: the second
+  // tap of a double tap on Capture is ignored for a moment (Req 22.27).
+  useMarkView(asking ? 'question' : captured !== null && failure !== null ? 'refused' : 'sight');
   // The question is a view of its own: the phone's Back is "Discard this sighting" (Req 22.20).
   useBackViews(asking ? [{ key: 'question', onBack }] : []);
 
@@ -104,8 +125,9 @@ export function SightScreen({
       return;
     }
     setDone(captured);
-    onAdded(result.value.sightingId);
-  }, [captured, fresh, smokeOpen, store, onAdded]);
+    if (otherKind) onAdded(result.value.sightingId, kindLineText(environment.mode));
+    else onAdded(result.value.sightingId);
+  }, [captured, fresh, smokeOpen, otherKind, environment.mode, store, onAdded]);
 
   const answer = (which: SmokeAnswer): void => {
     if (captured === null || captured.kind !== 'bearing') return;
@@ -140,6 +162,7 @@ export function SightScreen({
       >
         <ConfirmSmokeDialog
           captured={captured}
+          openSmokeLine={open === null ? null : openSmokeLine(open.incident, nowUtcMs)}
           failure={failure}
           onAnswer={answer}
           onBack={onBack}

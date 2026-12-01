@@ -4,6 +4,7 @@
 
 import { useMemo } from 'react';
 import { checkStatement } from '../math/assessment/statements';
+import { NONE_USED_TEXT } from '../math/texts';
 import type { SetAsideCause } from '../math/assessment/assess';
 import { clockTextUtc } from '../math/civil-time';
 import { decodeSighting } from '../math/code/sighting-code';
@@ -132,7 +133,10 @@ export function SightingsScreen({ onShare, onInbox }: SightingsScreenProps) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <h1 style={LOOK.title}>Sightings of this smoke</h1>
         <p data-testid="check-statement" style={{ ...LOOK.dim, fontSize: 14 }}>
-          {checkStatement(assessment.checkLevel)}
+          {/* "No sighting yet" only when nothing is listed (Req 22.26). */}
+          {rows.length > 0 && assessment.used.length === 0
+            ? NONE_USED_TEXT
+            : checkStatement(assessment.checkLevel)}
         </p>
       </div>
       <ol style={{ ...LOOK.stack, margin: 0, padding: 0 }}>

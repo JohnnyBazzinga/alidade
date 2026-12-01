@@ -603,17 +603,20 @@ describe('sharing (Req 9.3, 15.5)', () => {
     ]);
   });
 
-  it('refuses a link, a QR or the share sheet for a simulated smoke (simulation_not_shareable)', () => {
+  // Requirement change (Req 10.13, added 2026-12-01): this test used to expect that the text code of
+  // a simulated smoke could be recorded as shared from a phone; the text now follows the rule of the
+  // outward channels. The channel `memory` (a send to another simulated phone) is still allowed.
+  it('refuses a link, a QR, the share sheet or the text for a simulated smoke (simulation_not_shareable)', () => {
     const { store } = storeOf({ mode: 'device' });
     const a = canonicalOf(3, 'ZB4N8RTY5C', {}, 'received');
     store.paste(a.code);
     store.addFromInbox(a.code, true);
-    for (const channel of ['link', 'qr', 'system_share'] as const) {
+    for (const channel of ['link', 'qr', 'system_share', 'text'] as const) {
       expect(store.markShared(sightingIdOf(3), channel)).toMatchObject({
         ok: false,
         reason: 'simulation_not_shareable',
       });
     }
-    expect(store.markShared(sightingIdOf(3), 'text').ok).toBe(true);
+    expect(store.markShared(sightingIdOf(3), 'memory').ok).toBe(true);
   });
 });

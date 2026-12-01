@@ -300,10 +300,16 @@ describe('hide, show, deleteSighting and markShared (design §7.4)', () => {
     expect(again.ok && again.value.state).toBe(hidden);
   });
 
-  it('deleteSighting removes the entry and its conflicts, and the Incident stays', () => {
+  it('deleteSighting removes the entry and its conflicts, and the Incident stays while it holds another', () => {
     let state = ran(created(), {
       kind: 'addReceived',
       item: itemOf(1),
+      nowUtcMs: 1,
+      joinIfUnknown: false,
+    });
+    state = ran(state, {
+      kind: 'addReceived',
+      item: itemOf(2),
       nowUtcMs: 1,
       joinIfUnknown: false,
     });
@@ -315,9 +321,39 @@ describe('hide, show, deleteSighting and markShared (design §7.4)', () => {
     });
     expect(state.incidents[0]?.conflicts).toHaveLength(1);
     const after = ran(state, { kind: 'deleteSighting', sightingId: sightingIdOf(1) });
-    expect(after.incidents[0]?.entries).toEqual([]);
+    expect(after.incidents[0]?.entries.map((e) => e.sighting.sightingId)).toEqual([
+      sightingIdOf(2),
+    ]);
     expect(after.incidents[0]?.conflicts).toEqual([]);
     expect(after.incidents).toHaveLength(1);
+    expect(after.openIncidentId).toBe(INCIDENT_ID);
+  });
+
+  // Req 4.14 (2026-12-01, the lead's fault on a phone): a smoke with nothing in it is not kept.
+  it('deleting the last Sighting of the open Incident deletes the Incident, and nothing is open', () => {
+    const one = addLocal(created(), 1);
+    expect(ran(one, { kind: 'deleteSighting', sightingId: sightingIdOf(1) })).toEqual(emptyState());
+  });
+
+  it('deleting the last Sighting of the open Incident keeps the other smokes, and opens none of them', () => {
+    const other = 'C222222222';
+    let state = addLocal(created(), 1);
+    state = ran(state, { kind: 'createIncident', incidentId: other, nowUtcMs: 5 });
+    state = addLocal(state, 2, other);
+    state = ran(state, { kind: 'openIncident', incidentId: INCIDENT_ID });
+    const after = ran(state, { kind: 'deleteSighting', sightingId: sightingIdOf(1) });
+    expect(after.incidents.map((i) => i.incidentId)).toEqual([other]);
+    expect(after.openIncidentId).toBeNull();
+  });
+
+  it('deleting the last Sighting of a smoke that is not open deletes it and leaves the open one open', () => {
+    const other = 'C222222222';
+    let state = addLocal(created(), 1);
+    state = ran(state, { kind: 'createIncident', incidentId: other, nowUtcMs: 5 });
+    state = addLocal(state, 2, other);
+    const after = ran(state, { kind: 'deleteSighting', sightingId: sightingIdOf(1) });
+    expect(after.incidents.map((i) => i.incidentId)).toEqual([other]);
+    expect(after.openIncidentId).toBe(other);
   });
 
   it('markShared appends a record and keeps the last 20', () => {

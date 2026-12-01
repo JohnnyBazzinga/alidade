@@ -293,8 +293,10 @@ describe('SightScreen: one sight, one accuracy (Req 4.15)', () => {
     await m.screen.settle();
     await m.takeSight();
     const saved = m.q.getByTestId('sight-taken');
+    // Requirement change (Req 4.17, 2026-12-01): this phone has no index error, so the receipt no
+    // longer says "with calibration" (it used to); `SightScreen.receipt.test.tsx` has both cases.
     expect(saved.textContent).toMatch(
-      /^Saved Sun altitude \d+\.\d° ± \d+\.\d° \(1-sigma, with calibration\)/,
+      /^Saved Sun altitude \d+\.\d° ± \d+\.\d° \(1-sigma, no index error applied\)/,
     );
     expect(saved.textContent).not.toContain('Sight taken');
     const summary = m.q.getByTestId('capture-summary');

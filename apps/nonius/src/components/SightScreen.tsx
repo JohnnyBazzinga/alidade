@@ -2,7 +2,13 @@
 // makes a Sight from the capture and the Sun side of the Frozen sighting and gives it to the
 // store; a refusal is shown beside the controls through `messageFor`.
 
-import { Icon, type CapturedResult, type FrozenSighting, type Session } from '@alidade/ui';
+import {
+  Icon,
+  useMarkView,
+  type CapturedResult,
+  type FrozenSighting,
+  type Session,
+} from '@alidade/ui';
 import { useCallback, useState } from 'react';
 import { toDeg } from '../math/degrees';
 import { calibrationText, sigmaDegText } from '../math/fix/format';
@@ -27,14 +33,22 @@ export interface SightScreenProps {
  * The saved sight (Req 4.15): the number the Sight list and the Fix will use, with the 1-sigma that
  * includes the calibration. The capture's raw reading is under "Measurement details".
  */
-function takenText(sight: Sight, correctedRad: number, sigmaRad: number): string {
+function takenText(
+  sight: Sight,
+  correctedRad: number,
+  sigmaRad: number,
+  indexErrorApplied: boolean,
+): string {
   const altitude = toDeg(correctedRad);
   const sigma = sigmaDegText(sigmaRad);
   const side =
     sight.sunSide === null
       ? 'Sun side: none (the compass helps to tell two places apart)'
       : 'Sun side: yes';
-  return `Saved Sun altitude ${altitude.ok ? altitude.value.toFixed(1) : '?'}° ± ${sigma.ok ? sigma.value : '?'}° (1-sigma, with calibration). ${side}.${sight.simulated ? ' This sight is simulated.' : ''}`;
+  // "With calibration" only when an index error was applied (Req 4.17, 2026-12-01): a sight taken
+  // with none was not calibrated, as the Sights screen says.
+  const basis = indexErrorApplied ? 'with calibration' : 'no index error applied';
+  return `Saved Sun altitude ${altitude.ok ? altitude.value.toFixed(1) : '?'}° ± ${sigma.ok ? sigma.value : '?'}° (1-sigma, ${basis}). ${side}.${sight.simulated ? ' This sight is simulated.' : ''}`;
 }
 
 /** The one line that stays above Start on a phone: the first sentence of the guidance (Req 4.13). */
@@ -93,6 +107,7 @@ export function SightScreen({ onDone }: SightScreenProps) {
           made.value,
           corrected,
           Math.hypot(independent.ok ? independent.value : 0, common),
+          inUse.kind === 'index_error',
         ),
       );
       setCount((n) => n + 1);
@@ -101,6 +116,9 @@ export function SightScreen({ onDone }: SightScreenProps) {
   );
 
   const onSession = useCallback((session: Session) => setSessionState(session.state), []);
+  // Start, Freeze, Capture and Done are at one place: the tap that follows a change of the view is
+  // ignored for a moment, so that a double tap on Capture is not Capture and Done (Req 4.18).
+  useMarkView(`${sessionState ?? 'none'}:${taken !== null}`);
 
   const simulation = environment.mode === 'simulation';
   const device = environment.sighting.kind === 'device';

@@ -10,7 +10,7 @@ import { accuracyText, directionText } from '../math/fix/format';
 import type { ShareChannel, SightingEntry } from '../math/incident/incident-state';
 import { messageFor } from '../math/messages';
 import { FailureNotice } from './FailureNotice';
-import { Icon, ROLE_VARS } from '@alidade/ui';
+import { Icon, ROLE_VARS, useMarkView } from '@alidade/ui';
 import { BearingDial } from './art/Dials';
 import { InlineIcon } from './cards/parts';
 import { LOOK } from './look';
@@ -38,6 +38,7 @@ export interface SightingRowProps {
 export function SightingRow(props: SightingRowProps) {
   const { number, entry, cause, nowUtcMs } = props;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  useMarkView(`row:${confirmingDelete}`);
   const { sighting } = entry;
   const bearing = sighting.bearing;
   const direction = directionText(bearing.azimuthRad, bearing.azimuthSigmaRad);

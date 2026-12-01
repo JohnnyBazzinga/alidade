@@ -12,8 +12,14 @@
 // long the screen is; in Simulation mode the bar of the phone in hand is under the banner on every
 // screen, and the first screen gives the reviewer's path while this phone has sighted nothing.
 
-import { BODY_FONT_STACK, COLOURS } from '@alidade/ui';
-import { useEffect, useRef, useState } from 'react';
+import {
+  BODY_FONT_STACK,
+  COLOURS,
+  TapGuardProvider,
+  useMarkView,
+  type TapGuard,
+} from '@alidade/ui';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { BackHistoryProvider, useBackViews, type BackView } from './components/back-history';
 import { SENT_BACK_TEXT, SIM_HERE_LINE, SIM_MOVE_LINE } from './math/texts';
 import { EmergencyScreen } from './components/EmergencyScreen';
@@ -32,7 +38,13 @@ import { SightingsScreen } from './components/SightingsScreen';
 import { SightScreen } from './components/SightScreen';
 import { SimulationBanner } from './components/SimulationBanner';
 import { SmokeScreen } from './components/SmokeScreen';
-import { StoreProvider, useVigia, type VigiaSnapshot, type VigiaStore } from './components/store';
+import {
+  StoreProvider,
+  useStore,
+  useVigia,
+  type VigiaSnapshot,
+  type VigiaStore,
+} from './components/store';
 import { TabBar, type TabId } from './components/TabBar';
 import { Header } from './components/art/Header';
 import { HeaderProvider, type HeaderSpec } from './components/header-context';
@@ -76,6 +88,18 @@ export interface AppProps {
   readonly onModeChange?: (mode: VigiaMode) => void;
   /** In Simulation mode: which simulated phone is in hand, and the control that changes it. */
   readonly phoneInHand?: PhoneInHand;
+  /**
+   * What the screens' own state belongs to (Req 17.11, 2026-12-01): in the Simulator one phone of
+   * one scene. When it changes, every screen is mounted again, with none of the state the others
+   * had: a pending capture, an open confirmation, a copied text. The route is kept (the Sight
+   * screen stays), but not a sheet of another phone.
+   */
+  readonly scopeKey?: string;
+  /**
+   * Ignores the tap that follows a change of view by a moment (Req 22.27, 2026-12-01). None: every
+   * tap is taken, as in the tests of the screens.
+   */
+  readonly tapGuard?: TapGuard;
 }
 
 type Route =
@@ -91,6 +115,11 @@ type Route =
        * phone where it happened and is not shown on another (Req 22.19 (h)).
        */
       readonly at?: string;
+      /**
+       * The smoke that was open when `saved` and `line` were made (`null`: none): they belong to
+       * it and go when the open smoke changes (Req 4.18, 2026-12-01).
+       */
+      readonly for?: string | null;
     }
   | { readonly kind: 'sight' }
   | {
@@ -172,14 +201,50 @@ function shareMark(state: VigiaSnapshot['state'], sightingId: string): string {
   return '';
 }
 
+const SMOKE_TAB: Route = { kind: 'tab', tab: 'smoke' };
+
+/** The views that are sheets of one phone: another phone does not inherit them (Req 17.11). */
+function isSheet(route: Route): boolean {
+  return route.kind === 'share' || route.kind === 'inbox' || route.kind === 'privacy';
+}
+
 function Shell({
   hasDeviceOrientation,
   onModeChange,
   phoneInHand,
+  scopeKey,
 }: Omit<AppProps, 'environment' | 'store'>) {
   const environment = useEnvironment();
+  const store = useStore();
   const snapshot = useVigia();
-  const [route, setRoute] = useState<Route>({ kind: 'tab', tab: 'smoke' });
+  const station = phoneInHand?.stationId ?? '';
+  const [routeState, setRouteState] = useState<Route>(SMOKE_TAB);
+  // The phone the route was made for. A route is given the phone it opens on (`setRoute(r, id)`),
+  // the phone in hand otherwise; a sheet made for another phone is not shown on this one.
+  const [routeFor, setRouteFor] = useState(station);
+  const route: Route = routeFor !== station && isSheet(routeState) ? SMOKE_TAB : routeState;
+  const setRoute = (next: Route, forStation: string = station): void => {
+    setRouteState(next);
+    setRouteFor(forStation);
+  };
+  useEffect(() => {
+    if (routeFor === station) return;
+    setRouteState((r) => (isSheet(r) ? SMOKE_TAB : r));
+    setRouteFor(station);
+  }, [routeFor, station]);
+  const openIncidentId = snapshot.state.openIncidentId;
+  // The view a tap lands on: the second tap of a double tap is ignored for a moment after it
+  // changes (Req 22.27).
+  useMarkView(
+    route.kind === 'tab'
+      ? `tab:${route.tab}`
+      : route.kind === 'share'
+        ? `share:${route.sightingId}`
+        : route.kind,
+  );
+  // What a notice was made for: the smoke open now (read from the store, which is current when a
+  // handler runs, as the render's snapshot may not be).
+  const openNow = (): string | null => store.getSnapshot().state.openIncidentId;
   const seenArrivals = useRef(0);
   const main = useRef<HTMLElement | null>(null);
   const [primaryRow, setPrimaryRow] = useState<HTMLDivElement | null>(null);
@@ -191,14 +256,30 @@ function Shell({
   useEffect(() => {
     if (snapshot.linkArrivals > seenArrivals.current) {
       seenArrivals.current = snapshot.linkArrivals;
-      setRoute({ kind: 'inbox', back: 'smoke' });
+      setRouteState({ kind: 'inbox', back: 'smoke' });
+      setRouteFor(station);
     }
-  }, [snapshot.linkArrivals]);
+  }, [snapshot.linkArrivals, station]);
 
   // Every screen opens at its top: the first thing to do is the first thing on it.
   useEffect(() => {
     if (main.current !== null) main.current.scrollTop = 0;
   }, [route]);
+
+  // A notice belongs to the smoke it was made for: when another smoke is open on the phone it was
+  // made on, or none, it goes for good, and the screen opens at its top (Req 4.18). A notice of
+  // another simulated phone is left alone: it comes back with that phone (Req 22.19 (h)).
+  useEffect(() => {
+    setRouteState((r) =>
+      r.kind === 'tab' &&
+      (r.saved !== undefined || r.line !== undefined) &&
+      (r.at === undefined || r.at === station) &&
+      r.for !== openIncidentId
+        ? { kind: 'tab', tab: r.tab }
+        : r,
+    );
+    if (main.current !== null) main.current.scrollTop = 0;
+  }, [openIncidentId, station]);
 
   const toTab = (tab: TabId) => setRoute({ kind: 'tab', tab });
   const singleSighting =
@@ -227,7 +308,9 @@ function Shell({
   // A notice belongs to the phone where it happened (Req 22.19 (h)): the route remembers which.
   const atHere = phoneInHand === undefined ? {} : { at: phoneInHand.stationId };
   const ownsNotice =
-    route.kind !== 'tab' || route.at === undefined || route.at === phoneInHand?.stationId;
+    route.kind !== 'tab' ||
+    ((route.at === undefined || route.at === phoneInHand?.stationId) &&
+      (route.for === undefined || route.for === openIncidentId));
   const move =
     otherPost === undefined || phoneInHand === undefined
       ? undefined
@@ -242,7 +325,7 @@ function Shell({
             line: SIM_MOVE_LINE,
             onGo: () => {
               phoneInHand.onSelect(otherPost.id);
-              setRoute({ kind: 'sight' });
+              setRoute({ kind: 'sight' }, otherPost.id);
             },
           };
   const reviewerPath =
@@ -258,7 +341,7 @@ function Shell({
       singleSighting &&
       shareMark(snapshot.state, r.sightingId) !== r.mark
     ) {
-      setRoute({ kind: 'tab', tab: 'smoke', line: SENT_BACK_TEXT, ...atHere });
+      setRoute({ kind: 'tab', tab: 'smoke', line: SENT_BACK_TEXT, for: openNow(), ...atHere });
     } else {
       toTab(r.back);
     }
@@ -286,8 +369,15 @@ function Shell({
       <SightScreen
         windShown={slot?.windShown ?? false}
         onBack={() => toTab('smoke')}
-        onAdded={(sightingId) =>
-          setRoute({ kind: 'tab', tab: 'smoke', saved: sightingId, ...atHere })
+        onAdded={(sightingId, line) =>
+          setRoute({
+            kind: 'tab',
+            tab: 'smoke',
+            saved: sightingId,
+            ...(line === undefined ? {} : { line }),
+            for: openNow(),
+            ...atHere,
+          })
         }
         {...(hasDeviceOrientation && onModeChange !== undefined
           ? { onTrySimulator: () => onModeChange('simulation') }
@@ -304,7 +394,7 @@ function Shell({
           ? {
               onGoToPeer: (peerId: string) => {
                 phoneInHand.onSelect(peerId);
-                setRoute({ kind: 'inbox', back: 'smoke' });
+                setRoute({ kind: 'inbox', back: 'smoke' }, peerId);
               },
             }
           : {})}
@@ -314,7 +404,7 @@ function Shell({
     content = (
       <InboxSheet
         onClose={() => toTab(route.back)}
-        onTaken={(line) => setRoute({ kind: 'tab', tab: 'smoke', line, ...atHere })}
+        onTaken={(line) => setRoute({ kind: 'tab', tab: 'smoke', line, for: openNow(), ...atHere })}
       />
     );
   } else if (route.kind === 'privacy') {
@@ -417,7 +507,9 @@ function Shell({
         }}
       >
         <HeaderProvider value={setHeaderOverride}>
-          <PrimaryRowProvider value={primaryRow}>{content}</PrimaryRowProvider>
+          <PrimaryRowProvider value={primaryRow}>
+            <Fragment key={scopeKey ?? ''}>{content}</Fragment>
+          </PrimaryRowProvider>
         </HeaderProvider>
       </main>
       <div
@@ -438,16 +530,21 @@ export function App({
   hasDeviceOrientation,
   onModeChange,
   phoneInHand,
+  scopeKey,
+  tapGuard,
 }: AppProps) {
   return (
     <EnvironmentProvider value={environment}>
       <StoreProvider value={store}>
         <BackHistoryProvider page={environment.page}>
-          <Shell
-            hasDeviceOrientation={hasDeviceOrientation}
-            {...(onModeChange === undefined ? {} : { onModeChange })}
-            {...(phoneInHand === undefined ? {} : { phoneInHand })}
-          />
+          <TapGuardProvider guard={tapGuard}>
+            <Shell
+              hasDeviceOrientation={hasDeviceOrientation}
+              {...(onModeChange === undefined ? {} : { onModeChange })}
+              {...(phoneInHand === undefined ? {} : { phoneInHand })}
+              {...(scopeKey === undefined ? {} : { scopeKey })}
+            />
+          </TapGuardProvider>
         </BackHistoryProvider>
       </StoreProvider>
     </EnvironmentProvider>

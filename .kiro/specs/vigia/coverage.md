@@ -54,6 +54,14 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 4.11 | components/SmokeScreen.first-view (the saved line, "Send this sighting"), components/flow-next-step, math/fix/format (savedLineText), hostile-totality |
 | 4.12 | components/InboxSheet (Join, Add, Open: onTaken), components/flow-next-step, math/texts (countLineText) |
 | 4.13 | components/InboxSheet.confirm (the card with no smoke open: title, line, Add it, no second confirmation, opens the smoke), components/flow-next-step |
+| 4.14 | math/incident/apply-action (the last Sighting deletes its smoke: open, not open, with others), math/incident/incident-state.property (P-4.7: the model follows the amended requirement), components/store.smokes (an empty smoke stored by an earlier version is dropped at load), components/SightScreen.open-smoke (no question for an empty open smoke), components/InboxSheet.open-smoke, components/simulation/delete-sighting.integration (the lead's sequence) |
+| 4.15 | math/incident/open-smoke-line (direction, count, age, received), components/SightScreen.open-smoke (the line under the title, before the answers), hostile-totality (P-2.6) |
+| 4.16 | components/SmokeScreen.delete-smoke (in Details and limits and beside each other smoke; Keep it; "1 sighting"), components/simulation/delete-sighting.integration (a mistaken "A different smoke" repaired) |
+| 4.17 | components/store.smokes (`incident_not_joinable` in both directions; the same kind as before), components/simulation/kinds.integration (the reviewers' sequence: no question, the reason, no position), math/texts, hostile-totality (`kindLineText`) |
+| 4.18 | components/simulation/notices.integration ("Sighting saved" and "Send this sighting" of the other smoke; "New smoke opened" after another smoke and after Delete everything), components/ux-1128 (22.19 (h): a notice stays with its phone) |
+| 4.19 | components/store.smokes (Delete everything clears the Inbox; a read replaces a failure), components/InboxSheet.notices ("Nothing added", the smoke named), components/simulation/notices.integration (the waiting card, the badge, the guide) |
+| 4.20 | components/InboxSheet.notices (too old: only Ignore; just inside the limit as before), components/store.smokes (`sighting_too_old` for Add, as new smoke and join), math/texts (`tooOldText`, with the shrunk counterexample of P-2.6) |
+| 4.21 | components/SmokeScreen.expiry (silent at load, one line after the tick, gone at the next act, the count in the snapshot), math/texts (`expiredLineText`), hostile-totality |
 | 5.1 | components/SightingsScreen, math/assessment/assess, math/assessment/assess.property |
 | 5.2 | components/SightingsScreen, math/assessment/assess, math/assessment/assess.property |
 | 5.3 | math/assessment/assess, math/assessment/assess.property |
@@ -120,6 +128,8 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 10.10 | components/store.property, math/privacy-table |
 | 10.11 | components/ShareSheet (the order, the statement, the two choices, Other ways, the QR view), components/simulation/SimulationShell.integration |
 | 10.12 | components/flow-next-step (every view opens at the top), components/ShareSheet, components/InboxSheet |
+| 10.13 | components/ShareSheet (a simulated sighting on a phone: no Copy text, no text code), components/store (`markShared` refuses `text`), components/store.smokes |
+| 10.14 | components/ShareSheet.forward (who stood there; the forwarding text; own sightings as before), adapters/clipboard (the text given to `shareLink`) |
 | 11.1 | adapters/network-gate, adapters/network-gate.property, purity |
 | 11.2 | math/network/host-list, purity |
 | 11.3 | adapters/network-gate, adapters/network-gate.property, hostile-totality.property, math/network/gate-decision, math/network/gate-decision.property |
@@ -158,6 +168,7 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 14.9 | math/fix/emergency-text.property |
 | 14.10 | math/fix/emergency-text |
 | 14.11 | math/fix/emergency-text, math/parameters |
+| 14.12 | components/EmergencyScreen.kind (a simulated smoke on a phone; a real one in the Simulator; the two as before) |
 | 15.1 | components/store.property |
 | 15.2 | components/ShareSheet (the statement, always visible), math/texts |
 | 15.3 | components/PrivacyPage, math/privacy-table, readme |
@@ -182,6 +193,7 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 17.8 | math/scenes/smoke-scenes |
 | 17.9 | math/scenes/coverage.property, test-support/capture-from-script |
 | 17.10 | components/simulation/SimulationShell (the post and Start outside, the Scene chooser and its note inside the folded controls), math/texts |
+| 17.11 | components/simulation/phone-state.integration (a pending capture, with East empty and with East holding a smoke; the Delete everything confirmation; an open Share sheet; the join confirmation; Emergency's consent and "Copied"; a change of scene) |
 | 18.1 | components/MapScreen |
 | 18.2 | components/MapScreen, purity |
 | 18.3 | components/MapScreen, math/fix/map-model |
@@ -190,6 +202,7 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 18.6 | components/MapScreen, math/network/tile-setup |
 | 18.7 | math/fix/map-model |
 | 18.8 | math/fix/map-model (the caption equals the Fix's words; none with no Fix), components/MapScreen (the scale control once; the caption directly above the legend) |
+| 18.9 | components/MapScreen (nothing to draw: "No sighting yet" and the background only; all set aside; a used sighting as before) |
 | 19.1 | adapters/network-gate, defaults, math/fix/emergency-text, math/parameters; 2026-12-01: math/parameters, defaults (1010) |
 | 19.2 | math/parameters, purity |
 | 19.3 | adapters/network-gate, hostile-totality.property, math/assessment/assess, math/fix/format, math/incident/join, math/network/request-boxes, math/parameters |
@@ -230,4 +243,9 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 22.22 | App (`scrollerSides`; `main` carries the margin and the padding; the phone's Sight route keeps no padding; the column and the tab bar stay) |
 | 22.23 | components/SmokeScreen.first-view (the card under the result, its line, the sheet it opens, gone once shared, the cases where it is not shown, a set-aside sighting never offered) |
 | 22.24 | components/SmokeScreen.first-view (neither the schematic nor the send with every sighting received; kept with one of this phone's) |
+| 22.25 | components/simulation/received-only-smoke.integration (the dead end of the reviewers; "Sight it from here"; the step line; Done after sighting from here) |
+| 22.26 | components/SightingsScreen.statement (all set aside; nothing listed; some used) |
+| 22.27 | components/simulation/double-tap.integration ("The same smoke" then the control under it; a row's Share then "What leaves this phone"; no guard), skeleton-ui components/tap-guard |
 | 21.8 | components/simulation/sight-first-screen (rewritten), components/SmokeScreen.first-view, components/ShareSheet, components/InboxSheet, components/SightScreen, components/flow-next-step, components/look |
+
+The judges' list part 5 (2026-12-01, task group 30) added criteria 4.14 to 4.21, 10.13, 10.14, 14.12, 17.11, 18.9 and 22.25 to 22.27, with the rows above; `ux-1128` (22.19 (h)) was kept as it was. The other tests that changed were changed because the requirement did: `math/incident/apply-action` and `incident-state.property` (4.14), `components/ShareSheet` and `components/store` (10.13).

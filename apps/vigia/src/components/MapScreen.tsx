@@ -75,6 +75,8 @@ export function MapScreen({ overlays }: { readonly overlays: OverlaySlot | null 
       ? open.assessment.value.fix.ok
       : false;
   const only = used.length === 1 && !located ? used[0] : undefined;
+  // Nothing to draw: no smoke, or one with no sighting, used or set aside (Req 18.9, 2026-12-01).
+  const nothingDrawn = used.length === 0 && !setAside;
   const chipText =
     only === undefined
       ? null
@@ -156,6 +158,29 @@ export function MapScreen({ overlays }: { readonly overlays: OverlaySlot | null 
           flex: '0 0 auto',
         }}
       >
+        {nothingDrawn && (
+          <span
+            data-testid="map-empty-chip"
+            style={{
+              ...LOOK.caption,
+              position: 'absolute',
+              left: 12,
+              top: 12,
+              zIndex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              height: 30,
+              padding: '0 12px',
+              borderRadius: 15,
+              background: ROLE_VARS.ink,
+              color: ROLE_VARS.card,
+              letterSpacing: '0.8px',
+              pointerEvents: 'none',
+            }}
+          >
+            No sighting yet
+          </span>
+        )}
         {/* Mira's chip over the map: the direction of the one used sighting, while there is no Fix. */}
         {chip !== null && (
           <span
@@ -204,14 +229,16 @@ export function MapScreen({ overlays }: { readonly overlays: OverlaySlot | null 
         <h2 style={LOOK.cardTitle}>What the map shows</h2>
         <ul style={{ ...LOOK.stack, gap: 14, margin: 0, padding: 0, listStyle: 'none' }}>
           {drawn?.fixLegend != null && legendRow(dotGlyph, drawn.fixLegend)}
-          {legendRow(
-            dotGlyph,
-            'Dots: where each observer stood for a used sighting. The Sightings tab gives how well each position is known.',
-          )}
-          {legendRow(
-            wedgeGlyph,
-            'Lines and wedges: the direction of each used sighting and its uncertainty.',
-          )}
+          {used.length > 0 &&
+            legendRow(
+              dotGlyph,
+              'Dots: where each observer stood for a used sighting. The Sightings tab gives how well each position is known.',
+            )}
+          {used.length > 0 &&
+            legendRow(
+              wedgeGlyph,
+              'Lines and wedges: the direction of each used sighting and its uncertainty.',
+            )}
           {setAside &&
             legendRow(
               wedgeGlyph,

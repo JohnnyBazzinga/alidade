@@ -17,6 +17,7 @@
 
 import {
   SimulatorPanel,
+  type TapGuard,
   type CatalogueScene,
   type ObserveElementSize,
   type Session,
@@ -51,6 +52,8 @@ export interface SimulationShellProps {
   /** From Sensors' `browserEnvironment()`: the mode control is shown only then (Req 17.1). */
   readonly hasDeviceOrientation: boolean;
   readonly onModeChange?: (mode: VigiaMode) => void;
+  /** Ignores the tap that follows a change of view by a moment (Req 22.27); none: all are taken. */
+  readonly tapGuard?: TapGuard;
   readonly observe?: ObserveElementSize;
   /** Sees every Session the panel reports, with its scene and Station (diagnostics and tests). */
   readonly onSession?: (session: Session, context: SimulatorContext) => void;
@@ -219,19 +222,20 @@ export function SimulationShell(props: SimulationShellProps) {
       return {
         id: phone.stationId,
         name: entry.scene.stations.find((s) => s.id === phone.stationId)?.name ?? '',
-        // Its own sightings: one received from another phone was not taken at this post.
-        sightings: snapshot.state.incidents.reduce(
-          (n, i) => n + i.entries.filter((e) => e.sighting.origin === 'local').length,
-          0,
-        ),
+        // Its own sightings of the smoke it has open: one received from another phone was not
+        // taken at this post, and a sighting of another smoke is not this smoke's (Req 22.25).
+        sightings:
+          snapshot.open === null
+            ? 0
+            : snapshot.open.incident.entries.filter((e) => e.sighting.origin === 'local').length,
         waiting: snapshot.inbox.length,
         located: fix !== null && fix.ok,
         held: snapshot.open === null ? 0 : snapshot.open.incident.entries.length,
-        inLocated: snapshot.state.incidents.some((i) =>
-          i.entries.some(
+        inLocated:
+          snapshot.open !== null &&
+          snapshot.open.incident.entries.some(
             (e) => e.sighting.origin === 'local' && heldIds.has(e.sighting.sightingId),
           ),
-        ),
       };
     });
     // The next post to sight from: this one if its phone has not sighted, else another that has not.
@@ -295,6 +299,10 @@ export function SimulationShell(props: SimulationShellProps) {
           hasDeviceOrientation={hasDeviceOrientation}
           {...(onModeChange === undefined ? {} : { onModeChange })}
           {...(phoneInHand === undefined ? {} : { phoneInHand })}
+          // One phone of one scene owns the screens' state (Req 17.11): a change of either mounts
+          // the screens again. The App itself stays, and with it the route and the Back history.
+          scopeKey={`${set?.sceneId ?? ''}:${active.stationId}`}
+          {...(props.tapGuard === undefined ? {} : { tapGuard: props.tapGuard })}
         />
       )}
     </>

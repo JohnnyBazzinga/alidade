@@ -211,6 +211,12 @@ function modelApply(model: Model, action: VigiaAction): { model: Model; verdict:
       else {
         incident.entries.delete(action.sightingId);
         incident.conflicts = incident.conflicts.filter((c) => c.sightingId !== action.sightingId);
+        // Req 4.14 (2026-12-01): the last Sighting takes its smoke with it. A requirement change:
+        // the model follows the amended requirement, the property is unchanged.
+        if (incident.entries.size === 0) {
+          next.incidents = next.incidents.filter((i) => i !== incident);
+          if (next.open === incident.id) next.open = null;
+        }
       }
       return ok();
     }

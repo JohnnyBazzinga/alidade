@@ -515,3 +515,27 @@ describe('the Playground in device mode (Req 18.2, 18.3)', () => {
     expect(m.alerts()).toEqual([messageText('calibration_missing')]);
   });
 });
+
+// Req 18.13 (added 2026-12-01, item 7): the Playground reads `?mode=simulator` as both apps do.
+describe('the Playground and the page address (Req 18.13)', () => {
+  it('starts in simulator mode with "?mode=simulator" although the browser has DeviceOrientationEvent', () => {
+    const asked = mount({
+      hasDeviceOrientation: true,
+      address: 'https://app.example.test/?mode=simulator',
+    });
+    expect(asked.getByTestId('playground').dataset.mode).toBe('simulator');
+  });
+
+  it('keeps the device mode with another address, a query that is not the mode, or a mode in the fragment', () => {
+    for (const address of [
+      'https://app.example.test/',
+      'https://app.example.test/?mode=device',
+      'https://app.example.test/?x=1',
+      'https://app.example.test/#?mode=simulator',
+    ]) {
+      const m = mount({ hasDeviceOrientation: true, address });
+      expect(m.getByTestId('playground').dataset.mode, address).toBe('device');
+      m.unmount();
+    }
+  });
+});

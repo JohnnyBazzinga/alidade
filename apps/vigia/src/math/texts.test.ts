@@ -14,6 +14,9 @@ import {
   NOT_CALLING_TEXT,
   sightingGuidance,
   sightingStillToSend,
+  tooOldText,
+  notOpenSmokeText,
+  NOTHING_ADDED_TEXT,
   type PostState,
   TWO_SMOKES_TEXT,
   BEARING_LABEL,
@@ -234,5 +237,25 @@ describe('sightingStillToSend (Req 22.19 (i))', () => {
       p('east', { inLocated: true }),
     ];
     for (const id of ['west', 'east']) expect(sightingStillToSend(two, id)).toBe(false);
+  });
+});
+
+describe('the Inbox\u2019s words of 2026-12-01 (Req 4.19, 4.20)', () => {
+  it('says what a card that is too old and a card that adds nothing say', () => {
+    expect(tooOldText('70 days ago', 24 * 3_600_000)).toBe(
+      'Too old to use: taken 70 days ago, and a sighting is kept for 24 hours.',
+    );
+    expect(tooOldText('2 h ago', 3_600_000)).toBe(
+      'Too old to use: taken 2 h ago, and a sighting is kept for 1 hour.',
+    );
+    expect(NOTHING_ADDED_TEXT).toBe('Nothing added: it is already on this phone.');
+    expect(notOpenSmokeText('14:13 UTC')).toBe('In the smoke started 14:13 UTC, not the one open.');
+  });
+
+  // The shrunk counterexample of P-2.6 for `tooOldText` (seed of 2026-12-01): a retention of
+  // 1.79e308 ms printed its hours in exponent form.
+  it('never writes a number in exponent form, whatever the retention (P-2.6 counterexample)', () => {
+    expect(tooOldText('', Number.MAX_VALUE)).not.toMatch(/e[+-]?\d/);
+    expect(tooOldText('', Number.NaN)).toMatch(/kept for 0 hours\.$/);
   });
 });

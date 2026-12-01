@@ -60,6 +60,7 @@ import {
   type VigiaState,
 } from './math/incident/incident-state';
 import { joinIncident, relabelCode, relabelItem } from './math/incident/join';
+import { openSmokeLine } from './math/incident/open-smoke-line';
 import { mergeSighting } from './math/incident/merge';
 import { parseStoredState, serialiseState } from './math/incident/storage-format';
 import { adviceWords, nextSightingAdvice, type Advice } from './math/fix/advice';
@@ -108,10 +109,14 @@ import { smokeScenes } from './math/scenes/smoke-scenes';
 import { initialMode, simulatorRequested } from './math/start-mode';
 import {
   countLineText,
+  expiredLineText,
+  kindLineText,
   reviewerPathLines,
   reviewerPathTitle,
+  notOpenSmokeText,
   reviewerStepCount,
   sightingGuidance,
+  tooOldText,
   sightingStillToSend,
   reviewerStep,
   smokeStateCaption,
@@ -770,6 +775,17 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
       }
     },
   ),
+  // --- the line under the question (Req 4.15, 2026-12-01) ---
+  hostileEntry(
+    'openSmokeLine',
+    fc.tuple(hostileIncident(), fc.oneof(hostileNumber(), fc.constant(1_790_000_000_000))),
+    openSmokeLine,
+    (_given, result) => {
+      // A line or nothing: never a failure object, and never a number written as NaN.
+      expect(result === null || typeof result === 'string').toBe(true);
+      if (typeof result === 'string') expect(result).not.toMatch(/NaN|Infinity/);
+    },
+  ),
   hostileEntry(
     'applyAction',
     fc.tuple(fc.oneof(reachedState(), hostileState()), hostileAction(), hostileParameters),
@@ -921,6 +937,36 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
     countLineText,
     (_args, result) => {
       expect(result).toMatch(/^(Joined|Added|New smoke opened): \d+ sightings?$/);
+    },
+  ),
+  // --- the Inbox's words of 2026-12-01 (Req 4.19, 4.20) ---
+  hostileEntry(
+    'kindLineText',
+    fc.tuple(fc.constantFrom('device' as const, 'simulation' as const)),
+    kindLineText,
+    (_args, result) => {
+      expect(result).toMatch(/^A (simulated|real) sighting cannot join (real|simulated) ones: /);
+    },
+  ),
+  hostileEntry(
+    'expiredLineText',
+    fc.tuple(hostileNumber(), hostileNumber()),
+    expiredLineText,
+    (_args, result) => {
+      expect(result).toMatch(
+        /^(A smoke|\d+ smokes) older than \d+ hours? (was|were) removed from this phone\.$/,
+      );
+    },
+  ),
+  hostileEntry('notOpenSmokeText', fc.tuple(fc.string()), notOpenSmokeText, (_args, result) => {
+    expect(result).toMatch(/^In the smoke started [\s\S]*, not the one open\.$/);
+  }),
+  hostileEntry(
+    'tooOldText',
+    fc.tuple(fc.string(), hostileNumber()),
+    tooOldText,
+    (_args, result) => {
+      expect(result).toMatch(/kept for \d+ hours?\.$/);
     },
   ),
   hostileEntry(

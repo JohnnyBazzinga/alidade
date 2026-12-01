@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 import { useHeader } from './header-context';
-import { ageText } from '../math/civil-time';
+import { ageText, clockTextUtc } from '../math/civil-time';
 import { accuracyText, directionText } from '../math/fix/format';
 import { incidentMode } from '../math/incident/ids';
 import { incidentHolding, type InboxItem, type VigiaState } from '../math/incident/incident-state';
@@ -25,13 +25,16 @@ import {
   JOIN_CONFIRM_YES,
   JOIN_HIDE_TEXT,
   NO_PROOF_TEXT,
+  NOTHING_ADDED_TEXT,
+  notOpenSmokeText,
+  tooOldText,
   OPEN_NEW_CONFIRM_TEXT,
 } from '../math/texts';
 import type { VigiaFailure } from '../result';
 import { Disclosure } from './Disclosure';
 import { FailureNotice } from './FailureNotice';
 import { useEnvironment } from './environment';
-import { Icon, ROLE_VARS } from '@alidade/ui';
+import { Icon, ROLE_VARS, useMarkView } from '@alidade/ui';
 import { InlineIcon } from './cards/parts';
 import { LOOK } from './look';
 import { useStore, useVigia } from './store';
@@ -87,17 +90,28 @@ function Card({
   // The same sighting under the id the smoke has now, to tell a duplicate from a different one.
   const asHeld = known === null ? null : relabelItem(item, known.incidentId, parameters);
   const heldCode = asHeld !== null && asHeld.ok ? asHeld.value.code : item.code;
-  // An Incident is open: the code of a smoke this phone does not have may be of the same smoke.
-  const asksSameSmoke = known === null && state.openIncidentId !== null;
-  // No smoke on this phone at all: nothing to join, so the card says what to do and asks once
-  // (Req 4.13, 2026-12-01).
-  const startsSmoke = known === null && state.openIncidentId === null;
+  // A smoke with a sighting is open: the code of a smoke this phone does not have may be of the
+  // same smoke. An open smoke that holds nothing is not one (Req 4.14, 2026-12-01).
+  const openHolds =
+    (state.incidents.find((i) => i.incidentId === state.openIncidentId)?.entries.length ?? 0) > 0;
+  const asksSameSmoke = known === null && openHolds;
+  // No smoke on this phone to join, so the card says what to do and asks once (Req 4.13).
+  const startsSmoke = known === null && !openHolds;
   const direction = directionText(bearing.azimuthRad, bearing.azimuthSigmaRad);
   const accuracy = accuracyText(bearing.positionAccuracyM);
+  // Older than the retention: the next expiry would delete it with its smoke (Req 4.20).
+  const tooOld = nowUtcMs - bearing.timeUtcMs > parameters.incidentRetentionMs;
+  const duplicate = held !== undefined && held.code === heldCode;
+  // A card that goes into a smoke that is not the open one says which (Req 4.19).
+  const elsewhere =
+    known !== null && known.incidentId !== state.openIncidentId
+      ? ` ${notOpenSmokeText(clockTextUtc(known.createdUtcMs))}`
+      : '';
   const add = () => {
     const result = store.addFromInbox(item.code, false);
     if (!result.ok) setFailure(result);
-    else onTaken(countLineText('added', 1));
+    else if (duplicate) onTaken(`${NOTHING_ADDED_TEXT}${elsewhere}`);
+    else onTaken(`${countLineText('added', 1)}${elsewhere === '' ? '' : `.${elsewhere}`}`);
   };
   const addAsNew = () => {
     const result = store.addFromInbox(item.code, true);
@@ -109,7 +123,7 @@ function Card({
   };
   return (
     <li data-testid="inbox-card" style={{ ...LOOK.panel, listStyle: 'none' }}>
-      {startsSmoke && (
+      {startsSmoke && !tooOld && (
         <>
           <h2 style={{ ...LOOK.title, fontSize: 22, lineHeight: 1.15, letterSpacing: '-0.6px' }}>
             {INBOX_FIRST_TITLE}
@@ -124,6 +138,14 @@ function Card({
       </p>
       {!startsSmoke && (
         <p style={{ ...LOOK.text, fontWeight: 700 }}>{smokeText(item, state, inbox)}</p>
+      )}
+      {tooOld && (
+        <div style={LOOK.statusCard('warning')}>
+          <p data-testid="too-old" style={LOOK.alertText}>
+            <InlineIcon name="warning" colour={ROLE_VARS.warnIcon} />
+            {tooOldText(ageText(nowUtcMs - bearing.timeUtcMs), parameters.incidentRetentionMs)}
+          </p>
+        </div>
       )}
       {held !== undefined && (
         <p style={LOOK.dim}>
@@ -152,7 +174,7 @@ function Card({
       </Disclosure>
       {failure !== null && <FailureNotice failure={failure} />}
       <div style={LOOK.controls}>
-        {asksSameSmoke ? (
+        {tooOld ? null : asksSameSmoke ? (
           <>
             {/* Two equal answers (Req 4.8, 22.10): one style, each with its icon, neither preselected. */}
             <button
@@ -268,6 +290,7 @@ export function InboxSheet({ onClose, onTaken }: InboxSheetProps) {
   const [pasteFailure, setPasteFailure] = useState<VigiaFailure | null>(null);
   const [confirming, setConfirming] = useState<Confirming | null>(null);
   const top = useOpenAtTop<HTMLElement>('inbox');
+  useMarkView(confirming === null ? 'inbox' : 'confirm');
   // In the App the compact header carries the title (Req 22.2).
   useHeader(null);
   const taken = (line: string) => {

@@ -18,9 +18,11 @@ import {
   browserCameraSurface,
   checkTileSource,
   createHistoryPage,
+  createTapGuard,
   defaultSessionParameters,
   loadMapLibre,
   mira,
+  TAP_GUARD_WINDOW_MS,
   type TileSource,
 } from '@alidade/ui';
 import { createRoot } from 'react-dom/client';
@@ -123,6 +125,7 @@ function build(): void {
       })}
       hasDeviceOrientation={browser.hasDeviceOrientation}
       deviceEnvironment={environment}
+      tapGuard={createTapGuard({ windowMs: TAP_GUARD_WINDOW_MS, now: () => performance.now() })}
       simulation={{
         scenes: scenes.value,
         base: {

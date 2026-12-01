@@ -90,6 +90,11 @@ export interface SimulatorPanelProps {
    * scene costs. Nothing is shown without it, with no Scene chooser, or in the full presentation.
    */
   readonly sceneNote?: string;
+  /**
+   * After a capture, in place of "Take another" (Req 17.16, 2026-12-01): Nonius's "Next sight time",
+   * because its simulated Sun does not move between two captures. Default: "Take another".
+   */
+  readonly capturedControl?: { readonly label: string; readonly onPress: () => void };
 }
 
 /** The Station `wanted` if the scene has it, else its first. */
@@ -465,6 +470,9 @@ export function SimulatorPanel(props: SimulatorPanelProps) {
             onLayout={setLayout}
             observe={props.observe}
             imageLabel="Scene image"
+            {...(props.capturedControl === undefined
+              ? {}
+              : { capturedControl: props.capturedControl })}
           />
         </div>
       )}
