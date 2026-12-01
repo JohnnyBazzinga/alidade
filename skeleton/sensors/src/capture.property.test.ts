@@ -36,11 +36,7 @@ import { applyYawReference, type YawReference } from './yaw-reference';
 const END = 1_790_000_000_000;
 const SAMPLE_INTERVAL_MS = 5;
 const FIX = (() => {
-  const fix = positionFixFromReading(
-    { latitudeDeg: 30, longitudeDeg: -40, accuracyM: 12 },
-    END,
-    1,
-  );
+  const fix = positionFixFromReading({ latitudeDeg: 30, longitudeDeg: -40, accuracyM: 12 }, END, 1);
   if (!fix.ok) throw new Error('bad test fix');
   return fix.value;
 })();

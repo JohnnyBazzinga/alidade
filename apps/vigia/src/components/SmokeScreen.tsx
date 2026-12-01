@@ -76,6 +76,11 @@ export interface SmokeScreenProps {
    * sighting" is the yellow card and there is no card to go elsewhere (2026-11-28).
    */
   readonly sendIsNext?: boolean;
+  /**
+   * `false`: this post's sighting has already reached the phone with the position, so the line
+   * "Each post is its own phone" is not shown (Req 22.19 (i), amended 2026-12-01). Default: shown.
+   */
+  readonly sendStillToSend?: boolean;
 }
 
 /** The failures of the solve after which the advice is to move sideways (Req 7.5). */
@@ -106,8 +111,14 @@ function resultParts({
   const usedCount = assessment.used.length;
   const fix = assessment.fix;
   const fixOk = fix !== null && fix.ok;
+  // Every sighting was received: the person on this phone is the one who sights next (Req 22.24),
+  // so with one used sighting the schematic is not offered.
+  const receivedOnly =
+    view.incident.entries.length > 0 &&
+    view.incident.entries.every((e) => e.sighting.origin === 'received');
   const showAdvice =
     view.advice !== null &&
+    !(usedCount === 1 && receivedOnly) &&
     (usedCount === 1 || (fix !== null && (fix.ok || MOVE_SIDEWAYS_AFTER.includes(fix.reason))));
   const diverging = assessment.disagreement === 'diverging';
   const level = assessment.checkLevel;
@@ -347,6 +358,7 @@ export function SmokeScreen({
   reviewerPath,
   move,
   sendIsNext = false,
+  sendStillToSend = true,
 }: SmokeScreenProps) {
   const store = useStore();
   const environment = useEnvironment();
@@ -588,7 +600,7 @@ export function SmokeScreen({
                 {smokeStateCaption(usedCount, located)}
               </p>
               {/* In the Simulator, once every post has sighted: a post is a phone (Req 22.19 (i)). */}
-              {sendIsNext && usedCount === 1 && !located && (
+              {sendIsNext && sendStillToSend && usedCount === 1 && !located && (
                 <p data-testid="send-across" style={LOOK.dim}>
                   {SIM_SEND_ACROSS_TEXT}
                 </p>
@@ -664,25 +676,27 @@ export function SmokeScreen({
                       />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    {...(sendIsNext && !waitingIsPrimary ? { 'data-primary': 'true' } : {})}
-                    data-choice="true"
-                    aria-label={NEXT_SEND_TITLE}
-                    onClick={() => onSend?.(single.sighting.sightingId)}
-                    style={{
-                      ...LOOK.optionButton,
-                      minHeight: 84,
-                      ...(sendIsNext && !waitingIsPrimary ? yellowCard : {}),
-                    }}
-                  >
-                    <OptionWords
-                      icon="send"
-                      title={NEXT_SEND_TITLE}
-                      sub={NEXT_SEND_LINE}
-                      dim={!(sendIsNext && !waitingIsPrimary)}
-                    />
-                  </button>
+                  {!receivedOnly && (
+                    <button
+                      type="button"
+                      {...(sendIsNext && !waitingIsPrimary ? { 'data-primary': 'true' } : {})}
+                      data-choice="true"
+                      aria-label={NEXT_SEND_TITLE}
+                      onClick={() => onSend?.(single.sighting.sightingId)}
+                      style={{
+                        ...LOOK.optionButton,
+                        minHeight: 84,
+                        ...(sendIsNext && !waitingIsPrimary ? yellowCard : {}),
+                      }}
+                    >
+                      <OptionWords
+                        icon="send"
+                        title={NEXT_SEND_TITLE}
+                        sub={NEXT_SEND_LINE}
+                        dim={!(sendIsNext && !waitingIsPrimary)}
+                      />
+                    </button>
+                  )}
                 </>
               )}
               {/* The line of Req 4.12, under the step it is about, so that both steps stay in view. */}

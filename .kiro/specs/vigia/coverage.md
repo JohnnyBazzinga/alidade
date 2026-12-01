@@ -229,4 +229,5 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 22.21 | components/ways-back (the table: pages with the round Back first, sheets with the outline Close in the foot row, the decisions unchanged, the device Sight screen's exception), components/SightScreen, components/ShareSheet |
 | 22.22 | App (`scrollerSides`; `main` carries the margin and the padding; the phone's Sight route keeps no padding; the column and the tab bar stay) |
 | 22.23 | components/SmokeScreen.first-view (the card under the result, its line, the sheet it opens, gone once shared, the cases where it is not shown, a set-aside sighting never offered) |
+| 22.24 | components/SmokeScreen.first-view (neither the schematic nor the send with every sighting received; kept with one of this phone's) |
 | 21.8 | components/simulation/sight-first-screen (rewritten), components/SmokeScreen.first-view, components/ShareSheet, components/InboxSheet, components/SightScreen, components/flow-next-step, components/look |

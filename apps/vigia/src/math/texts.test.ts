@@ -13,6 +13,8 @@ import {
   SCENE_NOTE_TEXT,
   NOT_CALLING_TEXT,
   sightingGuidance,
+  sightingStillToSend,
+  type PostState,
   TWO_SMOKES_TEXT,
   BEARING_LABEL,
   HOW_TO_STEPS,
@@ -188,5 +190,49 @@ describe('the strings of the Field look (Req 22.15)', () => {
     ]) {
       expect(text).not.toMatch(/exact|located at|confirmed|precisely/i);
     }
+  });
+});
+
+// Req 22.19 (i), amended 2026-12-01: the send-across line is for a post whose sighting has still to go.
+describe('sightingStillToSend (Req 22.19 (i))', () => {
+  const p = (id: string, more: Partial<PostState> = {}): PostState => ({
+    id,
+    name: id,
+    sightings: 1,
+    waiting: 0,
+    located: false,
+    ...more,
+  });
+  it('is true for every post that has sighted while no phone has a position', () => {
+    const posts = [p('west'), p('east'), p('side')];
+    for (const id of ['west', 'east', 'side']) expect(sightingStillToSend(posts, id)).toBe(true);
+  });
+  it('is false for a post with no sighting of its own and for an unknown post', () => {
+    const posts = [p('west'), p('east', { sightings: 0 })];
+    expect(sightingStillToSend(posts, 'east')).toBe(false);
+    expect(sightingStillToSend(posts, 'nowhere')).toBe(false);
+  });
+  it('three posts after the first join: only the post that the located phone does not hold', () => {
+    const posts = [
+      p('west', { located: true, held: 2, inLocated: true }),
+      p('east', { inLocated: false }),
+      p('side', { inLocated: true }),
+    ];
+    expect(sightingStillToSend(posts, 'west')).toBe(false);
+    expect(sightingStillToSend(posts, 'east')).toBe(true);
+    expect(sightingStillToSend(posts, 'side')).toBe(false);
+  });
+  it('three posts after Done, and two posts after one send: no phone has anything to send', () => {
+    const done = [
+      p('west', { located: true, held: 3, inLocated: true }),
+      p('east', { inLocated: true }),
+      p('side', { inLocated: true }),
+    ];
+    for (const id of ['west', 'east', 'side']) expect(sightingStillToSend(done, id)).toBe(false);
+    const two = [
+      p('west', { located: true, held: 2, inLocated: true }),
+      p('east', { inLocated: true }),
+    ];
+    for (const id of ['west', 'east']) expect(sightingStillToSend(two, id)).toBe(false);
   });
 });

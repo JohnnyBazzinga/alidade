@@ -562,3 +562,9 @@ Package: `skeleton/sensors` (`@alidade/sensors`). Source of truth: `requirements
       `1.4e-15`, P-12.13 `9.8e-13` (camera axis; the ray angle was `0`), P-8.11 `2.9e-15`.
       `coverage.md` updated.
 
+
+- [x] 22. A phone that stands still (2026-12-01, the judges' list part 4, item 5; Req 7.11; Device check 6; design 7.11)
+  - [x] 22.1 Tests first, seen to fail: `browser/browser-sensor-source.test.ts` (no ask before 10 000 ms; one ask with high accuracy, `maximumAge: 0` and a timeout of 10 000 ms; the answer stamped when its callback fires; no second ask while one is pending; the quiet time counted from each reading; a refused or timed-out ask delivers nothing and the quiet period begins again; a denial ends the asking; stops with `stop()` and with a denial of the watch; a late answer of an earlier watch is dropped; a throwing ask), `position-quiet.property.test.ts` (P-7.11: the age of the newest fix is at most the quiet time plus the latency plus one step, for any pattern of readings and silences), `defaults.test.ts`. Code: `browser-environment.ts` (`getCurrentPosition` in `GeolocationLike`), `browser-sensor-source.ts` (the quiet timer), `defaults.ts` (`POSITION_QUIET_MS`), `test-support/fake-browser.ts` (`getCurrentPosition`, `answerAsks`, `failAsks`).
+    - _Requirements: 7.11_
+  - [x] 22.2 The test positions of this package are the synthetic place (30° N, 40° W), in every test that used another.
+    - _Requirements: 7.2_

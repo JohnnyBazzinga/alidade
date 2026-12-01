@@ -13,6 +13,12 @@ interface Timer {
   readonly callback: () => void;
 }
 
+interface Ask {
+  readonly atUtcMs: number;
+  readonly onReading: (position: unknown) => void;
+  readonly onError: (error: unknown) => void;
+}
+
 interface Watch {
   readonly id: number;
   readonly onReading: (position: unknown) => void;
@@ -44,11 +50,14 @@ export class FakeBrowserEnvironment implements BrowserEnvironment {
   screenAngle: number | null;
   visibility = 'visible';
   readonly watchOptions: unknown[] = [];
+  /** The options of every `getCurrentPosition` call, in order. */
+  readonly askOptions: unknown[] = [];
 
   readonly #windowListeners = new Map<WindowEventType, Set<(event: unknown) => void>>();
   readonly #visibilityListeners = new Set<() => void>();
   #timers: Timer[] = [];
   #watches: Watch[] = [];
+  #asks: Ask[] = [];
   #nextId = 1;
   readonly #throwOn: ReadonlySet<string>;
 
@@ -83,6 +92,11 @@ export class FakeBrowserEnvironment implements BrowserEnvironment {
             clearWatch: (watchId) => {
               this.#record('clearWatch');
               this.#watches = this.#watches.filter((watch) => watch.id !== watchId);
+            },
+            getCurrentPosition: (onReading, onError, askOptions) => {
+              this.#record('getCurrentPosition');
+              this.askOptions.push(askOptions);
+              this.#asks.push({ atUtcMs: this.nowUtcMs, onReading, onError });
             },
           };
   }
@@ -179,6 +193,24 @@ export class FakeBrowserEnvironment implements BrowserEnvironment {
   /** Delivers a geolocation error with `code` to every live watch. */
   deliverPositionError(code: number): void {
     for (const watch of [...this.#watches]) watch.onError({ code, message: `code ${code}` });
+  }
+
+  /** Answers every pending `getCurrentPosition` made `ageMs` ago or more (0: all of them). */
+  answerAsks(latitude: number, longitude: number, accuracy: number, ageMs = 0): void {
+    const due = this.#asks.filter((ask) => this.nowUtcMs - ask.atUtcMs >= ageMs);
+    this.#asks = this.#asks.filter((ask) => !due.includes(ask));
+    for (const ask of due) ask.onReading({ coords: { latitude, longitude, accuracy } });
+  }
+
+  /** Fails every pending `getCurrentPosition` with `code`. */
+  failAsks(code: number): void {
+    const all = this.#asks;
+    this.#asks = [];
+    for (const ask of all) ask.onError({ code, message: `code ${code}` });
+  }
+
+  get pendingAsks(): number {
+    return this.#asks.length;
   }
 
   count(name: string): number {

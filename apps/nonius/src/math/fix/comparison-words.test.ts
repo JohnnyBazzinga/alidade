@@ -43,6 +43,24 @@ describe('comparisonWords', () => {
     expect(words(base, false)).not.toContain('measured with this phone');
   });
 
+  // Req 11.3 as amended 2026-12-01 (judges' list part 4, item 3): there is no GPS in the Simulator.
+  it('in the Simulator, says that the index error comes from the scene’s true position, and never mentions the GPS in that sentence', () => {
+    const t = words(base, true, true);
+    expect(t).toContain(
+      'The index error here comes from the scene\u2019s true position (measured there, or scripted for it), so a comparison with that position is not wholly independent of it.',
+    );
+    expect(t).not.toContain('measured with this phone');
+    expect(t).not.toContain('independent of the GPS');
+    // With no index error in use there is no such sentence.
+    expect(words(base, false, true)).not.toContain('index error');
+  });
+
+  it('on a phone, keeps the sentence about this phone’s GPS', () => {
+    expect(words(base, true, false)).toContain(
+      'The index error was measured with this phone\u2019s GPS, so a comparison at the place where it was measured is not wholly independent of the GPS.',
+    );
+  });
+
   it('labels the scene’s true position when simulated', () => {
     expect(words(base, false, true)).toContain('simulated');
     expect(words(base, false, true)).toContain('true position');

@@ -86,6 +86,7 @@ Generated at checkpoint 18 (rows 12.4 and 12.8 to 12.11 amended at checkpoint 19
 | 7.8 | browser/browser-sensor-source, position-fix |
 | 7.9 | position-fix.property |
 | 7.10 | position-fix.property |
+| 7.11 | browser/browser-sensor-source (the ask, its options, the stamp, one at a time, the quiet period, refusals, denial, stop, a late answer, a throw), position-quiet.property (P-7.11), defaults |
 | 8.1 | capture, sighting-window |
 | 8.2 | capture |
 | 8.3 | capture |

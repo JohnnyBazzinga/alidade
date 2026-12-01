@@ -757,3 +757,9 @@ into the skeleton-sensors requirements.
     - _Requirements: 15.19_
   - [x] 38.8 The phone's own Back moves here (item 6; Req 23; Nonius task 15.9, Vigia task 28.9). The controller, its provider and hook, and the Page adapter `createHistoryPage` were Vigia's (Req 22.20, `back-history.tsx`, `adapters/page-address.ts`); both apps need them, so they are exported. The tests are Vigia's `back-history.test.tsx` ported to a fake history (`back-history.test.tsx`, `page-history.test.ts`); they were ported, not written first, so they were not seen to fail. `purity.test.ts` knows the two files.
     - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5_
+
+- [x] 39. The judges' list part 4 (2026-12-01; Vigia task group 29 and Nonius task group 16 hold the rest)
+  - [x] 39.1 Mira's own look for four parts (item 0; Req 22.20). Tests first, seen to fail: `mira-text-parts.test.tsx` (size and background of the limits line, the scene description, the directions readout and the summary "Simulator controls", under Mira and under Instrument). Code: `LimitsNote.tsx`, `SimulatorPanel.tsx`, `theme.ts` (`MIRA_NOTE_PX`).
+    - _Requirements: 22.20_
+  - [x] 39.2 The title first (item 4; Req 18.11, 18.12 as amended). Tests first, seen to fail: `Playground.integration.test.tsx` (title, sentences, mode control, then the sighting screen, then the closed calibration form; the old test that put the title after the sighting screen is replaced, a requirement change). Code: `Playground.tsx`.
+    - _Requirements: 18.11, 18.12_

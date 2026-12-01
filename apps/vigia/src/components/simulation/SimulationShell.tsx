@@ -27,7 +27,12 @@ import type { SensorSourceOptions } from '@alidade/sensors';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { App } from '../../App';
-import { reviewerStep, SCENE_NOTE_TEXT, type PostState } from '../../math/texts';
+import {
+  reviewerStep,
+  SCENE_NOTE_TEXT,
+  sightingStillToSend,
+  type PostState,
+} from '../../math/texts';
 import type { SightingSource, VigiaMode } from '../environment';
 import {
   createSimulatedPhones,
@@ -238,6 +243,7 @@ export function SimulationShell(props: SimulationShellProps) {
     return {
       step: reviewerStep(posts, where.stationId),
       nextPost: next === undefined ? null : { id: next.id, name: next.name },
+      sendStillToSend: sightingStillToSend(posts, where.stationId),
     };
     // `changes` is the phones' stores ticking.
     // eslint-disable-next-line react-hooks/exhaustive-deps

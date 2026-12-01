@@ -4,6 +4,7 @@
 // reported as `sensor_unavailable` (D20).
 
 import type { FrameResetCause, FrameResetEvent } from '../frame-reset';
+import { POSITION_QUIET_MS } from '../defaults';
 import { ListenerSet } from '../listener-set';
 import {
   orientationSampleFromEvent,
@@ -116,6 +117,13 @@ export function createBrowserSensorSource(
   let positionTimer: { handle: unknown } | null = null;
   let positionStarted = false;
   let watchId: unknown = undefined;
+  // The quiet timer (Req 7.11): a watch silent for POSITION_QUIET_MS is asked once for a reading.
+  let quietTimer: { handle: unknown } | null = null;
+  let askPending = false;
+  let askDenied = false;
+  /** Changes with each watch and each stop: an answer of an earlier one is dropped. */
+  let watchEpoch = 0;
+  let armQuietTimer: () => void = () => undefined;
   const added: { type: WindowEventType; listener: (event: unknown) => void }[] = [];
   let visibilityListener: (() => void) | null = null;
 
@@ -336,7 +344,56 @@ export function createBrowserSensorSource(
 
   // --- Position -----------------------------------------------------------------------------
 
+  const clearQuietTimer = (): void => {
+    if (quietTimer !== null) attempt(() => env.clearTimer(quietTimer?.handle));
+    quietTimer = null;
+  };
+
+  const onQuiet = (epoch: number): void => {
+    quietTimer = null;
+    if (!positionStarted || epoch !== watchEpoch || askPending || askDenied) return;
+    const geolocation = env.geolocation;
+    if (geolocation === null) return;
+    askPending = true;
+    const asked = attempt(() =>
+      geolocation.getCurrentPosition(
+        (position) => {
+          if (epoch !== watchEpoch || !positionStarted) return;
+          askPending = false;
+          onReading(position);
+        },
+        (error) => {
+          // A refused or timed-out ask changes nothing (Req 7.11).
+          if (epoch !== watchEpoch || !positionStarted) return;
+          askPending = false;
+          if (read(error, 'code') === 1) askDenied = true;
+          else armQuietTimer();
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: POSITION_QUIET_MS },
+      ),
+    );
+    if (!asked) {
+      askPending = false;
+      armQuietTimer();
+    }
+  };
+
+  armQuietTimer = (): void => {
+    clearQuietTimer();
+    if (!positionStarted || askPending || askDenied) return;
+    const epoch = watchEpoch;
+    const timer: { handle: unknown } = { handle: undefined };
+    const set = attempt(() => {
+      timer.handle = env.setTimer(() => onQuiet(epoch), POSITION_QUIET_MS);
+    });
+    if (set) quietTimer = timer;
+  };
+
   const stopWatch = (): void => {
+    watchEpoch += 1;
+    askPending = false;
+    askDenied = false;
+    clearQuietTimer();
     if (watchId !== undefined) {
       const id = watchId;
       attempt(() => env.geolocation?.clearWatch(id));
@@ -351,7 +408,8 @@ export function createBrowserSensorSource(
     positionStarts.settleAll(result);
   };
 
-  const onReading = (position: unknown): void => {
+  function onReading(position: unknown): void {
+    if (positionStarted) armQuietTimer();
     let result: SensorResult<PositionFix>;
     try {
       const timeUtcMs = now();
@@ -367,7 +425,7 @@ export function createBrowserSensorSource(
       result = err('sensor_unavailable');
     }
     deliverPosition(result);
-  };
+  }
 
   const onPositionError = (error: unknown): void => {
     let reason: 'permission_denied' | 'position_unavailable' | 'position_timeout';
@@ -404,6 +462,10 @@ export function createBrowserSensorSource(
           positionStarts.settleAll(err('sensor_unavailable'));
           return pending;
         }
+        watchEpoch += 1;
+        askPending = false;
+        askDenied = false;
+        armQuietTimer();
       }
       armPositionTimer();
       return pending;

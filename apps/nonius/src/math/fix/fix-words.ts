@@ -304,7 +304,8 @@ export function fixWords(
 /**
  * The Comparison in words (Req 11.3): the distance to the nearest step, the direction, and whether
  * the GPS position lies inside the 95 % area, with what each means. With an Index error in use it
- * says that the Index error was measured with this phone's GPS. `simulated` labels the position as
+ * says that the Index error was measured with this phone's GPS (in the Simulator: that it comes from
+ * the scene's true position). `simulated` labels the position as
  * the scene's true one (Req 11.5).
  */
 export function comparisonWords(
@@ -320,9 +321,13 @@ export function comparisonWords(
   const where = comparison.inside
     ? 'It lies inside the 95 % area, which is expected about 19 times in 20.'
     : 'It lies outside the 95 % area. That happens about 1 time in 20 by chance, and more often means the sights carried more error than stated (the phone\u2019s altitude, a wrong clock, a move between sights).';
-  const independent = usesIndexError
-    ? ' The index error was measured with this phone\u2019s GPS, so a comparison at the place where it was measured is not wholly independent of the GPS.'
-    : '';
+  // There is no GPS in the Simulator (Req 11.3 as amended 2026-12-01): its Index error is the
+  // scene's script or was measured at the scene's true position, which is also the Comparison's.
+  const independent = !usesIndexError
+    ? ''
+    : simulated
+      ? ' The index error here comes from the scene\u2019s true position (measured there, or scripted for it), so a comparison with that position is not wholly independent of it.'
+      : ' The index error was measured with this phone\u2019s GPS, so a comparison at the place where it was measured is not wholly independent of the GPS.';
   return ok(
     `${source[0]?.toUpperCase() ?? ''}${source.slice(1)} is about ${distance.value} to the ${direction.value} of the position from the sights. ${where}${independent}`,
   );

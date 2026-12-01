@@ -359,6 +359,7 @@ function Shell({
         {...(reviewerPath === null ? {} : { reviewerPath })}
         {...(move === undefined ? {} : { move })}
         {...(sendIsNext ? { sendIsNext } : {})}
+        {...(phoneInHand?.sendStillToSend === false ? { sendStillToSend: false } : {})}
         modeControl={
           hasDeviceOrientation && onModeChange !== undefined ? (
             <ModeControl mode={environment.mode} onModeChange={onModeChange} />

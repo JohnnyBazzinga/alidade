@@ -23,6 +23,11 @@ export interface PhoneInHand {
    * left out when the shell does not say.
    */
   readonly nextPost?: { readonly id: string; readonly name: string } | null;
+  /**
+   * This post's sighting still has to go to another post (`sightingStillToSend`); left out when
+   * the shell does not say, which is taken as yes.
+   */
+  readonly sendStillToSend?: boolean;
 }
 
 export const PHONE_IN_HAND_LABEL = 'You hold the phone at';

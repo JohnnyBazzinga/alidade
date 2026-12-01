@@ -873,3 +873,9 @@ _Note of the lead, 2026-11-21._ The ticks of 1.2, 1.7, the mutation checks of 6.
     - _Requirements: 22.20_
   - [x] 28.10 Item 1 as Vigia sees it: no Vigia code changes. The capture's refusal order and the warning of an expiring north are skeleton-ui task 38.6; the Vigia suite passes with them.
     - _Requirements: 3.2_
+
+- [x] 29. The judges' list part 4 (2026-12-01; skeleton-ui task group 39)
+  - [x] 29.1 The send-across line only while this post still has to send (item 1; Req 22.19 (i) as amended). Tests first, seen to fail: `components/simulation/send-across.integration.test.tsx` (Three posts on each phone before and after Done; Two posts), `math/texts.test.ts` (`sightingStillToSend`), `hostile-totality.property.test.ts` (its entry). Code: `math/texts.ts`, `PhoneInHandBar.tsx`, `SimulationShell.tsx`, `App.tsx`, `SmokeScreen.tsx`.
+    - _Requirements: 22.19_
+  - [x] 29.2 A phone that only received a sighting (item 2; Req 22.24). Tests first, seen to fail: `SmokeScreen.first-view.test.tsx` (no schematic and no "Send this sighting" with every sighting received; the schematic kept when one is this phone's). Code: `SmokeScreen.tsx`.
+    - _Requirements: 22.24_

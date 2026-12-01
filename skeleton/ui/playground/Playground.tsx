@@ -173,8 +173,7 @@ export function Playground({ deps }: { readonly deps: PlaygroundDeps }) {
     />
   );
 
-  // What the page is (Req 18.12). On a phone it follows the sighting screen, so that Start stays on
-  // the first screen (Req 18.11); on a laptop it is the first thing.
+  // What the page is (Req 18.12): the first thing of the page, in both modes and at every width.
   const heading = (
     <header data-part="heading" style={{ padding: 8 }}>
       <h1 style={{ fontSize: 24, margin: 0 }}>Alidade skeleton · Playground</h1>
@@ -191,16 +190,8 @@ export function Playground({ deps }: { readonly deps: PlaygroundDeps }) {
       data-mode={mode}
       style={{ background: COLOURS.bg, color: COLOURS.ink }}
     >
-      {/* Req 18.11: on a phone the sighting screen, with Start, is the first thing on the page. */}
-      {mode === 'device' ? (
-        <section data-part="sighting">
-          {device}
-          <BlockLabel name="DeviceSighting" />
-        </section>
-      ) : (
-        heading
-      )}
-      {mode === 'device' && heading}
+      {/* Req 18.12 as amended 2026-12-01: the title, the two sentences and the mode control first, at every width. */}
+      {heading}
       <nav style={{ display: 'flex', gap: 8, padding: 8 }} aria-label="Mode">
         <button
           type="button"
@@ -219,6 +210,12 @@ export function Playground({ deps }: { readonly deps: PlaygroundDeps }) {
           Simulator
         </button>
       </nav>
+      {mode === 'device' && (
+        <section data-part="sighting">
+          {device}
+          <BlockLabel name="DeviceSighting" />
+        </section>
+      )}
       {mode === 'device' ? (
         <details
           data-part="calibration"

@@ -477,6 +477,7 @@ describe('P-11.8: every exported function is total', () => {
       'clearTimer',
       'watchPosition',
       'clearWatch',
+      'getCurrentPosition',
       'removeWindowListener:deviceorientation',
       'requestPermission',
     ];

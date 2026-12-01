@@ -41,7 +41,8 @@ import type { AimGesture } from './ImageSurface';
 import { SceneImage } from './SceneImage';
 import { SightingScreen } from './SightingScreen';
 import { Disclosure } from './Disclosure';
-import { COLOURS, BODY_FONT_STACK, SIZES } from './theme';
+import { COLOURS, BODY_FONT_STACK, MIRA_NOTE_PX, NUMERIC_FONT_STACK, SIZES } from './theme';
+import { useActiveTheme } from './theme/apply-theme';
 import type { Timer } from './timer';
 import { useSightingSession } from './use-sighting-session';
 
@@ -114,6 +115,8 @@ function initialPanelState(entry: CatalogueScene, wanted: string | undefined): P
 
 export function SimulatorPanel(props: SimulatorPanelProps) {
   const { catalogue, timer, parameters, sensorOptions, onSession } = props;
+  // Mira draws four parts in its own look (Req 22.20).
+  const mira = useActiveTheme().flags.dial;
   const first = catalogue.find((c) => c.scene.id === props.initialSceneId) ?? catalogue[0] ?? null;
   const [panel, setPanel] = useState<PanelState | null>(() =>
     first === null ? null : initialPanelState(first, props.selectedStationId),
@@ -392,7 +395,13 @@ export function SimulatorPanel(props: SimulatorPanelProps) {
   const description = (
     <p
       data-testid="scene-description"
-      style={{ ...labelStyle, margin: 0, padding: SIZES.gapPx, color: COLOURS.inkDim }}
+      style={{
+        ...labelStyle,
+        margin: 0,
+        padding: SIZES.gapPx,
+        color: COLOURS.inkDim,
+        ...(mira ? { fontSize: MIRA_NOTE_PX } : {}),
+      }}
     >
       {entry.description}
     </p>
@@ -400,7 +409,15 @@ export function SimulatorPanel(props: SimulatorPanelProps) {
   const truth = (
     <div
       data-testid="truth"
-      style={{ ...labelStyle, padding: SIZES.gapPx, background: COLOURS.panel }}
+      style={{
+        ...labelStyle,
+        padding: SIZES.gapPx,
+        background: COLOURS.panel,
+        // Mira's small monospace line (Req 22.20): no box, no capitals.
+        ...(mira
+          ? { fontFamily: NUMERIC_FONT_STACK, fontSize: 12, lineHeight: 1.4, background: 'none' }
+          : {}),
+      }}
     >
       {pose !== null && (
         <p style={{ margin: 0 }} data-part="camera">
@@ -468,7 +485,8 @@ export function SimulatorPanel(props: SimulatorPanelProps) {
           style={{ padding: SIZES.gapPx }}
           summaryStyle={{
             fontFamily: labelStyle.fontFamily,
-            fontSize: labelStyle.fontSize,
+            fontSize: mira ? MIRA_NOTE_PX : labelStyle.fontSize,
+            ...(mira ? { fontWeight: 600 } : {}),
             lineHeight: labelStyle.lineHeight,
             color: labelStyle.color,
           }}

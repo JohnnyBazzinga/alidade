@@ -366,17 +366,25 @@ describe('the Playground in device mode (Req 18.2, 18.3)', () => {
     return { m, advance };
   }
 
-  // Req 18.11: on the phone, Start is on the first screen. The sighting screen comes first, above
-  // the mode switch and everything else, and the Camera calibration form after it, closed.
-  it('shows the sighting screen first and the calibration form after it, closed until opened', async () => {
+  // Req 18.11 as amended 2026-12-01 (judges' list part 4, item 4): the title, the two sentences and
+  // the mode control come first at every width; then the sighting screen, then the calibration
+  // form, closed until opened.
+  it('shows the title, the sentences and the mode control, then the sighting screen, then the calibration form, closed until opened', async () => {
     const { m } = deviceSetup();
     await m.settle();
     const page = m.getByTestId('playground');
     const screen = m.getByTestId('sighting-screen');
-    const first = page.firstElementChild;
-    expect(first !== null && (first === screen || first.contains(screen))).toBe(true);
+    const before = (a: Node, b: Node) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    const title = page.querySelector('h1') as Node;
+    const intro = m.getByTestId('playground-intro');
+    const mode = m.getByRole('navigation', { name: 'Mode' });
+    expect(page.firstElementChild?.contains(title)).toBe(true);
+    expect(before(title, intro)).toBe(true);
+    expect(before(intro, mode)).toBe(true);
+    expect(before(mode, screen)).toBe(true);
     const form = m.getByTestId('calibration-form');
-    expect(screen.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(before(screen, form)).toBe(true);
     const details = form.closest('details');
     if (details === null) throw new Error('the form is not in a details element');
     expect(details.open).toBe(false);
@@ -404,18 +412,6 @@ describe('the Playground in device mode (Req 18.2, 18.3)', () => {
     expect(intro.split(/(?<=\.)\s+/)).toHaveLength(2);
     expect(intro).toMatch(/every component of the skeleton, on one page, with the Simulator/i);
     expect(intro).toMatch(/third app/);
-  });
-
-  it('keeps Start first on a phone and puts the title after the sighting screen (Req 18.11)', async () => {
-    const { m } = deviceSetup();
-    await m.settle();
-    const page = m.getByTestId('playground');
-    const title = page.querySelector('h1');
-    expect(title?.textContent).toBe('Alidade skeleton · Playground');
-    const screen = m.getByTestId('sighting-screen');
-    expect(
-      screen.compareDocumentPosition(title as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).not.toBe(0);
   });
 
   it('tells the reader how to try a bearing, above the Simulator block and only in simulator mode', async () => {

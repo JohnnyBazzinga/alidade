@@ -112,6 +112,7 @@ import {
   reviewerPathTitle,
   reviewerStepCount,
   sightingGuidance,
+  sightingStillToSend,
   reviewerStep,
   smokeStateCaption,
 } from './math/texts';
@@ -949,6 +950,27 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
     reviewerStep,
     (_args, result) => {
       expect(result).toMatch(/^(?:Step [1-9] of [4-8]|Done) · /);
+    },
+  ),
+  hostileEntry(
+    'sightingStillToSend',
+    fc.tuple(
+      fc.array(
+        fc.record({
+          id: hostileString(),
+          name: hostileString(),
+          sightings: hostileNumber(),
+          waiting: hostileNumber(),
+          located: fc.boolean(),
+          inLocated: fc.boolean(),
+        }),
+        { maxLength: 4 },
+      ),
+      hostileString(),
+    ),
+    sightingStillToSend,
+    (_args, result) => {
+      expect(typeof result).toBe('boolean');
     },
   ),
   // --- the formatters of the screens (task 13.3) ---

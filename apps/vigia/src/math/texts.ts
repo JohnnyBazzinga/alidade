@@ -214,6 +214,20 @@ export function reviewerStep(posts: readonly PostState[], currentId: string): st
   return `${step(posts.length + 1)} · Send this sighting to the phone at ${name(other)}`;
 }
 
+/**
+ * Whether the sighting of the post `currentId` still has to go to another post (Req 22.19 (i),
+ * amended 2026-12-01). With a position on some phone, a post other than that phone whose sighting
+ * it does not hold; with no position anywhere, any post that has sighted. The same rule as the
+ * step line's (f4), over the same state. Total over any input.
+ */
+export function sightingStillToSend(posts: readonly PostState[], currentId: string): boolean {
+  const here = posts.find((p) => p.id === currentId);
+  if (here === undefined || countOf(here.sightings) === 0) return false;
+  const holder = posts.find((p) => p.located);
+  if (holder === undefined) return true;
+  return holder.id !== here.id && here.inLocated !== true;
+}
+
 /** In the first view of a Fix, where the limits note is in full under "Details and limits" (Req 6.12, 16.1). */
 export const COMPASS_ONE_LINE_TEXT = 'Phone compasses are off by several degrees.';
 

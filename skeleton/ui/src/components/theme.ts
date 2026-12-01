@@ -71,6 +71,9 @@ export const NUMERIC_FONT_STACK = `var(--alidade-font-numeric, ${SYSTEM_MONO})`;
 /** Mira's large numerals and titles (Req 22.16); the body font in every other theme. */
 export const DISPLAY_FONT_STACK = `var(--alidade-font-display, ${SYSTEM_SANS})`;
 
+/** The size of a sentence on Mira's screens (Req 22.20): the dial's intro, the tiles' words. */
+export const MIRA_NOTE_PX = 15;
+
 export const SIZES = {
   /** Numerals. */
   numeralPx: 32,

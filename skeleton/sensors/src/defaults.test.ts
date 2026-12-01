@@ -14,6 +14,7 @@ describe('default parameters (Req 10.1)', () => {
     expect(defaults.MIN_SAMPLE_COUNT).toBe(10);
     expect(defaults.SAMPLE_STALENESS_MS).toBe(500);
     expect(defaults.POSITION_STALENESS_MS).toBe(30_000);
+    expect(defaults.POSITION_QUIET_MS).toBe(10_000);
     expect(defaults.COARSE_LOCATION_LIMIT_M).toBe(100);
     expect(defaults.LISTENING_TIMEOUT_MS).toBe(3000);
     expect(defaults.POSITION_TIMEOUT_MS).toBe(30_000);

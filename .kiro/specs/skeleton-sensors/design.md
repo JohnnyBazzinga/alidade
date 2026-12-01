@@ -1101,6 +1101,16 @@ own `ListenerSet`, and every delivery goes through it (D22, Req 11.11).
   `position_timeout` (Req 7.6), and any other code `position_unavailable`;
 - each Result settles every waiting start, clears the position timer, and goes to the listeners;
 - a `permission_denied` error also clears the watch and marks positions stopped (D21).
+- the quiet timer (Req 7.11, added 2026-12-01): set with the watch for `POSITION_QUIET_MS` and set
+  afresh by each reading; when it fires and no ask is pending, the Adapter calls
+  `geolocation.getCurrentPosition(onAskReading, onAskError, { enableHighAccuracy: true,
+  maximumAge: 0, timeout: POSITION_QUIET_MS })` inside the same guard as every browser call (a
+  throw is a refused ask). `onAskReading` is `onReading`, so the fix is stamped by the Clock when
+  the callback fires; `onAskError` delivers nothing and sets the quiet timer afresh, except for
+  code `1`, which ends the asking for this watch. Each watch has an epoch; a callback of an
+  earlier epoch (an ask that answers after `stop()`) is dropped. `stop()` and a denial clear the
+  timer with the watch. Nothing in the Simulator uses it: the Simulator source takes no
+  `BrowserEnvironment`.
 
 `stop()` removes every listener added, clears the watch and both timers, and settles any pending
 start with `sensor_unavailable` (Req 11.9). A later start is a restart.

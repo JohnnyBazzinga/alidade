@@ -353,6 +353,36 @@ describe('the next step after one sighting (Req 22.18)', () => {
     expect(s.calls).toEqual(['sight']);
   });
 
+  // Req 22.24 (added 2026-12-01, the judges' list part 4, item 2): a phone with no sighting of its
+  // own is offered neither the schematic nor the send, which would return the sighting to its maker.
+  it('shows neither "Where to sight from next" nor "Send this sighting" when every sighting was received; "Sight it from here" is the one step', () => {
+    const s = show([receivedOnly(postsIncident(['west']))]);
+    expect(s.queryByTestId('advice')).toBeNull();
+    expect(s.getByTestId('smoke-screen').textContent).not.toContain('Where to sight from next');
+    expect(s.queryByRole('button', { name: 'Send this sighting' })).toBeNull();
+    const cards = [...s.getByTestId('next-step').querySelectorAll<HTMLButtonElement>('button')];
+    expect(cards.map((c) => c.getAttribute('aria-label'))).toEqual(['Sight it from here']);
+  });
+
+  it('keeps the schematic when a sighting was taken on this phone, beside a received one', () => {
+    const mixed = postsIncident(['west', 'east']);
+    const hiddenSecond: Incident = {
+      ...mixed,
+      entries: mixed.entries.map((e, i) =>
+        i === 0
+          ? e
+          : {
+              ...e,
+              hidden: true,
+              sighting: { ...e.sighting, origin: 'received' as const, receivedUtcMs: 1 },
+            },
+      ),
+    };
+    const s = show([hiddenSecond]);
+    expect(s.getByTestId('advice').textContent).toContain('Where to sight from next');
+    expect(s.getByRole('button', { name: 'Ask someone at another viewpoint' })).toBeTruthy();
+  });
+
   it('keeps the sighter\u2019s cards when one sighting was taken on this phone, even beside a received one', () => {
     const mixed = postsIncident(['west', 'east']);
     const incident: Incident = {

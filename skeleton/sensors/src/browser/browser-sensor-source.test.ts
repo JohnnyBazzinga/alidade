@@ -403,6 +403,147 @@ describe('browser Adapter: positions (Req 7.1, 7.2, 7.6)', () => {
   });
 });
 
+// Req 7.11 (added 2026-12-01, the judges' list part 4, item 5; Device check 6): a phone that stands
+// still may get no callback from `watchPosition`, so a silent watch is asked once for a reading.
+describe('browser Adapter: a phone that stands still (Req 7.11)', () => {
+  const ASK_OPTIONS = { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 };
+
+  it('asks nothing before 10 000 ms of silence, then once, with high accuracy and no cached reading', () => {
+    const { env, source } = setup();
+    void source.startPosition();
+    env.advance(9999);
+    expect(env.count('getCurrentPosition')).toBe(0);
+    env.advance(1);
+    expect(env.count('getCurrentPosition')).toBe(1);
+    expect(env.askOptions).toEqual([ASK_OPTIONS]);
+  });
+
+  it('delivers the answer as any fix: stamped when its callback fires, to the listeners and the waiting start', async () => {
+    const { env, source, fixes } = setup();
+    const start = source.startPosition();
+    env.advance(10_700);
+    env.answerAsks(30, -40, 12);
+    const fix = expectOk(await start);
+    expect(fix.timeUtcMs).toBe(env.nowUtcMs);
+    expect(fix.reportedAccuracyM).toBe(12);
+    expect(fixes).toEqual([{ ok: true, value: fix }]);
+  });
+
+  it('makes no second ask while one is pending', () => {
+    const { env, source } = setup();
+    void source.startPosition();
+    env.advance(120_000);
+    expect(env.count('getCurrentPosition')).toBe(1);
+    expect(env.pendingAsks).toBe(1);
+  });
+
+  it('counts the quiet time from each reading: a reading of the watch puts the ask back', () => {
+    const { env, source } = setup();
+    void source.startPosition();
+    env.advance(9000);
+    env.deliverPosition(30, -40, 12);
+    env.advance(9999);
+    expect(env.count('getCurrentPosition')).toBe(0);
+    env.advance(1);
+    expect(env.count('getCurrentPosition')).toBe(1);
+  });
+
+  it('asks again 10 000 ms after an answer, once in each quiet period', () => {
+    const { env, source } = setup();
+    void source.startPosition();
+    for (let period = 1; period <= 3; period += 1) {
+      env.advance(10_000);
+      expect(env.count('getCurrentPosition')).toBe(period);
+      env.answerAsks(30, -40, 12);
+    }
+  });
+
+  it('a refused or timed-out ask changes nothing: no fix, no failure, the start still waits, and the quiet period begins again', async () => {
+    for (const code of [2, 3]) {
+      const { env, source, fixes } = setup();
+      const first = track(source.startPosition());
+      env.advance(10_000);
+      env.failAsks(code);
+      await flush();
+      expect(fixes).toEqual([]);
+      expect(first.settled()).toBe(false);
+      env.advance(9999);
+      expect(env.count('getCurrentPosition')).toBe(1);
+      env.advance(1);
+      expect(env.count('getCurrentPosition')).toBe(2);
+    }
+  });
+
+  it('keeps the last fix and its time when a later ask is refused', () => {
+    const { env, source, fixes } = setup();
+    void source.startPosition();
+    env.deliverPosition(30, -40, 12);
+    const stampedUtcMs = env.nowUtcMs;
+    env.advance(10_000);
+    env.failAsks(3);
+    expect(fixes).toHaveLength(1);
+    expect(fixes[0]).toMatchObject({ ok: true, value: { timeUtcMs: stampedUtcMs } });
+  });
+
+  it('asks no more after a denial of the ask, while the watch lasts', () => {
+    const { env, source } = setup();
+    void source.startPosition();
+    env.advance(10_000);
+    env.failAsks(1);
+    env.advance(120_000);
+    expect(env.count('getCurrentPosition')).toBe(1);
+  });
+
+  it('is not started by orientation alone', () => {
+    const { env, source } = setup();
+    void source.startOrientation();
+    env.advance(120_000);
+    expect(env.count('getCurrentPosition')).toBe(0);
+  });
+
+  it('stops with the watch: after stop() and after a denial of the watch nothing is asked, and a late answer is dropped', async () => {
+    const stopped = setup();
+    void stopped.source.startPosition();
+    stopped.env.advance(10_000);
+    stopped.source.stop();
+    expect(stopped.env.liveTimers).toBe(0);
+    stopped.env.answerAsks(30, -40, 12);
+    await flush();
+    expect(stopped.fixes).toEqual([]);
+    stopped.env.advance(120_000);
+    expect(stopped.env.count('getCurrentPosition')).toBe(1);
+
+    const denied = setup();
+    const start = denied.source.startPosition();
+    denied.env.deliverPositionError(1);
+    await start;
+    denied.env.advance(120_000);
+    expect(denied.env.count('getCurrentPosition')).toBe(0);
+    expect(denied.env.liveTimers).toBe(0);
+  });
+
+  it('drops the late answer of an earlier watch when the watch was restarted', () => {
+    const { env, source, fixes } = setup();
+    void source.startPosition();
+    env.advance(10_000);
+    source.stop();
+    void source.startPosition();
+    env.answerAsks(30, -40, 12);
+    expect(fixes).toEqual([]);
+  });
+
+  it('survives a getCurrentPosition that throws: nothing is delivered, the watch goes on, and it asks again later', () => {
+    const { env, source, fixes } = setup({ throwOn: ['getCurrentPosition'] });
+    void source.startPosition();
+    env.advance(10_000);
+    expect(env.count('getCurrentPosition')).toBe(1);
+    expect(fixes).toEqual([]);
+    expect(env.liveWatches).toBe(1);
+    env.advance(10_000);
+    expect(env.count('getCurrentPosition')).toBe(2);
+  });
+});
+
 describe('browser Adapter: plain data (Req 1.5)', () => {
   it('hands out only plain objects, never a browser event', () => {
     const { env, source, samples, resets, fixes } = setup();

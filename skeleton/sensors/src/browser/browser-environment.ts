@@ -13,6 +13,16 @@ export interface GeolocationLike {
     options: { readonly enableHighAccuracy: boolean; readonly maximumAge: number },
   ): unknown;
   clearWatch(watchId: unknown): void;
+  /** One reading on demand (Req 7.11): asked once when a watch has been silent for too long. */
+  getCurrentPosition(
+    onReading: (position: unknown) => void,
+    onError: (error: unknown) => void,
+    options: {
+      readonly enableHighAccuracy: boolean;
+      readonly maximumAge: number;
+      readonly timeout: number;
+    },
+  ): void;
 }
 
 export interface BrowserEnvironment {
@@ -82,6 +92,8 @@ export function browserEnvironment(): BrowserEnvironment {
             clearWatch: (watchId) => {
               if (typeof watchId === 'number') geolocation.clearWatch(watchId);
             },
+            getCurrentPosition: (onReading, onError, options) =>
+              geolocation.getCurrentPosition(onReading, onError, options),
           },
     setTimer: (callback, durationMs) => setTimeout(callback, durationMs),
     clearTimer: (handle) => {

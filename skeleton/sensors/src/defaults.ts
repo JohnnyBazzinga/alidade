@@ -20,6 +20,13 @@ export const SAMPLE_STALENESS_MS = 500;
 /** A Position fix may be at most 30 000 ms old when it is used. */
 export const POSITION_STALENESS_MS = 30_000;
 
+/**
+ * A position watch that has been silent for 10 000 ms is asked once for a reading (Req 7.11): the
+ * browser may call a watch back only when the position changes, and a fix is Stale after
+ * `POSITION_STALENESS_MS`.
+ */
+export const POSITION_QUIET_MS = 10_000;
+
 /** A reported accuracy above 100 m is a Coarse location (Req 7.4). */
 export const COARSE_LOCATION_LIMIT_M = 100;
 
