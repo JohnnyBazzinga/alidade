@@ -4,6 +4,7 @@
 
 import { greatCircleDistanceM } from '@alidade/core';
 import { describe, expect, it, vi } from 'vitest';
+import { createSceneWorkStore } from './scene-work';
 import { createMemoryStorage } from '../../adapters/storage';
 import { defaultParameters } from '../../math/parameters';
 import { sunAt } from '../../math/sun/sun-at';
@@ -125,7 +126,8 @@ describe('the noise-free copy of scene (a) (Req 13.6)', () => {
       await m.sight();
       if (i < 2) await m.nextSightTime();
     }
-    const read = storage.read();
+    // The slot holds every scene's work (Req 13.12, 2026-12-02): this scene's part is read.
+    const read = createSceneWorkStore(storage).storageFor('good-day').read();
     const stored = JSON.parse(read.ok && read.value !== null ? read.value : '{}') as {
       sights: { timeUtcMs: number; rawApparentAltitudeRad: number }[];
     };

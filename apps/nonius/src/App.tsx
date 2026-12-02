@@ -12,11 +12,13 @@ import {
   type BackView,
   type TapGuard,
 } from '@alidade/ui';
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EnvironmentProvider, type NoniusEnvironment } from './components/environment';
 import { FixScreen } from './components/FixScreen';
+import { FROZEN_NOT_SAVED_TEXT, FrozenGuardContext } from './components/frozen-sight';
 import { HowItWorks } from './components/HowItWorks';
 import { IndexErrorScreen } from './components/IndexErrorScreen';
+import { LOOK } from './components/look';
 import { MapScreen } from './components/MapScreen';
 import { PrimaryRowProvider } from './components/PrimaryAction';
 import { SightScreen } from './components/SightScreen';
@@ -103,11 +105,57 @@ function Shell({
   const currentTab: TabId = route.kind === 'tab' ? route.tab : route.back;
   const toTab = (tab: TabId) => setRoute({ kind: 'tab', tab });
 
+  // A frozen sight that is dropped is said on the screen that follows (Req 17.5, 2026-12-02): by
+  // Back on the Index error screen, and by the Simulator's Sight time, which makes a new Sight
+  // screen. The panes report whether their Session is frozen; nothing is saved by any of it.
+  const frozen = useRef(false);
+  const guard = useMemo(
+    () => ({
+      report: (isFrozen: boolean) => {
+        frozen.current = isFrozen;
+      },
+    }),
+    [],
+  );
+  const here = route.kind === 'tab' ? `tab:${route.tab}` : `${route.kind}:${sightKey ?? ''}`;
+  const [lostFrozenAt, setLostFrozenAt] = useState<string | null>(null);
+  const leaveTo = (tab: TabId) => {
+    if (frozen.current) {
+      frozen.current = false;
+      setLostFrozenAt(`tab:${tab}`);
+    }
+    toTab(tab);
+  };
+  const lastSightKey = useRef(sightKey);
+  const lostOnNext = useRef(false);
+  if (lastSightKey.current !== sightKey) {
+    // Read now: the new Sight screen reports its own Session as it mounts.
+    lostOnNext.current = frozen.current && route.kind === 'sight';
+    lastSightKey.current = sightKey;
+    frozen.current = false;
+  }
+  useEffect(() => {
+    setLostFrozenAt((at) => (at === here ? at : null));
+    frozen.current = false;
+  }, [here]);
+  useEffect(() => {
+    if (!lostOnNext.current) return;
+    lostOnNext.current = false;
+    setLostFrozenAt(here);
+  }, [here]);
+
   // The views that the phone's own Back closes (Req 17.1), each with its own control's handler:
   // the tabs register nothing, so a Back from a tab is the browser's. Nothing is saved by it: a
   // sight that is frozen and not captured is dropped as the screen's Back drops it (Req 17.2).
   const backViews: BackView[] =
-    route.kind === 'tab' ? [] : [{ key: route.kind, onBack: () => toTab(route.back) }];
+    route.kind === 'tab'
+      ? []
+      : [
+          {
+            key: route.kind,
+            onBack: () => (route.kind === 'index_error' ? leaveTo(route.back) : toTab(route.back)),
+          },
+        ];
   useBackViews(backViews);
 
   let content;
@@ -115,7 +163,7 @@ function Shell({
     content = <SightScreen key={sightKey ?? ''} onDone={() => toTab(route.back)} />;
   } else if (route.kind === 'index_error') {
     content = (
-      <IndexErrorScreen onDone={() => toTab(route.back)} onCancel={() => toTab(route.back)} />
+      <IndexErrorScreen onDone={() => toTab(route.back)} onCancel={() => leaveTo(route.back)} />
     );
   } else if (route.kind === 'how') {
     content = <HowItWorks onBack={() => toTab(route.back)} />;
@@ -177,9 +225,16 @@ function Shell({
           paddingBottom: 16,
         }}
       >
-        <PrimaryRowProvider value={primaryRow}>
-          <Fragment key={scopeKey ?? ''}>{content}</Fragment>
-        </PrimaryRowProvider>
+        {lostFrozenAt === here && (
+          <p data-testid="frozen-notice" role="status" style={{ ...LOOK.dim, marginBottom: 12 }}>
+            {FROZEN_NOT_SAVED_TEXT}
+          </p>
+        )}
+        <FrozenGuardContext.Provider value={guard}>
+          <PrimaryRowProvider value={primaryRow}>
+            <Fragment key={scopeKey ?? ''}>{content}</Fragment>
+          </PrimaryRowProvider>
+        </FrozenGuardContext.Provider>
       </main>
       <div
         ref={setPrimaryRow}

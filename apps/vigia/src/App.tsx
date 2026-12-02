@@ -17,6 +17,7 @@ import {
   COLOURS,
   TapGuardProvider,
   useMarkView,
+  type BackPage,
   type TapGuard,
 } from '@alidade/ui';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -100,6 +101,12 @@ export interface AppProps {
    * tap is taken, as in the tests of the screens.
    */
   readonly tapGuard?: TapGuard;
+  /**
+   * The history entries the views use (Req 22.20 (f), 2026-12-02): in the Simulator the page's own,
+   * which the shell hands in, while each simulated phone's page has none. Without it the
+   * environment's page is used.
+   */
+  readonly backPage?: BackPage;
 }
 
 type Route =
@@ -121,7 +128,11 @@ type Route =
        */
       readonly for?: string | null;
     }
-  | { readonly kind: 'sight' }
+  | {
+      readonly kind: 'sight';
+      /** The tab the Sight screen was opened from: Back returns to it (Req 22.20 (g4)). */
+      readonly back?: TabId;
+    }
   | {
       readonly kind: 'share';
       readonly sightingId: string;
@@ -350,9 +361,10 @@ function Shell({
   const viewsOf = (r: Route): BackView[] => {
     switch (r.kind) {
       case 'tab':
-        return [];
+        // A tab other than Smoke is a view: Back goes to the Smoke tab (Req 22.20 (g5)).
+        return r.tab === 'smoke' ? [] : [{ key: `tab:${r.tab}`, onBack: () => toTab('smoke') }];
       case 'sight':
-        return [{ key: 'sight', onBack: () => toTab('smoke') }];
+        return [{ key: 'sight', onBack: () => toTab(r.back ?? 'smoke') }];
       case 'share':
         return [{ key: 'share', onBack: () => closeShare(r) }];
       case 'inbox':
@@ -368,7 +380,7 @@ function Shell({
     content = (
       <SightScreen
         windShown={slot?.windShown ?? false}
-        onBack={() => toTab('smoke')}
+        onBack={() => toTab(route.back ?? 'smoke')}
         onAdded={(sightingId, line) =>
           setRoute({
             kind: 'tab',
@@ -426,7 +438,7 @@ function Shell({
   } else if (route.tab === 'map') {
     content = <MapScreen overlays={slot} />;
   } else if (route.tab === 'emergency') {
-    content = <EmergencyScreen onSight={() => setRoute({ kind: 'sight' })} />;
+    content = <EmergencyScreen onSight={() => setRoute({ kind: 'sight', back: 'emergency' })} />;
   } else {
     content = (
       <SmokeScreen
@@ -532,11 +544,12 @@ export function App({
   phoneInHand,
   scopeKey,
   tapGuard,
+  backPage,
 }: AppProps) {
   return (
     <EnvironmentProvider value={environment}>
       <StoreProvider value={store}>
-        <BackHistoryProvider page={environment.page}>
+        <BackHistoryProvider page={backPage ?? environment.page}>
           <TapGuardProvider guard={tapGuard}>
             <Shell
               hasDeviceOrientation={hasDeviceOrientation}

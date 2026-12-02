@@ -35,7 +35,12 @@ import { createNetworkGate, type FetchLike } from './adapters/network-gate';
 import { createPage } from './adapters/page-address';
 import { createQrEncoder } from './adapters/qr-encoder';
 import { createRandom } from './adapters/random';
-import { createStorageFromHost } from './adapters/storage';
+import {
+  createInboxKeep,
+  createSessionKeeperFromHost,
+  createStorageFromHost,
+  WAITING_KEY,
+} from './adapters/storage';
 import { createManualTransport } from './adapters/transport/manual-transport';
 import type { SightingSource, TileSourceNote, VigiaEnvironment } from './components/environment';
 import { Root } from './components/Root';
@@ -133,11 +138,14 @@ function build(): void {
     ...(tiles.note === undefined ? {} : { tileSourceNote: tiles.note }),
   };
   const page = createPage(location, history, window);
+  const keeper = createSessionKeeperFromHost(globalThis);
   const deviceEnvironment: VigiaEnvironment = {
     ...shared,
     mode: 'device',
     clock: systemClock,
     storage: createStorageFromHost(globalThis),
+    // The codes waiting in the Inbox survive a reload of the tab (Req 10.3, 2026-12-02).
+    inboxKeep: createInboxKeep(keeper, WAITING_KEY),
     page,
     transport: createManualTransport({ present: () => undefined }),
     peers: [],
@@ -162,6 +170,9 @@ function build(): void {
         base: shared,
         sessionParameters,
         sensorOptions,
+        // The Simulator keeps its work for a reload (Req 17.12) and uses the page's history (22.20 (f)).
+        keeper,
+        history: page,
       }}
     />,
   );

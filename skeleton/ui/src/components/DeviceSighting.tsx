@@ -63,6 +63,8 @@ export interface DeviceSightingProps {
   readonly intro?: ReactNode;
   /** Flow layout: an element that takes the current action (Req 13.20); `null` while not attached. */
   readonly actionHost?: HTMLElement | null;
+  /** The digital zoom control of the screen (Req 12.12); off by default. */
+  readonly zoomControl?: boolean;
   /** The application's icon for a control, by its id. */
   readonly controlIcons?: Readonly<Partial<Record<string, IconName>>>;
 }
@@ -146,6 +148,7 @@ export function DeviceSighting(props: DeviceSightingProps) {
       {...(props.idleImage === undefined ? {} : { idleImage: props.idleImage })}
       {...(props.intro === undefined ? {} : { intro: props.intro })}
       {...(props.actionHost === undefined ? {} : { actionHost: props.actionHost })}
+      {...(props.zoomControl === true ? { zoomControl: true } : {})}
       {...(props.controlIcons === undefined ? {} : { controlIcons: props.controlIcons })}
       renderImage={(_layout, frozen) => <CameraImage stream={stream} frozen={frozen} fit="cover" />}
     />

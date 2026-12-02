@@ -16,7 +16,11 @@ import { createPage } from './adapters/page-address';
 import { createQrEncoder, type QrMatrix } from './adapters/qr-encoder';
 import { createRandom, MAX_BYTES_PER_CALL } from './adapters/random';
 import {
+  createInboxKeep,
+  createMemorySessionKeeper,
   createMemoryStorage,
+  createSessionKeeper,
+  createSessionKeeperFromHost,
   createStorage,
   createStorageFromHost,
   type StorageLike,
@@ -1615,6 +1619,108 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
         { ok: true, value: undefined },
         { ok: true, value: null },
       ]);
+    },
+  ),
+  hostileEntry(
+    'createSessionKeeper',
+    fc.tuple(fc.constantFrom('ok', 'throws'), hostileString(), hostileString()),
+    (mode, key, text) => {
+      const items = new Map<string, string>();
+      const storage: StorageLike = {
+        getItem: (k) => {
+          if (mode === 'throws') throw new Error(text);
+          return items.get(k) ?? null;
+        },
+        setItem: (k, value) => {
+          if (mode === 'throws') throw new Error(text);
+          items.set(k, value);
+        },
+        removeItem: (k) => {
+          if (mode === 'throws') throw new Error(text);
+          items.delete(k);
+        },
+      };
+      const made = createSessionKeeper(storage);
+      const wrote = made.write(key, text);
+      const read = made.read(key);
+      made.remove(key);
+      return { wrote, read, after: made.read(key) };
+    },
+    ([mode, , text], result) => {
+      const r = result as { wrote: boolean; read: string | null; after: string | null };
+      expect(r.wrote).toBe(mode === 'ok');
+      expect(r.read).toBe(mode === 'ok' ? text : null);
+      expect(r.after).toBeNull();
+    },
+  ),
+  hostileEntry(
+    'createMemorySessionKeeper',
+    fc.tuple(hostileString(), hostileString()),
+    (key, text) => {
+      const made = createMemorySessionKeeper();
+      made.write(key, text);
+      const read = made.read(key);
+      made.remove(key);
+      return [read, made.read(key)];
+    },
+    ([, text], result) => {
+      expect(result).toEqual([text, null]);
+    },
+  ),
+  hostileEntry(
+    'createSessionKeeperFromHost',
+    fc.tuple(fc.constantFrom('ok', 'throws', 'missing', 'null', 'not-a-storage'), hostileString()),
+    (mode, text) => {
+      const items = new Map<string, string>();
+      const storage: StorageLike = {
+        getItem: (key) => items.get(key) ?? null,
+        setItem: (key, value) => void items.set(key, value),
+        removeItem: (key) => void items.delete(key),
+      };
+      const host =
+        mode === 'throws'
+          ? Object.defineProperty({}, 'sessionStorage', {
+              get: () => {
+                throw new Error(text);
+              },
+            })
+          : mode === 'missing'
+            ? {}
+            : mode === 'null'
+              ? { sessionStorage: null }
+              : mode === 'not-a-storage'
+                ? { sessionStorage: { getItem: 7 } }
+                : { sessionStorage: storage };
+      const made = createSessionKeeperFromHost(
+        host as Parameters<typeof createSessionKeeperFromHost>[0],
+      );
+      made.write('k', text);
+      return { read: made.read('k'), held: [...items.values()] };
+    },
+    ([mode, text], result) => {
+      const r = result as { read: string | null; held: string[] };
+      expect(r.read).toBe(text);
+      expect(r.held).toEqual(mode === 'ok' ? [text] : []);
+    },
+  ),
+  hostileEntry(
+    'createInboxKeep',
+    fc.tuple(hostileString(), hostileString()),
+    (text, code) => {
+      const keeper = createMemorySessionKeeper();
+      keeper.write('k', text);
+      const keep = createInboxKeep(keeper, 'k');
+      const before = keep.read();
+      keep.write([code]);
+      const after = keep.read();
+      keep.write([]);
+      return { before, after, cleared: keeper.read('k') };
+    },
+    ([, code], result) => {
+      const r = result as { before: string[]; after: string[]; cleared: string | null };
+      expect(r.before.every((c) => typeof c === 'string')).toBe(true);
+      expect(r.after).toEqual([code]);
+      expect(r.cleared).toBeNull();
     },
   ),
   hostileAsyncEntry(

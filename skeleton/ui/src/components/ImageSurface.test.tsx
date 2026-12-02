@@ -212,3 +212,38 @@ describe('ImageSurface, the camera’s frame (Req 22.10)', () => {
     expect(children.indexOf(layer)).toBeLessThan(children.indexOf(getByTestId('reticle')));
   });
 });
+
+// Req 12.12 (added 2026-12-02): the zoom scales the image about the centre, leaves the Reticle, and
+// is applied once to the layout that a tap is read with.
+describe('ImageSurface with a zoom factor (Req 12.12)', () => {
+  it('gives its children the layout at 1× and scales them about the centre, not the Reticle', () => {
+    const { surface, getByTestId } = setup({ zoomFactor: 2 });
+    const scaled = getByTestId('child').closest('[data-part="zoom"]') as HTMLElement | null;
+    expect(scaled).not.toBeNull();
+    expect(scaled?.style.transform).toBe('scale(2)');
+    expect(scaled?.style.transformOrigin).toBe('50% 50%');
+    expect(surface.dataset.zoom).toBe('2');
+    // The Reticle is not inside what scales.
+    expect(scaled?.contains(getByTestId('reticle'))).toBe(false);
+  });
+
+  it('draws nothing around the children at 1×', () => {
+    const { surface, getByTestId } = setup();
+    expect(getByTestId('child').closest('[data-part="zoom"]')).toBeNull();
+    expect(surface.dataset.zoom).toBe('1');
+  });
+
+  it('reports its layout at 1×, and a tap with the layout at the zoom', () => {
+    const layouts: (number | null)[] = [];
+    const { surface, onMark } = setup({
+      frozen: true,
+      zoomFactor: 4,
+      onLayout: (l) => void layouts.push(l?.zoomFactor ?? null),
+    });
+    expect(layouts.at(-1)).toBe(1);
+    fireEvent.pointerDown(surface, { pointerId: 1, clientX: 295, clientY: 422 });
+    fireEvent.pointerUp(surface, { pointerId: 1, clientX: 295, clientY: 422 });
+    expect(onMark.mock.calls[0]?.[1].zoomFactor).toBe(4);
+    expect(onMark.mock.calls[0]?.[1].displayedHeightPx).toBe(4 * 844);
+  });
+});

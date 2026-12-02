@@ -245,3 +245,52 @@ describe('SimulatorPanel (Req 17.4 to 17.7, 17.10, 17.11)', () => {
     expect(m.getByRole('alert').textContent).toBe(msg.whatHappened + msg.whatToDo);
   });
 });
+
+// Req 12.12 (added 2026-12-02): the zoom control is off by default; an application that asks has it
+// on the panel's Sight screen, and a change of `zoomResetKey` (the screen closed) brings it to 1×.
+describe('SimulatorPanel zoom (Req 12.12)', () => {
+  function zoomPanel(over: { zoomControl?: boolean; zoomResetKey?: number } = {}) {
+    const timer = new FakeTimer();
+    const observer = fakeObserver({ widthPx: 390, heightPx: 844 });
+    const element = (extra: { zoomControl?: boolean; zoomResetKey?: number }) => (
+      <SimulatorPanel
+        catalogue={CATALOGUE}
+        timer={timer}
+        parameters={PARAMETERS}
+        sensorOptions={OPTIONS}
+        tapSigmaPx={1}
+        initialSceneId="steady"
+        observe={observer.observe}
+        onSession={() => undefined}
+        {...extra}
+      />
+    );
+    const utils = render(element(over));
+    return {
+      ...utils,
+      again: (extra: { zoomControl?: boolean; zoomResetKey?: number }) =>
+        utils.rerender(element(extra)),
+    };
+  }
+
+  it('shows no zoom control unless asked', () => {
+    const m = zoomPanel();
+    expect(within(m.container).queryByTestId('zoom-control')).toBeNull();
+  });
+
+  it('shows it when asked, scales the Scene image, and goes back to 1× with a new reset key', async () => {
+    const m = zoomPanel({ zoomControl: true, zoomResetKey: 0 });
+    // The image, and so the control, are there once Start has been pressed.
+    await act(async () => {
+      fireEvent.click(m.container.querySelector('[data-control="start"]') as HTMLElement);
+      for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    });
+    const control = () => within(m.container).getByTestId('zoom-control');
+    fireEvent.click(control());
+    expect(control().textContent).toBe('2×');
+    expect(m.container.querySelector('[data-part="zoom"]')).not.toBeNull();
+    m.again({ zoomControl: true, zoomResetKey: 1 });
+    expect(control().textContent).toBe('1×');
+    expect(m.container.querySelector('[data-part="zoom"]')).toBeNull();
+  });
+});

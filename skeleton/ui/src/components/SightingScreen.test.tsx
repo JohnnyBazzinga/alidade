@@ -332,3 +332,126 @@ describe('the Screen angle (Req 13.9)', () => {
     expect(queryAllByRole('alert')).toHaveLength(0);
   });
 });
+
+// Req 12.12 (added 2026-12-02): the zoom control of the Sight screen.
+describe('SightingScreen zoom (Req 12.12)', () => {
+  function zoomScreen(session: Session, over: { zoomControl?: boolean } = { zoomControl: true }) {
+    const onAction = vi.fn();
+    const utils = render(
+      <SightingScreen
+        session={session}
+        parameters={PARAMETERS}
+        onRequestPermission={vi.fn()}
+        onAction={onAction}
+        sourceSize={{ widthSourcePx: 720, heightSourcePx: 1280 }}
+        fit="cover"
+        calibration={FIXTURE_CALIBRATION}
+        tapSigmaPx={1}
+        observe={fakeObserver({ widthPx: 390, heightPx: 844 }).observe}
+        renderImage={(layout) => (
+          <div data-testid="image">{layout === null ? 'no layout' : 'image'}</div>
+        )}
+        {...over}
+      />,
+    );
+    const q = within(utils.container);
+    const zoom = () => q.queryByTestId('zoom-control');
+    const press = () => fireEvent.click(q.getByTestId('zoom-control'));
+    return { ...utils, q, onAction, zoom, press };
+  }
+
+  it('is off by default: no control, and the image is not scaled', () => {
+    const { zoom, container } = zoomScreen(sessionInState('live', 'bearing').session, {});
+    expect(zoom()).toBeNull();
+    expect(container.querySelector('[data-part="zoom"]')).toBeNull();
+  });
+
+  it('shows the factor and cycles 1× → 2× → 4× → 1×, naming the factor shown', () => {
+    const { zoom, press } = zoomScreen(sessionInState('live', 'bearing').session);
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      seen.push(`${zoom()?.textContent}|${zoom()?.getAttribute('aria-label')}`);
+      press();
+    }
+    expect(seen).toEqual(['1×|Zoom 1×', '2×|Zoom 2×', '4×|Zoom 4×', '1×|Zoom 1×']);
+  });
+
+  it('scales the image about the centre by the factor shown, and the Reticle stays', () => {
+    const { press, container, q } = zoomScreen(sessionInState('live', 'bearing').session);
+    press();
+    press();
+    expect((container.querySelector('[data-part="zoom"]') as HTMLElement).style.transform).toBe(
+      'scale(4)',
+    );
+    expect(container.querySelector('[data-part="zoom"]')?.contains(q.getByTestId('reticle'))).toBe(
+      false,
+    );
+  });
+
+  it('a tap on the control is not a Mark', () => {
+    const { press, onAction } = zoomScreen(sessionInState('frozen', 'bearing').session);
+    press();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('a Mark at 2× carries the layout at 2×, so that the tap is the scene point it covers', () => {
+    const { press, onAction, q } = zoomScreen(sessionInState('frozen', 'bearing').session);
+    press();
+    const surface = q.getByTestId('image-surface');
+    fireEvent.pointerDown(surface, { pointerId: 1, clientX: 295, clientY: 422 });
+    fireEvent.pointerUp(surface, { pointerId: 1, clientX: 295, clientY: 422 });
+    const action = onAction.mock.calls.find((c) => c[0].kind === 'mark')?.[0];
+    expect(action.layout.zoomFactor).toBe(2);
+    expect(action.point).toEqual({ xPx: 295, yPx: 422 });
+  });
+
+  it('keeps the factor through Freeze and Back to live, and is 1× when the screen opens again', () => {
+    const live = zoomScreen(sessionInState('live', 'bearing').session);
+    live.press();
+    expect(live.zoom()?.textContent).toBe('2×');
+    live.rerender(
+      <SightingScreen
+        session={sessionInState('frozen', 'bearing').session}
+        parameters={PARAMETERS}
+        onRequestPermission={vi.fn()}
+        onAction={vi.fn()}
+        sourceSize={{ widthSourcePx: 720, heightSourcePx: 1280 }}
+        fit="cover"
+        calibration={FIXTURE_CALIBRATION}
+        tapSigmaPx={1}
+        observe={fakeObserver({ widthPx: 390, heightPx: 844 }).observe}
+        renderImage={(layout) => (
+          <div data-testid="image">{layout === null ? 'no layout' : 'image'}</div>
+        )}
+        zoomControl
+      />,
+    );
+    expect(live.zoom()?.textContent).toBe('2×');
+    expect(
+      (live.container.querySelector('[data-part="zoom"]') as HTMLElement).style.transform,
+    ).toBe('scale(2)');
+    live.unmount();
+    const again = zoomScreen(sessionInState('live', 'bearing').session);
+    expect(again.zoom()?.textContent).toBe('1×');
+  });
+
+  it('is shown on the docked layout and on the dial lens too', () => {
+    const docked = render(
+      <SightingScreen
+        session={sessionInState('live', 'bearing').session}
+        parameters={PARAMETERS}
+        onRequestPermission={vi.fn()}
+        onAction={vi.fn()}
+        sourceSize={{ widthSourcePx: 720, heightSourcePx: 1280 }}
+        fit="cover"
+        calibration={FIXTURE_CALIBRATION}
+        tapSigmaPx={1}
+        observe={fakeObserver({ widthPx: 390, heightPx: 844 }).observe}
+        renderImage={() => <div />}
+        layout="docked"
+        zoomControl
+      />,
+    );
+    expect(within(docked.container).queryByTestId('zoom-control')).not.toBeNull();
+  });
+});

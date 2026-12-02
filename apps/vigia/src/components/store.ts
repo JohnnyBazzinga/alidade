@@ -181,7 +181,10 @@ function errorNameOf(error: unknown): string | undefined {
 }
 
 export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
-  const { parameters, storage, clock, timer, page, transport, mode } = environment;
+  const { parameters, storage, clock, timer, page, transport, mode, inboxKeep } = environment;
+  // What the saved state holds: the phone's own storage holds device smokes only, never a
+  // simulated one (Req 4.17); a simulated phone's, which never leaves the page, holds what it has.
+  const stored = mode === 'simulation' ? 'any' : 'device';
   const listeners = new Set<() => void>();
   let state: VigiaState = emptyState();
   let inbox: readonly InboxItem[] = [];
@@ -207,6 +210,11 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
   const notify = (): void => {
     snapshot = null;
     for (const listener of [...listeners]) listener();
+  };
+
+  /** The codes waiting in the Inbox are kept for a reload of the tab (Req 10.3, 2026-12-02). */
+  const keepInbox = (): void => {
+    inboxKeep?.write(inbox.map((i) => i.code));
   };
 
   const addNotice = (notice: ScreenNotice): void => {
@@ -236,7 +244,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
 
   const write = (): void => {
     if (!writable) return;
-    const written = storage.write(serialiseState(state, nowUtcMs));
+    const written = storage.write(serialiseState(state, nowUtcMs, stored));
     if (!written.ok) addNotice({ reason: 'storage_unavailable' });
   };
 
@@ -270,6 +278,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
       eraseAll();
       // "Every smoke and every sighting" includes the ones waiting in the Inbox (Req 4.19).
       inbox = [];
+      keepInbox();
       receiveFailure = null;
     } else if (changed) write();
     refreshOpen(false);
@@ -287,7 +296,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
       addNotice({ reason: 'storage_unavailable' });
       return;
     }
-    const parsed = parseStoredState(read.value, nowUtcMs, parameters);
+    const parsed = parseStoredState(read.value, nowUtcMs, parameters, stored);
     if (!parsed.ok) {
       writable = false;
       addNotice({ reason: 'storage_unavailable' });
@@ -331,6 +340,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
     if (held !== undefined) return ok(held);
     const item: InboxItem = { code, sighting: decoded.value, arrivedUtcMs: nowUtcMs };
     inbox = [...inbox, item];
+    keepInbox();
     return ok(item);
   };
 
@@ -410,6 +420,12 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
         write();
       }
       refreshOpen(true);
+      // The codes that were waiting before a reload of the tab are waiting again; one that does not
+      // decode is dropped without a word. This is no arrival: the sheet is not opened by it.
+      if (inboxKeep !== undefined) {
+        for (const code of inboxKeep.read()) receive(code);
+        keepInbox();
+      }
       tick = timer.start(onTick, parameters.expiryCheckIntervalMs);
       stops.push(page.onFragmentChange(handleFragment));
       stops.push(
@@ -520,6 +536,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
       );
       if (!result.ok) return result;
       inbox = inbox.filter((i) => i !== item);
+      keepInbox();
       for (const notice of result.value.notices) addNotice({ reason: notice.reason });
       const changed = result.value.state !== state;
       state = joinIfUnknown ? withoutEmptySmokes(result.value.state) : result.value.state;
@@ -537,6 +554,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
       const result = applyAction(state, { kind: 'joinIncident', item, nowUtcMs }, parameters);
       if (!result.ok) return result;
       inbox = inbox.filter((i) => i !== item);
+      keepInbox();
       for (const notice of result.value.notices) addNotice({ reason: notice.reason });
       state = result.value.state;
       write();
@@ -548,6 +566,7 @@ export function createVigiaStore(environment: VigiaEnvironment): VigiaStore {
       const kept = inbox.filter((i) => i.code !== code);
       if (kept.length === inbox.length) return;
       inbox = kept;
+      keepInbox();
       notify();
     },
     markShared(sightingId, channel) {

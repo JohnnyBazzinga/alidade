@@ -132,7 +132,16 @@ export interface SightingScreenProps {
    * bar of its own and ignores it.
    */
   readonly actionHost?: HTMLElement | null;
+  /**
+   * Shows the digital zoom (Req 12.12): one round button near the lens that shows the factor and
+   * takes the next, `1×`, `2×`, `4×`. Off by default: Nonius sights the Sun, a glare that zoom does
+   * not help. The factor is the screen's own state and is `1×` each time it opens.
+   */
+  readonly zoomControl?: boolean;
 }
+
+/** The digital zoom factors, in the order the control cycles through them (Req 12.12). */
+export const ZOOM_FACTORS = [1, 2, 4] as const;
 
 /** The idle image's height: in the middle part, which scrolls, so the budget is unchanged. */
 export const IDLE_IMAGE_HEIGHT = 'clamp(160px, 30svh, 260px)';
@@ -247,6 +256,10 @@ export function SightingScreen(props: SightingScreenProps) {
   const { session, parameters, onAction } = props;
   const docked = props.layout === 'docked';
   const [otherWays, setOtherWays] = useState(false);
+  // The zoom (Req 12.12): this screen's own state, kept through Freeze, gone with the screen.
+  const [zoomStep, setZoomStep] = useState(0);
+  const zoomOn = props.zoomControl === true;
+  const zoomFactor = zoomOn ? (ZOOM_FACTORS[zoomStep] ?? 1) : 1;
   // Mira's drawing of the docked layout (Req 22.17): the same parts, as a lens, a numeral, tiles.
   const dial = useActiveTheme().flags.dial;
   // The dial's bezel turns with the live azimuth on a true or magnetic north, and holds the last
@@ -386,9 +399,10 @@ export function SightingScreen(props: SightingScreenProps) {
     />
   );
 
-  const surface = (
+  const imageSurface = (
     <ImageSurface
       frozen={frozen}
+      zoomFactor={zoomFactor}
       sourceSize={props.sourceSize}
       fit={props.fit}
       mark={mark}
@@ -410,6 +424,42 @@ export function SightingScreen(props: SightingScreenProps) {
     >
       {(layout) => props.renderImage(layout, frozen)}
     </ImageSurface>
+  );
+  // Beside the surface, not in it: a tap on the control is not a Mark. At the bottom of the lens,
+  // where a round lens leaves the room.
+  const zoomButton = zoomOn && (
+    <button
+      type="button"
+      data-testid="zoom-control"
+      aria-label={`Zoom ${zoomFactor}×`}
+      onClick={() => setZoomStep((step) => (step + 1) % ZOOM_FACTORS.length)}
+      style={{
+        position: 'absolute',
+        left: '50%',
+        bottom: 10,
+        width: SIZES.touchPx,
+        height: SIZES.touchPx,
+        marginLeft: -SIZES.touchPx / 2,
+        boxSizing: 'border-box',
+        padding: 0,
+        borderRadius: '50%',
+        border: `1.5px solid ${ROLE_VARS.ink}`,
+        background: ROLE_VARS.raised,
+        color: ROLE_VARS.ink,
+        fontFamily: DISPLAY_FONT_STACK,
+        fontSize: 15,
+        fontWeight: 800,
+        cursor: 'pointer',
+      }}
+    >
+      {zoomFactor}×
+    </button>
+  );
+  const surface = (
+    <>
+      {imageSurface}
+      {zoomButton}
+    </>
   );
   const imageBox = (
     <div

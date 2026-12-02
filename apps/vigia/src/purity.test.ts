@@ -166,6 +166,7 @@ const SOURCES: readonly string[] = [
   'src/math/network/tile-setup.ts',
   'src/math/start-mode.ts',
   'src/components/simulation/simulated-phone.ts',
+  'src/components/simulation/simulator-session.ts',
   'src/components/simulation/SimulationShell.tsx',
   'src/components/Root.tsx',
   'src/main.tsx',

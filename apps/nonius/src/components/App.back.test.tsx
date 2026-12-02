@@ -124,6 +124,46 @@ describe('the Sight screen\u2019s Back saves nothing (Req 17.2)', () => {
   });
 });
 
+describe('the Index error screen\u2019s Back says what it dropped (Req 17.5, 2026-12-02)', () => {
+  it('the phone\u2019s Back with a sight frozen returns to the Sights tab with one line', async () => {
+    const m = mount();
+    fireEvent.click(m.q.getByRole('tab', { name: 'Sights' }));
+    fireEvent.click(m.q.getByRole('button', { name: /Measure the index error/ }));
+    await tick();
+    await act(async () =>
+      fireEvent.click(m.q.getByRole('button', { name: "Use this phone's location" })),
+    );
+    await tick();
+    const press = async (id: string) => {
+      const el = m.container.querySelector<HTMLElement>(`[data-control="${id}"]`);
+      if (el === null) throw new Error(`no control ${id}`);
+      await act(async () => fireEvent.click(el));
+    };
+    await press('start');
+    for (let at = 50; at <= 1500; at += 50) {
+      await act(async () => {
+        m.sensors.controls().advanceTo(SUN_SCRIPT.startUtcMs + at);
+        m.t.timer.advance(50);
+      });
+    }
+    await press('freeze');
+    expect(m.q.getByTestId('sighting-screen').dataset.state).toBe('frozen');
+    await userBack(m);
+    expect(m.q.getByTestId('sights-screen')).toBeTruthy();
+    expect(m.q.getByText('The frozen sight was not saved.')).toBeTruthy();
+  });
+
+  it('the phone\u2019s Back with nothing frozen says nothing', async () => {
+    const m = mount();
+    fireEvent.click(m.q.getByRole('tab', { name: 'Sights' }));
+    fireEvent.click(m.q.getByRole('button', { name: /Measure the index error/ }));
+    await tick();
+    await userBack(m);
+    expect(m.q.getByTestId('sights-screen')).toBeTruthy();
+    expect(m.q.queryByText('The frozen sight was not saved.')).toBeNull();
+  });
+});
+
 describe('Simulation mode (Req 17.4)', () => {
   it('uses a page that accepts no entry: nothing is pushed', async () => {
     const m = mount({

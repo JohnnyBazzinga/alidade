@@ -110,3 +110,60 @@ describe('every disclosure of the package uses Disclosure (Req 22.9)', () => {
     expect(found).toEqual([]);
   });
 });
+
+describe('Disclosure onOpenChange (Req 22.9, 23.7, 2026-12-02)', () => {
+  const toggle = (details: HTMLDetailsElement, open: boolean) =>
+    act(() => {
+      details.open = open;
+      fireEvent(details, new Event('toggle'));
+    });
+
+  it('is called when the user opens and closes it, with the new state', () => {
+    const seen: boolean[] = [];
+    const { container } = render(
+      <Disclosure summary="Other ways" onOpenChange={(open) => void seen.push(open)}>
+        <p>x</p>
+      </Disclosure>,
+    );
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    toggle(details, true);
+    toggle(details, false);
+    expect(seen).toEqual([true, false]);
+  });
+
+  it('is not called for the state it starts in, nor for a toggle event that changes nothing', () => {
+    const seen: boolean[] = [];
+    const { container } = render(
+      <Disclosure summary="Other ways" open onOpenChange={(open) => void seen.push(open)}>
+        <p>x</p>
+      </Disclosure>,
+    );
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    toggle(details, true);
+    expect(seen).toEqual([]);
+  });
+
+  it('follows a change of its open prop, so that an app can close it from its Back', () => {
+    const { container, rerender } = render(
+      <Disclosure summary="Other ways" open={false}>
+        <p>x</p>
+      </Disclosure>,
+    );
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    rerender(
+      <Disclosure summary="Other ways" open>
+        <p>x</p>
+      </Disclosure>,
+    );
+    expect(details.open).toBe(true);
+    expect(chevron(details.querySelector('summary'))).toBe('chevron-up');
+    rerender(
+      <Disclosure summary="Other ways" open={false}>
+        <p>x</p>
+      </Disclosure>,
+    );
+    expect(details.open).toBe(false);
+    expect(chevron(details.querySelector('summary'))).toBe('chevron-down');
+  });
+});

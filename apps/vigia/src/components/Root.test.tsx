@@ -5,6 +5,7 @@
 import { defaultSessionParameters } from '@alidade/ui';
 import { act, fireEvent, render, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { createMemorySessionKeeper, type SessionKeeper } from '../adapters/storage';
 import { smokeScenes } from '../math/scenes/smoke-scenes';
 import { SIMULATION_TEXT } from '../math/texts';
 import { createFakeEnvironment } from '../test-support/fake-environment';
@@ -18,7 +19,7 @@ const built = smokeScenes();
 if (!built.ok) throw new Error(built.reason);
 const SCENES = built.value;
 
-function mount(startMode: VigiaMode, hasDeviceOrientation = true) {
+function mount(startMode: VigiaMode, hasDeviceOrientation = true, keeper?: SessionKeeper) {
   const fake = createFakeEnvironment({ map: new FakeMapLibre() });
   const e = fake.environment;
   const utils = render(
@@ -42,6 +43,7 @@ function mount(startMode: VigiaMode, hasDeviceOrientation = true) {
         sessionParameters: defaultSessionParameters(),
         sensorOptions: SENSOR_OPTIONS,
         observe: fixedSize(390, 844),
+        ...(keeper === undefined ? {} : { keeper }),
       }}
     />,
   );
@@ -93,6 +95,25 @@ describe('the switch of mode (Req 17.1)', () => {
     await r.settle(() => fireEvent.click(to2));
     expect(r.queryByText(SIMULATION_TEXT)).toBeNull();
     expect(r.getByTestId('smoke-screen')).toBeTruthy();
+  });
+
+  it('the Simulator comes back as it was after "This phone" and "Simulator" again (Req 17.12)', async () => {
+    const keeper = createMemorySessionKeeper();
+    const r = mount('simulation', true, keeper);
+    await r.settle();
+    await r.settle(() =>
+      fireEvent.change(r.getByLabelText('Scene'), { target: { value: 'three-posts' } }),
+    );
+    await r.settle(() =>
+      fireEvent.change(r.getByLabelText('You hold the phone at'), { target: { value: 'side' } }),
+    );
+    await r.settle(() => fireEvent.click(r.getByTestId('data-tile')));
+    await r.settle(() => fireEvent.click(control(r).getByRole('button', { name: 'This phone' })));
+    expect(r.queryByText(SIMULATION_TEXT)).toBeNull();
+    await r.settle(() => fireEvent.click(r.getByTestId('data-tile')));
+    await r.settle(() => fireEvent.click(control(r).getByRole('button', { name: 'Simulator' })));
+    expect((r.getByLabelText('Scene') as HTMLSelectElement).value).toBe('three-posts');
+    expect((r.getByLabelText('You hold the phone at') as HTMLSelectElement).value).toBe('side');
   });
 
   it('has no control without DeviceOrientationEvent', async () => {

@@ -277,3 +277,7 @@ Criteria no test cites by number are listed with what covers them.
 | 23.3 | components/back-history (a deferred back; a refused push; a throwing handler; no provider), adapters/page/page-history (false on a refusal) |
 | 23.4 | components/back-history (dispose) |
 | 23.5 | components/back-history, adapters/page/page-history |
+
+| 12.12 | math/image-layout.zoom (by hand; fails without the zoom in the layout), math/image-layout.zoom.property (P-12.12), math/image-layout (the factor, refused when not positive), components/ImageSurface (the scale, the layout at the zoom for a tap), components/SightingScreen (the control, its name, the cycle, not a Mark, kept through Freeze, 1× on a new screen), components/DeviceSighting (the same bearing), components/SimulatorPanel (`zoomControl`, `zoomResetKey`) |
+| 23.6 | components/back-history (a popstate that lands on a fragment is not the user's Back; a page with no `fragment()` is as it was) |
+| 23.7 | components/Disclosure (`onOpenChange`; the initial state is not reported; a followed `open` prop) |

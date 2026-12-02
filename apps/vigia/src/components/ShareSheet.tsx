@@ -90,10 +90,19 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
   const { state } = useVigia();
   const [outcomes, setOutcomes] = useState<Readonly<Record<string, Outcome>>>({});
   const [qr, setQr] = useState<QrMatrix | null>(null);
+  // "Other ways (no connection)", while the user has it open: a view of the phone's Back, closed by
+  // Back (Req 22.20 (g3)). Its state is kept here, so that the QR view, which replaces the sheet,
+  // closes it, as the sheet then shows it closed again.
+  const [otherWaysOpen, setOtherWaysOpen] = useState(false);
   const viewRef = useOpenAtTop<HTMLElement>(qr === null ? 'sheet' : 'qr');
   useMarkView(qr === null ? 'sheet' : 'qr');
   // The QR view is a view of its own: the phone's Back is its Back to the sheet (Req 22.20).
-  useBackViews(qr === null ? [] : [{ key: 'qr', onBack: () => setQr(null) }]);
+  useBackViews([
+    ...(otherWaysOpen && qr === null
+      ? [{ key: 'other-ways', onBack: () => setOtherWaysOpen(false) }]
+      : []),
+    ...(qr === null ? [] : [{ key: 'qr', onBack: () => setQr(null) }]),
+  ]);
   // The views of the sheet have no App header (Mira): each has its own title.
   useHeader(null);
 
@@ -162,7 +171,8 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
     <Disclosure
       testId="share-text"
       summary={SHARE_OTHER_LABEL}
-      open={simulationMode || link === null || !link.ok}
+      open={simulationMode || link === null || !link.ok || otherWaysOpen}
+      onOpenChange={setOtherWaysOpen}
     >
       {simulationMode && (
         <p style={LOOK.text}>In the simulator the code goes to another simulated phone, as text.</p>
@@ -275,6 +285,7 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
                 return;
               }
               setQr(matrix.value);
+              setOtherWaysOpen(false);
               record('qr', 'qr', 'The QR code is on the screen.');
             }}
             aria-label={SHARE_QR_LABEL}

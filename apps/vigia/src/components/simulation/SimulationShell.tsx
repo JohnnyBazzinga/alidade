@@ -17,6 +17,7 @@
 
 import {
   SimulatorPanel,
+  type BackPage,
   type TapGuard,
   type CatalogueScene,
   type ObserveElementSize,
@@ -28,6 +29,7 @@ import type { SensorSourceOptions } from '@alidade/sensors';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { App } from '../../App';
+import type { SessionKeeper } from '../../adapters/storage';
 import {
   reviewerStep,
   SCENE_NOTE_TEXT,
@@ -41,6 +43,7 @@ import {
   type SimulatedPhone,
   type SimulationBase,
 } from './simulated-phone';
+import { createSimulatorSession } from './simulator-session';
 
 export interface SimulationShellProps {
   /** The scenes of the panel, in order; the first is shown first. */
@@ -55,6 +58,16 @@ export interface SimulationShellProps {
   /** Ignores the tap that follows a change of view by a moment (Req 22.27); none: all are taken. */
   readonly tapGuard?: TapGuard;
   readonly observe?: ObserveElementSize;
+  /**
+   * Where the Simulator keeps its work for a reload of the tab (Req 17.12, 2026-12-02): the
+   * session storage of the page, through the Storage adapter. None: it keeps nothing.
+   */
+  readonly keeper?: SessionKeeper;
+  /**
+   * The page's history entries, which the phone in hand's views use (Req 22.20 (f) as amended
+   * 2026-12-02). None: the Simulator's history is off, as the simulated phones' own pages are.
+   */
+  readonly history?: BackPage;
   /** Sees every Session the panel reports, with its scene and Station (diagnostics and tests). */
   readonly onSession?: (session: Session, context: SimulatorContext) => void;
 }
@@ -69,10 +82,12 @@ interface PanelBridge {
   latest: Session | null;
   /** The captures already given to a Sight screen. */
   readonly delivered: WeakSet<object>;
+  /** Called when the Sight screen that held the panel closes (Req 3.11: the zoom is 1× again). */
+  onSlotClosed: (() => void) | null;
 }
 
 function createBridge(): PanelBridge {
-  return { host: null, listener: null, latest: null, delivered: new WeakSet() };
+  return { host: null, listener: null, latest: null, delivered: new WeakSet(), onSlotClosed: null };
 }
 
 function deliver(bridge: PanelBridge, session: Session): void {
@@ -98,6 +113,7 @@ function PanelSlot({ bridge, listener }: { bridge: PanelBridge; listener: Sessio
     place.appendChild(host);
     return () => {
       stash?.appendChild(host);
+      bridge.onSlotClosed?.();
     };
   }, [bridge]);
 
@@ -126,13 +142,48 @@ export function SimulationShell(props: SimulationShellProps) {
   const firstStation = first?.scene.stations[0];
   const firstScript = firstStation === undefined ? undefined : first?.scripts[firstStation.id];
 
-  const [clock] = useState(() => createSimulationClock(firstScript?.startUtcMs ?? 0));
+  // What a reload of the tab brings back (Req 17.12): the record of the last visit, if it can be
+  // read and the catalogue has its scene and its post; else a first visit.
+  const [session] = useState(() =>
+    createSimulatorSession(
+      props.keeper,
+      (sceneId, stationId) =>
+        catalogue.some(
+          (c) => c.scene.id === sceneId && c.scene.stations.some((s) => s.id === stationId),
+        ),
+      {
+        sceneId: first?.scene.id ?? '',
+        stationId: firstStation?.id ?? '',
+        clockUtcMs: firstScript?.startUtcMs ?? 0,
+      },
+    ),
+  );
+  const [clock] = useState(() =>
+    createSimulationClock(
+      Math.max(firstScript?.startUtcMs ?? 0, session.restored?.clockUtcMs ?? 0),
+    ),
+  );
   const [bridge] = useState(createBridge);
+  // The panel outlives the Sight screen, so its zoom is brought back to 1× each time the screen
+  // closes (Req 3.11, skeleton-ui 12.12 (f)).
+  const [zoomResetKey, setZoomResetKey] = useState(0);
+  useEffect(() => {
+    bridge.onSlotClosed = () => setZoomResetKey((n) => n + 1);
+    return () => {
+      bridge.onSlotClosed = null;
+    };
+  }, [bridge]);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [where, setWhere] = useState({
-    sceneId: first?.scene.id ?? '',
-    stationId: firstStation?.id ?? '',
+    sceneId: session.restored?.sceneId ?? first?.scene.id ?? '',
+    stationId: session.restored?.stationId ?? firstStation?.id ?? '',
   });
+  /** The scene the record was kept for, until the reviewer chooses another. */
+  const resumeScene = useRef(session.restored?.sceneId ?? null);
+  /** The scene the panel starts on. */
+  const [initialSceneId] = useState(where.sceneId);
+  const whereNow = useRef(where);
+  whereNow.current = where;
   const [set, setSet] = useState<PhoneSet | null>(null);
 
   // The latest props, read by the effect that makes the phones without making it depend on them.
@@ -163,27 +214,38 @@ export function SimulationShell(props: SimulationShellProps) {
       clock: clock.now,
       sighting,
       base: latest.current.base,
+      session,
     });
+    // A reload brings the phones of the scene back; a new scene is new, empty phones (Req 17.10).
+    const resume = resumeScene.current === entry.scene.id;
+    if (!resume) resumeScene.current = null;
+    session.openScene(entry.scene.id, whereNow.current.stationId, resume);
     for (const phone of phones) phone.store.start();
     setSet({ sceneId: entry.scene.id, phones });
     return () => {
       for (const phone of phones) phone.stop();
     };
-  }, [entry, clock, renderSlot]);
+  }, [entry, clock, renderSlot, session]);
+
+  // The phone in hand is kept with the scene (Req 17.12).
+  useEffect(() => {
+    session.setHand(where.stationId);
+  }, [session, where.stationId]);
 
   const onPanelSession = useCallback(
-    (session: Session, context: SimulatorContext) => {
-      if (session.nowUtcMs !== null) clock.report(session.nowUtcMs);
+    (panelSession: Session, context: SimulatorContext) => {
+      if (panelSession.nowUtcMs !== null) clock.report(panelSession.nowUtcMs);
+      session.setClock(clock.now());
       setWhere((before) =>
         before.sceneId === context.scene.id && before.stationId === context.station.id
           ? before
           : { sceneId: context.scene.id, stationId: context.station.id },
       );
-      bridge.latest = session;
-      deliver(bridge, session);
-      latest.current.onSession?.(session, context);
+      bridge.latest = panelSession;
+      deliver(bridge, panelSession);
+      latest.current.onSession?.(panelSession, context);
     },
-    [bridge, clock],
+    [bridge, clock, session],
   );
 
   // While the phones of a new scene are being made, the App stays on the phone it had: it must
@@ -266,8 +328,9 @@ export function SimulationShell(props: SimulationShellProps) {
             stations: entry.scene.stations.map((s) => ({ id: s.id, name: s.name })),
             onSelect: choosePost,
             ...(progress === undefined ? {} : progress),
+            ...(session.notice === null ? {} : { notice: session.notice }),
           },
-    [entry, where.stationId, choosePost, progress],
+    [entry, where.stationId, choosePost, progress, session],
   );
 
   return (
@@ -283,12 +346,14 @@ export function SimulationShell(props: SimulationShellProps) {
             parameters={props.sessionParameters}
             sensorOptions={props.sensorOptions}
             tapSigmaPx={props.base.parameters.simulationTapSigmaPx}
-            {...(first === undefined ? {} : { initialSceneId: first.scene.id })}
+            {...(initialSceneId === '' ? {} : { initialSceneId })}
             {...(props.observe === undefined ? {} : { observe: props.observe })}
             onSession={onPanelSession}
             presentation="compact"
             selectedStationId={where.stationId}
             sceneNote={SCENE_NOTE_TEXT}
+            zoomControl
+            zoomResetKey={zoomResetKey}
           />,
           host,
         )}
@@ -299,6 +364,7 @@ export function SimulationShell(props: SimulationShellProps) {
           hasDeviceOrientation={hasDeviceOrientation}
           {...(onModeChange === undefined ? {} : { onModeChange })}
           {...(phoneInHand === undefined ? {} : { phoneInHand })}
+          {...(props.history === undefined ? {} : { backPage: props.history })}
           // One phone of one scene owns the screens' state (Req 17.11): a change of either mounts
           // the screens again. The App itself stays, and with it the route and the Back history.
           scopeKey={`${set?.sceneId ?? ''}:${active.stationId}`}

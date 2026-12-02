@@ -214,3 +214,36 @@ describe('the hook', () => {
     expect(() => render(<Alone />)).not.toThrow();
   });
 });
+
+describe('a popstate that lands on a fragment (Req 23.6, 2026-12-02)', () => {
+  it('is not the user’s Back: the view on screen stays and keeps its entry', async () => {
+    const fake = createFakeHistoryPage();
+    let fragment = '';
+    const page: BackPage = {
+      ...createHistoryPage(fake.history, fake.events),
+      fragment: () => fragment,
+    };
+    const controller = createBackHistory(page);
+    const log: string[] = [];
+    controller.register({ key: 'sheet', onBack: () => log.push('sheet') });
+    await tick();
+    expect(fake.history.index).toBe(1);
+    // A link is opened in the page: an entry with the fragment, and its popstate.
+    fragment = 'code';
+    fake.history.index += 1;
+    for (const listener of [...fake.events.popListeners]) listener();
+    expect(log).toEqual([]);
+    // The app cleans the address; the next popstate is a Back again.
+    fragment = '';
+    fake.history.userBack();
+    expect(log).toEqual(['sheet']);
+  });
+
+  it('a page that does not tell its fragment is as it was', async () => {
+    const { fake, controller, log, view } = setup();
+    controller.register(view('sheet'));
+    await tick();
+    fake.history.userBack();
+    expect(log).toEqual(['sheet']);
+  });
+});

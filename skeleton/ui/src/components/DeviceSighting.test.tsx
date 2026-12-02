@@ -36,7 +36,13 @@ const sunScript = sunStation === undefined ? undefined : sunScene?.scripts[sunSt
 if (sunScript === undefined) throw new Error('the sun scene has no script');
 const SUN_SCRIPT: SimulatorScript = sunScript;
 
-function mount(options: { readonly kind?: SessionKind; readonly script?: SimulatorScript } = {}) {
+function mount(
+  options: {
+    readonly kind?: SessionKind;
+    readonly script?: SimulatorScript;
+    readonly zoomControl?: boolean;
+  } = {},
+) {
   const SCRIPT = options.script ?? steadyScript;
   const timer = new FakeTimer();
   const camera = new FakeCameraSurface();
@@ -78,6 +84,7 @@ function mount(options: { readonly kind?: SessionKind; readonly script?: Simulat
       parameters={PARAMETERS}
       calibration={null}
       {...(options.kind === undefined ? {} : { kind: options.kind })}
+      {...(options.zoomControl === true ? { zoomControl: true } : {})}
       tapSigmaPx={Number.NaN}
       cameraRequest={{}}
       onSession={onSession}
@@ -219,5 +226,46 @@ describe('DeviceSighting kind (skeleton-ui task group 32, Req 18.10 as amended)'
     const last = m.sessions[m.sessions.length - 1];
     expect(last?.kind).toBe('bearing');
     expect(m.sensors.positionCalls).toBeGreaterThan(0);
+  });
+});
+
+// Req 12.12 (c) (added 2026-12-02): the bearing of the crosshair does not change with the zoom.
+describe('DeviceSighting zoom (Req 12.12)', () => {
+  /** Start, live, `presses` presses of the zoom control, Freeze, Capture: the captured Bearing. */
+  async function capturedAt(presses: number) {
+    const m = mount({ zoomControl: true });
+    await m.settle();
+    await m.press('start');
+    await m.advance(1500);
+    for (let i = 0; i < presses; i += 1) {
+      await m.settle(() => fireEvent.click(m.getByTestId('zoom-control')));
+    }
+    const factor = m.getByTestId('zoom-control').textContent;
+    await m.press('freeze');
+    await m.press('capture');
+    const captured = m.sessions.at(-1)?.captured;
+    if (captured === null || captured === undefined || captured.kind !== 'bearing') {
+      throw new Error('no bearing captured');
+    }
+    return { bearing: captured.bearing, factor };
+  }
+
+  it('the same crosshair on the same scene gives the same azimuth and sigma at 1×, 2× and 4×', async () => {
+    const one = await capturedAt(0);
+    const two = await capturedAt(1);
+    const four = await capturedAt(2);
+    expect([one.factor, two.factor, four.factor]).toEqual(['1×', '2×', '4×']);
+    expect(two.bearing.azimuthRad).toBe(one.bearing.azimuthRad);
+    expect(four.bearing.azimuthRad).toBe(one.bearing.azimuthRad);
+    expect(four.bearing.azimuthSigmaRad).toBe(one.bearing.azimuthSigmaRad);
+    expect(Number.isFinite(one.bearing.azimuthRad)).toBe(true);
+  });
+
+  it('shows no control unless asked', async () => {
+    const m = mount();
+    await m.settle();
+    await m.press('start');
+    await m.advance(1500);
+    expect(m.queryByTestId('zoom-control')).toBeNull();
   });
 });

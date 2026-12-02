@@ -10,7 +10,9 @@ import {
 } from '@alidade/ui';
 import type { SimulatorContext } from '@alidade/ui';
 import { act, fireEvent, render, within } from '@testing-library/react';
+import type { BackPage } from '@alidade/ui';
 import { createClipboard } from '../adapters/clipboard';
+import type { SessionKeeper } from '../adapters/storage';
 import { createQrEncoder } from '../adapters/qr-encoder';
 import { createRandom } from '../adapters/random';
 import { SimulationShell } from '../components/simulation/SimulationShell';
@@ -56,6 +58,10 @@ export interface MountOptions {
   readonly hasDeviceOrientation?: boolean;
   /** The tap guard of Req 22.27; none in most tests, as the pages' own tests tap one at a time. */
   readonly tapGuard?: TapGuard;
+  /** Where the Simulator keeps its work (Req 17.12); none: it keeps nothing, as before. */
+  readonly keeper?: SessionKeeper;
+  /** The page's history entries (Req 22.20 (f), 2026-12-02); none: the history is off. */
+  readonly history?: BackPage;
 }
 
 export function mountSimulation(options: MountOptions = {}) {
@@ -88,6 +94,8 @@ export function mountSimulation(options: MountOptions = {}) {
       observe={fixedSize(390, 844)}
       onSession={(session, context) => void sessions.push({ session, context })}
       {...(options.tapGuard === undefined ? {} : { tapGuard: options.tapGuard })}
+      {...(options.keeper === undefined ? {} : { keeper: options.keeper })}
+      {...(options.history === undefined ? {} : { history: options.history })}
     />,
   );
   const q = within(utils.container);

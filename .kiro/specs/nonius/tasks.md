@@ -154,3 +154,11 @@ Vigia's working rules (`.kiro/specs/vigia/tasks.md`, "Working rules for every ta
     - _Requirements: 4.17, 13.10, 13.11_
   - [x] 17.3 Item 8: the tap guard on Capture and Done (Req 4.18; skeleton-ui 13.21). Tests first, seen to fail: `components/SightScreen.receipt.test.tsx` (two quick taps on Capture are Capture). Code: `components/SightScreen.tsx`, `App.tsx`, `components/Root.tsx`, `components/simulation/SimulationShell.tsx`, `main.tsx`. At the end the package's tests pass: 101 files, 964 tests.
     - _Requirements: 4.18_
+
+- [x] 18. The reviewers' flow audit, the rest (2026-12-02; Vigia task group 31, skeleton-ui task group 41)
+  - [x] 18.1 Item 1: each scene keeps its work (Req 12.1 and 13.12). Tests first, seen to fail (3 of 7): `components/simulation/scene-work.integration.test.tsx` (a reload keeps the scene and its sight; the Sight time; a change of scene deletes nothing; a slot that cannot be read), `components/simulation/scene-work.test.ts`. Code: `components/simulation/scene-work.ts`, `SimulationShell.tsx`. `SimulationShell.integration.test.tsx` reads the scene's part of the slot, because the layout of the key changed with the requirement.
+    - _Requirements: 12.1, 13.12_
+  - [x] 18.2 Item 2: a dropped frozen sight is said (Req 17.5). Tests first, seen to fail (4 of 7): `components/simulation/frozen-notice.integration.test.tsx`; `components/App.back.test.tsx` (the phone's Back on the Index error screen). Code: `components/frozen-sight.tsx`, `SunSightingPane.tsx`, `App.tsx`. Not taken: Vigia's tabs as views (Req 17.3 stands).
+    - _Requirements: 17.5_
+  - [x] 18.3 Item 3: no zoom here. `components/simulation/no-zoom.integration.test.tsx` (the Sight screen and the Index error screen). At the end the package's tests pass: 105 files, 997 tests, and the type check, the lint and Prettier are clean.
+    - _Requirements: 13.12, 17.5_

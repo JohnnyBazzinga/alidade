@@ -249,3 +249,16 @@ P-8.10, P-9.6, P-9.7, P-10.9, P-10.10, P-11.9, P-13.6, P-14.8, P-14.9, P-15.9, P
 | 21.8 | components/simulation/sight-first-screen (rewritten), components/SmokeScreen.first-view, components/ShareSheet, components/InboxSheet, components/SightScreen, components/flow-next-step, components/look |
 
 The judges' list part 5 (2026-12-01, task group 30) added criteria 4.14 to 4.21, 10.13, 10.14, 14.12, 17.11, 18.9 and 22.25 to 22.27, with the rows above; `ux-1128` (22.19 (h)) was kept as it was. The other tests that changed were changed because the requirement did: `math/incident/apply-action` and `incident-state.property` (4.14), `components/ShareSheet` and `components/store` (10.13).
+
+The reviewers' flow audit (2026-12-02, task group 31):
+
+| Requirement | Tests |
+|---|---|
+| 3.11 | components/SightScreen.zoom (the control, the scaled image and the fixed crosshair, the same bearing at 1× and 4×, 1× on a new screen), components/simulation/zoom.integration (the same in the Simulator, a Mark at 4×, the reset), skeleton-ui math/image-layout.zoom.property (P-12.12) |
+| 10.3 (2026-12-02) | components/store.waiting (a link, then a reload; Ignore; Add; Delete everything; a code that does not decode; no keeper), adapters/session-keeper |
+| 17.12 | components/simulation/simulator-keeps-work.integration (the work, the scene and the post, the Inbox, the clock, a new scene, a record that cannot be read), components/Root (the switch of mode), math/incident/storage-format.kind |
+| 17.13, 22.20 (f) | components/simulation/simulator-history.integration (one entry for a view, the Back, a change of phone, the first view of the Smoke tab) |
+| 22.20 (g) | components/App.back-views (g1 to g6), components/simulation/simulator-history.integration (the same in the Simulator), skeleton-ui components/back-history (a popstate on a fragment) |
+| 22.21 (c) | components/App.back-views (Cancel and Back are the same) |
+
+The reviewers' flow audit (2026-12-02, task group 31) added the rows above. `App.test.tsx` changed three tests of 22.20 because the requirement did (a tab is a view; Close on the Share sheet returns to a tab that has its own entry).

@@ -771,3 +771,11 @@ into the skeleton-sensors requirements.
     - _Requirements: 17.16_
   - [x] 40.3 The Playground reads `?mode=simulator` (Req 18.13, item 7). Tests first: `playground/Playground.integration.test.tsx` (2; the first seen to fail, the second holds the old behaviour). Code: `playground/start-mode.ts`, `playground/Playground.tsx`, `playground/main.tsx`; `src/purity.test.ts` lists the new files. At the end the package's tests pass: 114 files, 1 317 tests.
     - _Requirements: 18.13_
+
+- [x] 41. The digital zoom, and two additions to the Back history (2026-12-02; Vigia task group 31)
+  - [x] 41.1 The zoom (Req 12.12). Tests first, seen to fail: `math/image-layout.test.ts` and `math/image-layout.zoom.test.ts` (by hand, the example that fails without the zoom in the layout), `math/image-layout.zoom.property.test.ts` (P-12.12, 200 runs), `components/ImageSurface.test.tsx` (3), `components/SightingScreen.test.tsx` (7), `components/DeviceSighting.test.tsx` (the same bearing at 1×, 2× and 4×), `components/SimulatorPanel.test.tsx` (the control, `zoomResetKey`). Code: `math/image-layout.ts` (`zoomFactor`), `math/image-geometry.ts`, `components/ImageSurface.tsx`, `SightingScreen.tsx` (`zoomControl`), `DeviceSighting.tsx`, `SimulatorPanel.tsx` (`zoomControl`, `zoomResetKey`); the hostile layouts of `math/hostile.property.test.ts` and `hostile-map-scene.property.test.ts` carry the new field.
+    - _Requirements: 12.12_
+  - [x] 41.2 The Back history (Req 23.6, 23.7). Tests first, seen to fail: `components/back-history.test.tsx` (a `popstate` on a fragment), `components/Disclosure.test.tsx` (`onOpenChange`; a followed `open`). Code: `adapters/page/page-history.ts` (`fragment?`), `components/back-history.tsx`, `components/Disclosure.tsx`.
+    - _Requirements: 23.6, 23.7_
+  - [x] 41.3 At the end the package's tests pass: 116 files, 1 347 tests, and the type check, the lint and Prettier are clean.
+    - _Requirements: 12.12, 23.6, 23.7_

@@ -204,6 +204,8 @@ export function SightScreen({
           tapSigmaPx={NO_TAP_SIGMA_PX}
           onSession={onSession}
           layout="docked"
+          // The digital zoom, for the eye (Req 3.11): the image of a phone takes no taps.
+          zoomControl
           back={{ label: 'Back', onPress: onBack }}
           aim={
             session === null || session.state === 'permission' ? (

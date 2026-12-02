@@ -13,6 +13,7 @@ import { FailureNotice } from './FailureNotice';
 import { Icon, ROLE_VARS, useMarkView } from '@alidade/ui';
 import { BearingDial } from './art/Dials';
 import { InlineIcon } from './cards/parts';
+import { useBackViews } from './back-history';
 import { LOOK } from './look';
 
 const CHANNEL_WORDS: Readonly<Record<ShareChannel, string>> = {
@@ -38,6 +39,17 @@ export interface SightingRowProps {
 export function SightingRow(props: SightingRowProps) {
   const { number, entry, cause, nowUtcMs } = props;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // "Delete this sighting" is a view of the phone's Back: Back is "Keep it" (Req 22.20 (g2)).
+  useBackViews(
+    confirmingDelete
+      ? [
+          {
+            key: `delete-sighting:${entry.sighting.sightingId}`,
+            onBack: () => setConfirmingDelete(false),
+          },
+        ]
+      : [],
+  );
   useMarkView(`row:${confirmingDelete}`);
   const { sighting } = entry;
   const bearing = sighting.bearing;

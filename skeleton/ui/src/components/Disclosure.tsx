@@ -5,7 +5,7 @@
 // and a reader of the markup find it. A row that opens another view is not a disclosure: it ends
 // in a chevron-right (an application's navigation row).
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ROLE_VARS, SIZES } from './theme';
 
@@ -13,6 +13,11 @@ export interface DisclosureProps {
   readonly summary: ReactNode;
   readonly children: ReactNode;
   readonly open?: boolean;
+  /**
+   * Called with the new state when the user opens or closes it (Req 23.7), so that an app can make
+   * an opened disclosure a view of the phone's Back. Not called for the state it starts in.
+   */
+  readonly onOpenChange?: (open: boolean) => void;
   readonly testId?: string;
   /** The `data-part` of the `details`. */
   readonly part?: string;
@@ -30,6 +35,7 @@ export function Disclosure({
   summary,
   children,
   open = false,
+  onOpenChange,
   testId,
   part,
   framed = false,
@@ -38,12 +44,18 @@ export function Disclosure({
   bodyStyle,
 }: DisclosureProps) {
   const [isOpen, setOpen] = useState(open);
+  // The `open` prop is the state it starts in, and a change of it is followed (Req 23.7).
+  useEffect(() => setOpen(open), [open]);
   return (
     <details
       {...(testId === undefined ? {} : { 'data-testid': testId })}
       {...(part === undefined ? {} : { 'data-part': part })}
       open={isOpen}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => {
+        const now = event.currentTarget.open;
+        setOpen(now);
+        if (now !== isOpen) onOpenChange?.(now);
+      }}
       style={{
         ...(framed
           ? {

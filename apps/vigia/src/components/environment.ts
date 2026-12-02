@@ -19,7 +19,7 @@ import type { VigiaClipboard } from '../adapters/clipboard';
 import type { VigiaPage } from '../adapters/page-address';
 import type { VigiaQr } from '../adapters/qr-encoder';
 import type { VigiaRandom } from '../adapters/random';
-import type { VigiaStorage } from '../adapters/storage';
+import type { InboxKeep, VigiaStorage } from '../adapters/storage';
 import type { VigiaParameters } from '../math/parameters';
 import type { Transport } from '../math/transport/transport';
 import type { VigiaFailure, VigiaResult } from '../result';
@@ -72,6 +72,11 @@ export interface VigiaEnvironment {
   /** `random_unavailable` when the browser has no secure random source (shown at a capture). */
   readonly random: VigiaResult<VigiaRandom>;
   readonly storage: VigiaStorage;
+  /**
+   * Where the codes waiting in the Inbox are kept between reloads of the tab (Req 10.3, 17.12);
+   * absent: the Inbox is memory only, as in the tests of the screens.
+   */
+  readonly inboxKeep?: InboxKeep | undefined;
   readonly clipboard: VigiaClipboard;
   readonly page: VigiaPage;
   readonly gate: NetworkGate;

@@ -23,6 +23,7 @@ function checkLayout(layout: ImageLayout): UiResult<ImageLayout> {
     'elementWidthPx',
     'elementHeightPx',
     'scalePxPerSourcePx',
+    'zoomFactor',
     'displayedWidthPx',
     'displayedHeightPx',
   ] as const;

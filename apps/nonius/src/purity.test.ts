@@ -128,7 +128,9 @@ const SOURCES: readonly string[] = [
   // task group 10
   'src/components/ModeControl.tsx',
   'src/components/Root.tsx',
+  'src/components/frozen-sight.tsx',
   'src/components/simulation/ReviewerPath.tsx',
+  'src/components/simulation/scene-work.ts',
   'src/components/simulation/SightTimeBar.tsx',
   'src/components/simulation/SimulationShell.tsx',
   'src/math/scenes/sun-scenes.ts',

@@ -9,8 +9,9 @@ import {
   type FrozenSighting,
   type Session,
 } from '@alidade/ui';
-import { useCallback, useRef } from 'react';
+import { useCallback, useContext, useRef } from 'react';
 import { useEnvironment } from './environment';
+import { FrozenGuardContext } from './frozen-sight';
 import { LOOK } from './look';
 
 /** A tap is refused on a phone: there is no field of view (Req 4.3). */
@@ -30,6 +31,7 @@ export function SunSightingPane({ onCapture, onSession, actionHost }: SunSightin
   const environment = useEnvironment();
   const lastFrozen = useRef<FrozenSighting | null>(null);
   const lastCaptured = useRef<CapturedResult | null>(null);
+  const guard = useContext(FrozenGuardContext);
 
   const handle = useCallback(
     (session: Session) => {
@@ -44,9 +46,10 @@ export function SunSightingPane({ onCapture, onSession, actionHost }: SunSightin
         lastCaptured.current = session.captured;
         onCapture(session.captured, lastFrozen.current);
       }
+      guard?.report(session.state === 'frozen');
       onSession?.(session);
     },
-    [onCapture, onSession],
+    [onCapture, onSession, guard],
   );
 
   const source = environment.sighting;

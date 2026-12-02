@@ -428,14 +428,20 @@ describe('the phone\u2019s own Back (Req 22.20)', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Share' }));
   };
 
-  it('pushes nothing for a tab change', async () => {
+  // Amended 2026-12-02 (Req 22.20 (g5)): a tab other than Smoke is a view, so Back from it goes to
+  // the Smoke tab; a change between two such tabs leaves the history as it is.
+  it('a tab other than Smoke is one entry, and the Smoke tab has none', async () => {
     const a = mount();
     a.tab('Sightings');
     await act(async () => a.tab('Map'));
     a.tab('Emergency');
+    await settle();
+    expect(history(a).moves).toEqual(['push']);
+    expect(history(a).index).toBe(1);
     a.tab('Smoke');
     await settle();
-    expect(history(a).moves).toEqual([]);
+    expect(history(a).moves).toEqual(['push', 'back']);
+    expect(history(a).index).toBe(0);
   });
 
   it('pushes one entry for the Sight screen, and the browser\u2019s Back is its Back', async () => {
@@ -467,6 +473,7 @@ describe('the phone\u2019s own Back (Req 22.20)', () => {
     const a = mount();
     openShare(a);
     await settle();
+    // The tab's entry became the sheet's (Req 22.20 (g5): 2026-12-02).
     expect(history(a).index).toBe(1);
     a.tap('What leaves this phone');
     await settle();
@@ -478,6 +485,11 @@ describe('the phone\u2019s own Back (Req 22.20)', () => {
     expect(history(a).index).toBe(1);
     userBack(a);
     expect(a.getByTestId('sightings-screen')).toBeTruthy();
+    await settle();
+    // The Sightings tab is a view again, with an entry of its own: one more Back is the Smoke tab.
+    expect(history(a).index).toBe(1);
+    userBack(a);
+    expect(a.getByTestId('smoke-screen')).toBeTruthy();
     await settle();
     expect(history(a).index).toBe(0);
   });
@@ -493,7 +505,7 @@ describe('the phone\u2019s own Back (Req 22.20)', () => {
     expect(a.tabs()).not.toBeNull();
   });
 
-  it('Close on the Share sheet pops its entry', async () => {
+  it('Close on the Share sheet returns to the tab, whose own entry stays (Req 22.20 (g5), 2026-12-02)', async () => {
     const a = mount();
     openShare(a);
     await settle();
@@ -501,6 +513,9 @@ describe('the phone\u2019s own Back (Req 22.20)', () => {
     a.tap('Close');
     await settle();
     expect(a.getByTestId('sightings-screen')).toBeTruthy();
+    expect(history(a).index).toBe(1);
+    a.tab('Smoke');
+    await settle();
     expect(history(a).index).toBe(0);
   });
 

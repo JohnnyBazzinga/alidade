@@ -10,7 +10,12 @@ import { createClipboard } from '../adapters/clipboard';
 import { createPage } from '../adapters/page-address';
 import { createQrEncoder, type VigiaQr } from '../adapters/qr-encoder';
 import { createRandom } from '../adapters/random';
-import { createMemoryStorage, createStorage, type VigiaStorage } from '../adapters/storage';
+import {
+  createMemoryStorage,
+  createStorage,
+  type InboxKeep,
+  type VigiaStorage,
+} from '../adapters/storage';
 import {
   createManualTransport,
   type ManualTransport,
@@ -50,6 +55,8 @@ export interface FakeEnvironmentOptions {
   readonly parameters?: VigiaParameters;
   readonly sighting?: SightingSource;
   readonly map?: MapLibreLike;
+  /** Where the Inbox's codes are kept between two stores over it (Req 10.3, 2026-12-02). */
+  readonly inboxKeep?: InboxKeep;
 }
 
 export interface FakeEnvironment {
@@ -109,6 +116,7 @@ export function createFakeEnvironment(options: FakeEnvironmentOptions = {}): Fak
         ? createRandom(undefined)
         : createRandom(createFakeCrypto()),
     storage: vigiaStorage,
+    inboxKeep: options.inboxKeep,
     clipboard: createClipboard(navigator),
     page: createPage(page.location, page.history, page.events),
     gate,

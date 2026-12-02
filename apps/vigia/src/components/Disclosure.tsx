@@ -14,12 +14,21 @@ export interface DisclosureProps {
   readonly summary: string;
   readonly children: ReactNode;
   readonly open?: boolean;
+  /** Called with the new state when the user opens or closes it (skeleton-ui Requirement 23.7). */
+  readonly onOpenChange?: (open: boolean) => void;
   readonly testId?: string;
   /** An icon before the words (Req 22.6: "Details and limits" `info`, the phone's data `phone`). */
   readonly icon?: IconName;
 }
 
-export function Disclosure({ summary, children, open = false, testId, icon }: DisclosureProps) {
+export function Disclosure({
+  summary,
+  children,
+  open = false,
+  onOpenChange,
+  testId,
+  icon,
+}: DisclosureProps) {
   return (
     <UiDisclosure
       summary={
@@ -33,6 +42,7 @@ export function Disclosure({ summary, children, open = false, testId, icon }: Di
         )
       }
       open={open}
+      {...(onOpenChange === undefined ? {} : { onOpenChange })}
       framed
       {...(testId === undefined ? {} : { testId })}
       summaryStyle={{

@@ -38,6 +38,7 @@ import {
   SIM_SEND_ACROSS_TEXT,
   smokeStateCaption,
 } from '../math/texts';
+import { useBackViews } from './back-history';
 import { AdviceView } from './AdviceView';
 import { DeleteAllDialog } from './DeleteAllDialog';
 import { DeleteSmokeDialog } from './DeleteSmokeDialog';
@@ -370,6 +371,26 @@ export function SmokeScreen({
   const [deletingSmokeId, setDeletingSmokeId] = useState<string | null>(null);
   const [dataOpen, setDataOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // What is open is a view of the phone's Back, in the order it was opened (Req 22.20 (g2)): Back
+  // closes the confirmation, then the panel it is in. Closing a panel closes its question.
+  const toggleData = (): void => {
+    if (dataOpen) setConfirmingDelete(false);
+    setDataOpen(!dataOpen);
+  };
+  const toggleDetails = (): void => {
+    if (detailsOpen) setDeletingSmokeId(null);
+    setDetailsOpen(!detailsOpen);
+  };
+  useBackViews([
+    ...(dataOpen ? [{ key: 'data', onBack: () => setDataOpen(false) }] : []),
+    ...(dataOpen && confirmingDelete
+      ? [{ key: 'delete-all', onBack: () => setConfirmingDelete(false) }]
+      : []),
+    ...(detailsOpen ? [{ key: 'details', onBack: () => setDetailsOpen(false) }] : []),
+    ...(deletingSmokeId !== null
+      ? [{ key: `delete-smoke:${deletingSmokeId}`, onBack: () => setDeletingSmokeId(null) }]
+      : []),
+  ]);
   // A confirmation takes the place of the control that asked for it: a double tap must not confirm
   // (Req 22.27).
   useMarkView(`smoke:${confirmingDelete}:${deletingSmokeId ?? ''}`);
@@ -498,7 +519,7 @@ export function SmokeScreen({
       big={modeWord}
       expanded={dataOpen}
       testId="data-tile"
-      onClick={() => setDataOpen((o) => !o)}
+      onClick={toggleData}
     />
   );
 
@@ -761,11 +782,7 @@ export function SmokeScreen({
       {open !== null && (
         <>
           <div style={LOOK.pair}>
-            <OpenTile
-              label="Details and limits"
-              open={detailsOpen}
-              onClick={() => setDetailsOpen((o) => !o)}
-            />
+            <OpenTile label="Details and limits" open={detailsOpen} onClick={toggleDetails} />
             {dataTile}
           </div>
           {

@@ -23,6 +23,12 @@ export interface BackPage {
   goBack(): boolean;
   /** Calls the listener on every `popstate`, the user's or the one `goBack` causes. */
   onPop(listener: () => void): () => void;
+  /**
+   * The text after `#` of the page's address, when the page has one to tell (Req 23.6): a
+   * `popstate` that lands on an address that holds one is a navigation to a fragment, not the
+   * user's Back.
+   */
+  fragment?(): string;
 }
 
 export function createHistoryPage(history: HistoryLike, events: PopEventsLike): BackPage {

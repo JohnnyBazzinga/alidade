@@ -42,6 +42,13 @@ export interface ImageSurfaceProps {
   /** Present only in simulator mode. */
   readonly onAim?: (gesture: AimGesture) => void;
   readonly observe?: ObserveElementSize;
+  /**
+   * The digital zoom (Req 12.12): the image is scaled about the centre by this factor, `1` for
+   * none. The Reticle stays. `children` and `onLayout` have the layout at 1×, in which the image
+   * is drawn before it is scaled; a tap is read with the layout at the zoom, so that it is the scene
+   * point it covers (`imageLayout`, which applies the zoom once).
+   */
+  readonly zoomFactor?: number;
   /** Receives the layout whenever it is known, so that the parent can use the same one. */
   readonly onLayout?: (layout: ImageLayout | null) => void;
   readonly label?: string;
@@ -68,6 +75,7 @@ export function ImageSurface(props: ImageSurfaceProps) {
   const size = useElementSize(ref, props.observe);
   const dial = useActiveTheme().flags.dial;
   const { sourceSize, fit, onLayout } = props;
+  const zoomFactor = props.zoomFactor ?? 1;
   // Keyed on the numbers, not the objects: a parent that builds `sourceSize` inline would
   // otherwise make a new layout, and so a new `onLayout`, on every render.
   const sourceWidthSourcePx = sourceSize?.widthSourcePx;
@@ -82,6 +90,18 @@ export function ImageSurface(props: ImageSurfaceProps) {
     );
     return made.ok ? made.value : null;
   }, [size, sourceWidthSourcePx, sourceHeightSourcePx, fit]);
+  // The layout a tap is read with: the same image, at the zoom (Req 12.12).
+  const zoomedLayout = useMemo<ImageLayout | null>(() => {
+    if (zoomFactor === 1 || size === null) return layout;
+    if (sourceWidthSourcePx === undefined || sourceHeightSourcePx === undefined) return null;
+    const made = imageLayout(
+      { widthSourcePx: sourceWidthSourcePx, heightSourcePx: sourceHeightSourcePx },
+      size,
+      fit,
+      zoomFactor,
+    );
+    return made.ok ? made.value : null;
+  }, [layout, size, sourceWidthSourcePx, sourceHeightSourcePx, fit, zoomFactor]);
   useEffect(() => {
     onLayout?.(layout);
   }, [layout, onLayout]);
@@ -108,7 +128,7 @@ export function ImageSurface(props: ImageSurfaceProps) {
     const a = active.current;
     if (a === null || a.pointerId !== (e.pointerId ?? 0)) return;
     active.current = null;
-    if (props.frozen && layout !== null) props.onMark(pointOf(e), layout);
+    if (props.frozen && zoomedLayout !== null) props.onMark(pointOf(e), zoomedLayout);
   };
   const cancel = (e: PointerEvent<HTMLDivElement>): void => {
     if (active.current?.pointerId === (e.pointerId ?? 0)) active.current = null;
@@ -124,6 +144,7 @@ export function ImageSurface(props: ImageSurfaceProps) {
     <div
       ref={ref}
       data-testid="image-surface"
+      data-zoom={zoomFactor}
       tabIndex={0}
       role="img"
       aria-label={props.label ?? 'Camera image'}
@@ -143,11 +164,27 @@ export function ImageSurface(props: ImageSurfaceProps) {
         userSelect: 'none',
       }}
     >
-      {props.children(layout)}
+      {zoomFactor === 1 ? (
+        props.children(layout)
+      ) : (
+        <div
+          data-part="zoom"
+          style={{
+            width: '100%',
+            height: '100%',
+            transform: `scale(${zoomFactor})`,
+            transformOrigin: '50% 50%',
+          }}
+        >
+          {props.children(layout)}
+        </div>
+      )}
       {/* Mira (Req 22.17): the lens is round, with no brackets, and its crosshair is the dial's. */}
       {!dial && <Brackets />}
       {dial ? <DialReticle /> : <Reticle />}
-      {props.mark !== null && layout !== null && <MarkRing mark={props.mark} layout={layout} />}
+      {props.mark !== null && zoomedLayout !== null && (
+        <MarkRing mark={props.mark} layout={zoomedLayout} />
+      )}
     </div>
   );
 }

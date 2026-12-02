@@ -78,7 +78,10 @@ export function isIncidentId(text: string): boolean {
   return INCIDENT_ID_PATTERN.test(text);
 }
 
+/** The kind of an Incident: made on a device or in the Simulator. */
+export type IncidentMode = 'device' | 'simulation';
+
 /** `simulation` when the first symbol is `Z`, `device` otherwise (design D16). */
-export function incidentMode(incidentId: string): 'device' | 'simulation' {
+export function incidentMode(incidentId: string): IncidentMode {
   return incidentId.startsWith(SIMULATION_SYMBOL) ? 'simulation' : 'device';
 }

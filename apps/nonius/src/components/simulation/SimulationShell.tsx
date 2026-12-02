@@ -13,7 +13,7 @@ import {
   type TapGuard,
   type TileSource,
 } from '@alidade/ui';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NoniusStorage } from '../../adapters/storage';
 import type { NoniusParameters } from '../../math/parameters';
 import { catalogueSceneAt, type NoniusScene } from '../../math/scenes/sun-scenes';
@@ -24,13 +24,17 @@ import { FailureNotice } from '../FailureNotice';
 import { ModeControl } from '../ModeControl';
 import { createNoniusStore } from '../store';
 import { ReviewerPath } from './ReviewerPath';
+import { createSceneWorkStore, type SceneWorkStore } from './scene-work';
 import { SightTimeBar, SightTimeNote } from './SightTimeBar';
 
 /** The Adapters and settings of the page, shared by every scene. */
 export interface SimulationBase {
   readonly parameters: NoniusParameters;
   readonly timer: NoniusEnvironment['timer'];
-  /** The simulation's own storage (`nonius.simulation.state`): never the phone's. */
+  /**
+   * The simulation's own storage (`nonius.simulation.state`): never the phone's. It holds the work
+   * of every scene and the scene in hand (Req 13.12).
+   */
   readonly storage: NoniusStorage;
   readonly loadMap: NoniusEnvironment['loadMap'];
   readonly tiles: TileSource | null;
@@ -63,30 +67,48 @@ const INERT_PAGE: NoniusEnvironment['page'] = {
 /** The simulated "now" is this long after the current Sight time, so that ages and advice are read from just after it. Unit: ms. */
 const NOW_AFTER_SIGHT_MS = 60_000;
 
-function makeStore(
-  scene: NoniusScene,
-  base: SimulationBase,
-  environment: NoniusEnvironment,
-  keepSaved: boolean,
-) {
-  if (!keepSaved) {
-    base.storage.remove();
-    base.storage.removeBackup();
-  }
+function makeStore(scene: NoniusScene, environment: NoniusEnvironment) {
+  // A scene that has never been used starts with its own Index error record; a scene that has
+  // work, a reload or a change back to it included, starts with what it has, even when the user
+  // removed the record (Req 13.12).
+  const first = environment.storage.read();
   const store = createNoniusStore(environment);
-  const state = store.getSnapshot().state;
-  // A scene that has its own Index error record starts with it; saved data of a reload is kept.
-  if (scene.indexError !== null && state.sights.length === 0 && state.indexError === null) {
-    store.dispatch({ kind: 'save_index_error', indexError: scene.indexError });
+  if (first.ok && first.value === null && scene.indexError !== null) {
+    const state = store.getSnapshot().state;
+    if (state.sights.length === 0 && state.indexError === null) {
+      store.dispatch({ kind: 'save_index_error', indexError: scene.indexError });
+    }
   }
   return store;
 }
 
+/** The Sight time a scene was left at, if the scene still has it. */
+function savedSightIndex(work: SceneWorkStore, scene: NoniusScene): number {
+  const saved = work.sightIndexOf(scene.id);
+  return saved < scene.sightTimesUtcMs.length ? saved : 0;
+}
+
 export function SimulationShell(props: SimulationShellProps) {
   const { scenes, base, hasDeviceOrientation, onModeChange } = props;
-  const [sceneIndex, setSceneIndex] = useState(0);
-  const [sightIndex, setSightIndex] = useState(0);
+  // The work of each scene, kept in the simulation's one slot (Req 13.12): a reload shows the scene
+  // that was in hand, at its Sight time, with its sights; a change of scene deletes nothing.
+  const work = useMemo(() => createSceneWorkStore(base.storage), [base.storage]);
+  const [sceneIndex, setSceneIndex] = useState(() =>
+    Math.max(
+      0,
+      scenes.findIndex((s) => s.id === work.sceneId()),
+    ),
+  );
+  const [sightIndex, setSightIndex] = useState(() => {
+    const kept = scenes[sceneIndex];
+    return kept === undefined ? 0 : savedSightIndex(work, kept);
+  });
   const scene = scenes[sceneIndex] ?? scenes[0];
+  useEffect(() => {
+    if (scene === undefined) return;
+    work.setScene(scene.id);
+    work.setSightIndex(scene.id, sightIndex);
+  }, [work, scene, sightIndex]);
 
   const environmentFor = useCallback(
     (
@@ -98,7 +120,7 @@ export function SimulationShell(props: SimulationShellProps) {
       parameters: base.parameters,
       clock: () => (forScene.sightTimesUtcMs[k] ?? 0) + NOW_AFTER_SIGHT_MS,
       timer: base.timer,
-      storage: base.storage,
+      storage: work.storageFor(forScene.id),
       askLocation: () => {
         const accuracyM = base.parameters.simulationLocationAccuracyM;
         return Promise.resolve(
@@ -119,17 +141,15 @@ export function SimulationShell(props: SimulationShellProps) {
       ...(base.tileSourceNote === undefined ? {} : { tileSourceNote: base.tileSourceNote }),
       sighting,
     }),
-    [base],
+    [base, work],
   );
 
   const [store, setStore] = useState(() => {
-    const first = scenes[0];
-    if (first === undefined) throw new Error('no scene');
+    const kept = scenes[sceneIndex] ?? scenes[0];
+    if (kept === undefined) throw new Error('no scene');
     return makeStore(
-      first,
-      base,
-      environmentFor(first, 0, { kind: 'simulation', render: () => null }),
-      true,
+      kept,
+      environmentFor(kept, sightIndex, { kind: 'simulation', render: () => null }),
     );
   });
 
@@ -183,14 +203,14 @@ export function SimulationShell(props: SimulationShellProps) {
     const index = scenes.findIndex((s) => s.id === sceneId);
     const next = scenes[index];
     if (next === undefined || index === sceneIndex) return;
+    // Nothing is deleted: the scene being left keeps its work, and the new one gets its own.
+    const nextSightIndex = savedSightIndex(work, next);
     setSceneIndex(index);
-    setSightIndex(0);
+    setSightIndex(nextSightIndex);
     setStore(
       makeStore(
         next,
-        base,
-        environmentFor(next, 0, { kind: 'simulation', render: () => null }),
-        false,
+        environmentFor(next, nextSightIndex, { kind: 'simulation', render: () => null }),
       ),
     );
   };

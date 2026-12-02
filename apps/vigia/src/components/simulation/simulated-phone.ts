@@ -1,9 +1,10 @@
-// The simulated phones of Simulation mode (design D16, §10; Req 17.1, 17.4, 17.5). One phone for
-// each Station of the chosen scene: its own store over a memory storage (nothing is written to the
-// real one), its own endpoint on one in-memory network, and the page's own address and fragment
-// replaced by a page that is always empty, so that a link opened in the real page reaches no phone.
-// A code goes from one phone to another as text only. The Clock is the largest time any Session
-// has reported, so that ages and expiry are in simulated time and never run backwards.
+// The simulated phones of Simulation mode (design D16, §10; Req 17.1, 17.4, 17.5, 17.12). One phone
+// for each Station of the chosen scene: its own store over a memory storage, or over the record of
+// the Simulator's session (nothing is written to the real storage), its own endpoint on one
+// in-memory network, and the page's own address and fragment replaced by a page that is always
+// empty, so that a link opened in the real page reaches no phone. A code goes from one phone to
+// another as text only. The Clock is the largest time any Session has reported, so that ages and
+// expiry are in simulated time and never run backwards.
 
 import type { CatalogueScene } from '@alidade/ui';
 import { createPage, type VigiaPage } from '../../adapters/page-address';
@@ -12,6 +13,7 @@ import { createMemoryNetwork } from '../../adapters/transport/memory-network';
 import type { DeliveryPlan } from '../../math/transport/transport';
 import type { SimulationPeer, SightingSource, VigiaEnvironment, Clock } from '../environment';
 import { createVigiaStore, type VigiaStore } from '../store';
+import type { SimulatorSession } from './simulator-session';
 
 /** The Clock of the simulation: the largest time reported, never decreasing. */
 export interface SimulationClock {
@@ -62,12 +64,17 @@ export interface SimulatedPhonesInput {
   /** The source of the Sight screen, the same for every phone (the Simulator panel). */
   readonly sighting: SightingSource;
   readonly base: SimulationBase;
+  /**
+   * Where each phone's state and Inbox are kept for a reload (Req 17.12, 2026-12-02); none: each
+   * phone's storage is plain memory and nothing is kept.
+   */
+  readonly session?: SimulatorSession;
 }
 
 /**
- * A page with no address and no fragment: nothing the real page holds reaches a phone. Its history
- * is off (Req 22.20 (f), D26.12): a push and a back are refused, so that the views of a simulated
- * phone leave no entry on the real page, and no pop is ever reported.
+ * A page with no address and no fragment: nothing the real page holds reaches a phone. Its own
+ * history is off: a push and a back are refused and no pop is reported. The history of the views
+ * is the real page's, which the shell hands to the App (Req 22.20 (f) as amended 2026-12-02).
  */
 function emptyPage(): VigiaPage {
   const page = createPage(
@@ -101,7 +108,7 @@ function emptyPage(): VigiaPage {
  * once to the phone being sent to, and to no other.
  */
 export function createSimulatedPhones(input: SimulatedPhonesInput): readonly SimulatedPhone[] {
-  const { entry, clock, sighting, base } = input;
+  const { entry, clock, sighting, base, session } = input;
   let target: string | null = null;
   const plan: DeliveryPlan = (_from, to) =>
     target === null || to === target ? [{ copies: 1, delayMs: 0 }] : [];
@@ -129,7 +136,8 @@ export function createSimulatedPhones(input: SimulatedPhonesInput): readonly Sim
       ...base,
       mode: 'simulation',
       clock,
-      storage: createMemoryStorage(),
+      storage: session === undefined ? createMemoryStorage() : session.storageOf(station.id),
+      inboxKeep: session?.inboxOf(station.id),
       page: emptyPage(),
       transport: endpoint,
       peers,

@@ -14,7 +14,7 @@ export interface StorageLike {
 
 /** The key of the phone's own saved state (design §5). */
 export const DEVICE_KEY = 'nonius.state';
-/** The key of Simulation mode's saved state: never mixed with the phone's (Req 12.1). */
+/** The key of Simulation mode's saved state, the work of every scene: never mixed with the phone's (Req 12.1, 13.12). */
 export const SIMULATION_KEY = 'nonius.simulation.state';
 
 export interface NoniusStorage {

@@ -8,7 +8,7 @@
 import { err, ok, type VigiaResult } from '../../result';
 import { decodeSighting, encodeSighting } from '../code/sighting-code';
 import { checkParameters, type VigiaParameters } from '../parameters';
-import { incidentMode, isIncidentId } from './ids';
+import { incidentMode, isIncidentId, type IncidentMode } from './ids';
 import {
   MAX_SHARE_RECORDS,
   newestTimeUtcMs,
@@ -34,13 +34,18 @@ export type StoredParse =
 
 /**
  * The JSON text of `state`, keys in the order of design §7.5. Only Incidents made on a device are
- * written, with the former ids of each (design §7.4a) and each entry's `code`, `origin`,
+ * written (`kind`: `device` unless the store is a simulated phone's, which says `any`, because
+ * what it holds never leaves the page: Req 17.12, 2026-12-02), with the former ids of each (design §7.4a) and each entry's `code`, `origin`,
  * `receivedUtcMs`, `hidden` and `shared`. A saved
  * time that is not finite is written as 0.
  */
-export function serialiseState(state: VigiaState, savedUtcMs: number): string {
+export function serialiseState(
+  state: VigiaState,
+  savedUtcMs: number,
+  kind: IncidentMode | 'any' = 'device',
+): string {
   const incidents = state.incidents
-    .filter((i) => incidentMode(i.incidentId) === 'device')
+    .filter((i) => kind === 'any' || incidentMode(i.incidentId) === kind)
     .map((i) => ({
       incidentId: i.incidentId,
       createdUtcMs: i.createdUtcMs,
@@ -142,6 +147,7 @@ export function parseStoredState(
   text: string | null,
   nowUtcMs: number,
   parameters: VigiaParameters,
+  kind: IncidentMode | 'any' = 'device',
 ): VigiaResult<StoredParse> {
   const checked = checkParameters(parameters);
   if (!checked.ok) return checked;
@@ -180,7 +186,7 @@ export function parseStoredState(
     const headerHolds =
       typeof incidentId === 'string' &&
       isIncidentId(incidentId) &&
-      incidentMode(incidentId) === 'device' &&
+      (kind === 'any' || incidentMode(incidentId) === kind) &&
       isFiniteNumber(createdUtcMs) &&
       (creation === 'created' || creation === 'joined') &&
       Array.isArray(rawEntries) &&

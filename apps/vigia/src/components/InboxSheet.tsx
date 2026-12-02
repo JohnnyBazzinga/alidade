@@ -31,6 +31,7 @@ import {
   OPEN_NEW_CONFIRM_TEXT,
 } from '../math/texts';
 import type { VigiaFailure } from '../result';
+import { useBackViews } from './back-history';
 import { Disclosure } from './Disclosure';
 import { FailureNotice } from './FailureNotice';
 import { useEnvironment } from './environment';
@@ -291,6 +292,11 @@ export function InboxSheet({ onClose, onTaken }: InboxSheetProps) {
   const [confirming, setConfirming] = useState<Confirming | null>(null);
   const top = useOpenAtTop<HTMLElement>('inbox');
   useMarkView(confirming === null ? 'inbox' : 'confirm');
+  // A confirmation is a view of the phone's Back: Back returns to the card, as "Not now" does
+  // (Req 22.20 (g1)).
+  useBackViews(
+    confirming === null ? [] : [{ key: 'inbox-confirm', onBack: () => setConfirming(null) }],
+  );
   // In the App the compact header carries the title (Req 22.2).
   useHeader(null);
   const taken = (line: string) => {

@@ -75,3 +75,31 @@ describe('imageLayout (Req 5.1), 720 × 1280 source in a 390 × 844 element, by 
     expect(result.ok).toBe(false);
   });
 });
+
+// Req 12.12 (d), added 2026-12-02: the zoom is applied once, here, and a tap at distance d from the
+// centre at factor z is the scene point at distance d / z at 1×.
+describe('imageLayout with a zoom factor (Req 12.12)', () => {
+  it('multiplies the displayed size by the factor about the centre, and says which factor', () => {
+    const one = imageLayout(SOURCE, ELEMENT, 'cover', 1);
+    const four = imageLayout(SOURCE, ELEMENT, 'cover', 4);
+    if (!one.ok || !four.ok) throw new Error('layout');
+    expect(four.value.zoomFactor).toBe(4);
+    expect(one.value.zoomFactor).toBe(1);
+    expect(near(four.value.displayedWidthPx, 4 * one.value.displayedWidthPx)).toBe(true);
+    expect(near(four.value.displayedHeightPx, 4 * one.value.displayedHeightPx)).toBe(true);
+    expect(near(four.value.scalePxPerSourcePx, 4 * one.value.scalePxPerSourcePx)).toBe(true);
+    // The centre of the image stays at the centre of the element.
+    expect(near(four.value.leftPx + four.value.displayedWidthPx / 2, 390 / 2)).toBe(true);
+    expect(near(four.value.topPx + four.value.displayedHeightPx / 2, 844 / 2)).toBe(true);
+  });
+
+  it('is 1× when no factor is given', () => {
+    const made = imageLayout(SOURCE, ELEMENT, 'cover');
+    expect(made.ok && made.value.zoomFactor).toBe(1);
+  });
+
+  it.each([0, -2, Number.NaN, Number.POSITIVE_INFINITY])('refuses the factor %s', (factor) => {
+    const made = imageLayout(SOURCE, ELEMENT, 'cover', factor);
+    expect(made).toMatchObject({ ok: false, reason: 'invalid_number', field: 'zoomFactor' });
+  });
+});

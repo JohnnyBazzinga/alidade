@@ -28,6 +28,8 @@ export interface PhoneInHand {
    * the shell does not say, which is taken as yes.
    */
   readonly sendStillToSend?: boolean;
+  /** One line under the chooser: what happened to the work a reload could not bring back. */
+  readonly notice?: string;
 }
 
 export const PHONE_IN_HAND_LABEL = 'You hold the phone at';
@@ -77,6 +79,22 @@ export function PhoneInHandBar({ hand }: { readonly hand: PhoneInHand }) {
           ))}
         </select>
       </label>
+      {hand.notice !== undefined && (
+        <p
+          data-testid="simulator-notice"
+          role="status"
+          style={{
+            ...LOOK.caption,
+            margin: `${SIZES.gapPx / 2}px 0 0`,
+            color: ROLE_VARS.ink,
+            textTransform: 'none',
+            letterSpacing: '0.2px',
+            fontSize: 13,
+          }}
+        >
+          {hand.notice}
+        </p>
+      )}
       {hand.step !== undefined && hand.step !== '' && (
         <p
           data-testid="reviewer-step"

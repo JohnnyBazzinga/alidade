@@ -130,3 +130,117 @@ export function createMemoryStorage(): VigiaStorage {
     persistent: false,
   };
 }
+
+// --- the page's session storage (Req 10.3 as amended 2026-12-02, Req 17.12) -------------------
+//
+// What survives a reload of the tab and not the tab: the codes waiting in the Inbox, and the
+// Simulator's work. It is never the saved state's storage: another key, another object.
+
+/** The key of the codes waiting in the Inbox of the phone itself. */
+export const WAITING_KEY = 'vigia.waiting';
+/** The key of the Simulator's work. */
+export const SIMULATOR_KEY = 'vigia.simulator';
+
+/** Text under keys, in the session of the tab. It never throws. */
+export interface SessionKeeper {
+  /** The text kept under `key`, or `null` when there is none or it cannot be read. */
+  read(key: string): string | null;
+  /** Whether the text was kept. */
+  write(key: string, text: string): boolean;
+  remove(key: string): void;
+}
+
+export function createSessionKeeper(storage: StorageLike): SessionKeeper {
+  return {
+    read(key) {
+      try {
+        const value: unknown = storage.getItem(key);
+        return typeof value === 'string' ? value : null;
+      } catch {
+        return null;
+      }
+    },
+    write(key, text) {
+      try {
+        storage.setItem(key, text);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    remove(key) {
+      try {
+        storage.removeItem(key);
+      } catch {
+        // Nothing to remove from a storage that cannot be reached.
+      }
+    },
+  };
+}
+
+/** A keeper in memory: the fallback of a browser with no session storage, and the tests'. */
+export function createMemorySessionKeeper(): SessionKeeper {
+  const items = new Map<string, string>();
+  return {
+    read: (key) => items.get(key) ?? null,
+    write: (key, text) => {
+      items.set(key, text);
+      return true;
+    },
+    remove: (key) => {
+      items.delete(key);
+    },
+  };
+}
+
+/** The object that holds the browser's session storage: the page's global object, passed in. */
+export interface SessionHost {
+  readonly sessionStorage?: StorageLike | null | undefined;
+}
+
+/** The keeper over the session storage of `host`, or a memory one when the browser denies it. */
+export function createSessionKeeperFromHost(host: SessionHost): SessionKeeper {
+  try {
+    const storage = host.sessionStorage;
+    if (
+      storage === null ||
+      storage === undefined ||
+      typeof storage.getItem !== 'function' ||
+      typeof storage.setItem !== 'function' ||
+      typeof storage.removeItem !== 'function'
+    ) {
+      return createMemorySessionKeeper();
+    }
+    return createSessionKeeper(storage);
+  } catch {
+    return createMemorySessionKeeper();
+  }
+}
+
+/** The codes waiting in one Inbox, kept between reloads. */
+export interface InboxKeep {
+  read(): readonly string[];
+  write(codes: readonly string[]): void;
+}
+
+/** An Inbox's keep over `keeper` under `key`: a list of codes as JSON; an empty list removes the key. */
+export function createInboxKeep(keeper: SessionKeeper, key: string): InboxKeep {
+  return {
+    read() {
+      const text = keeper.read(key);
+      if (text === null) return [];
+      try {
+        const parsed: unknown = JSON.parse(text);
+        return Array.isArray(parsed)
+          ? parsed.filter((item): item is string => typeof item === 'string')
+          : [];
+      } catch {
+        return [];
+      }
+    },
+    write(codes) {
+      if (codes.length === 0) keeper.remove(key);
+      else keeper.write(key, JSON.stringify(codes));
+    },
+  };
+}

@@ -56,6 +56,10 @@ export function createBackHistory(page: BackPage): BackHistory {
   };
 
   const onPop = (): void => {
+    // A `popstate` that lands on an address that holds a fragment is the browser's entry for a
+    // link opened in the open page, not the user's Back (Req 23.6): the view on screen stays. The
+    // entries that this controller pushes, and the ones an app has cleaned, hold none.
+    if (silent === 0 && (page.fragment?.() ?? '') !== '') return;
     if (silent > 0) {
       silent -= 1;
       schedule();

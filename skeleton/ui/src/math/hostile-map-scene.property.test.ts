@@ -119,6 +119,7 @@ const layout: fc.Arbitrary<ImageLayout> = fc
           elementWidthPx: e.widthPx,
           elementHeightPx: e.heightPx,
           scalePxPerSourcePx: Number.NaN,
+          zoomFactor: 1,
           displayedWidthPx: Number.NaN,
           displayedHeightPx: Number.NaN,
           leftPx: Number.NaN,

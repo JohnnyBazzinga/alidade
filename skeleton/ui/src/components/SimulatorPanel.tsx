@@ -78,6 +78,13 @@ export interface SimulatorPanelProps {
    * an id the scene does not have.
    */
   readonly selectedStationId?: string;
+  /** The digital zoom control on the Sight screen (Req 12.12); off by default. */
+  readonly zoomControl?: boolean;
+  /**
+   * A new value brings the zoom back to `1×`: the application's Sight screen closed, and the panel,
+   * which outlives it, must not keep the factor (Req 12.12 (f)).
+   */
+  readonly zoomResetKey?: number | string;
   /**
    * The application chooses the scene itself (its own chooser, as for `selectedStationId`): the
    * panel shows no scene chooser, in either presentation. Default `false`: Vigia and the
@@ -447,6 +454,7 @@ export function SimulatorPanel(props: SimulatorPanelProps) {
       {session !== null && (
         <div>
           <SightingScreen
+            key={props.zoomResetKey ?? ''}
             session={session}
             parameters={parameters}
             onRequestPermission={onStart}
@@ -470,6 +478,7 @@ export function SimulatorPanel(props: SimulatorPanelProps) {
             onLayout={setLayout}
             observe={props.observe}
             imageLabel="Scene image"
+            {...(props.zoomControl === true ? { zoomControl: true } : {})}
             {...(props.capturedControl === undefined
               ? {}
               : { capturedControl: props.capturedControl })}
