@@ -112,18 +112,43 @@ export const AIM_LINE_TEXT = 'Aim at the base of the smoke';
 export const HOME_TITLE = 'Nothing on the horizon';
 export const HOME_LEAD = 'See smoke? Aim at its base and tap the sight.';
 
+export interface CaptionDetail {
+  /** Every sighting the smoke holds, hidden and set aside included. */
+  readonly storedCount?: number;
+  /** The places the used sightings were taken at (Req 6.16). */
+  readonly placeCount?: number;
+  /** The Fix has poor geometry: "rough position" in place of "smoke located" (Req 6.15). */
+  readonly rough?: boolean;
+}
+
 /**
  * The line of small capitals over the smoke's state (Mira): how many places of the two that a
  * position needs, and whether the smoke is located. Written in sentence case; the screen draws it
  * in capitals.
+ * With `detail` (Req 6.15, 6.16): the counts of stored sightings and of places, and "rough position".
  */
-export function smokeStateCaption(usedCount: number, located: boolean): string {
+export function smokeStateCaption(
+  usedCount: number,
+  located: boolean,
+  detail: CaptionDetail = {},
+): string {
   // A count of sightings is small: a larger number is not one (and would print in exponent form).
-  const n =
-    Number.isInteger(usedCount) && usedCount >= 0 && usedCount <= MAX_COUNT_LINE ? usedCount : 0;
-  if (located) return `${n} sightings · smoke located`;
-  if (n < 2) return `${n} of 2 places · smoke not located`;
-  return `${n} sightings · smoke not located`;
+  const small = (x: number | undefined): number | null =>
+    x !== undefined && Number.isInteger(x) && x >= 0 && x <= MAX_COUNT_LINE ? x : null;
+  const n = small(usedCount) ?? 0;
+  const stored = small(detail.storedCount);
+  const places = small(detail.placeCount);
+  const state = located
+    ? detail.rough === true
+      ? 'rough position'
+      : 'smoke located'
+    : 'smoke not located';
+  if (!located && n < 2) return `${n} of 2 places · ${state}`;
+  const placesText = places === null ? '' : `${places} ${places === 1 ? 'place' : 'places'}`;
+  if (stored !== null && stored > n && places !== null) {
+    return `${n} of ${stored} sightings used, from ${placesText} · ${state}`;
+  }
+  return `${n} sightings${places === null ? '' : ` from ${placesText}`} · ${state}`;
 }
 
 /** What one simulated phone holds, for the reviewer's step line (Req 17.7). */
@@ -435,3 +460,10 @@ export function countLineText(kind: 'joined' | 'added' | 'opened', n: number): s
   if (kind === 'added') return `Added: ${what}`;
   return `New smoke opened: ${what}`;
 }
+
+/**
+ * Under a received sighting (2026-12-02): a link opened in the phone's other browser holds none of
+ * this phone's sightings, because the page keeps them in the browser where they were taken.
+ */
+export const BROWSER_NOTE_TEXT =
+  'Sightings live in the browser where they were taken. If you sighted this smoke already, open the link in that browser.';

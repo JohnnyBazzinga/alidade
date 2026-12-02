@@ -779,3 +779,7 @@ into the skeleton-sensors requirements.
     - _Requirements: 23.6, 23.7_
   - [x] 41.3 At the end the package's tests pass: 116 files, 1 347 tests, and the type check, the lint and Prettier are clean.
     - _Requirements: 12.12, 23.6, 23.7_
+
+- [x] 42. The compass check before Start (2026-12-02; Vigia task group 32)
+  - [x] 42.1 Tests first, seen to fail: `components/SightingScreen.compass-check.test.tsx` (the card, Done, "Other ways to set north", absent without `compassCheck`, the words "compass not checked" and "compass checked", "declination applied" once the north changed from magnetic to true). Then `CompassCheckCard.tsx`, `SightingScreen.tsx`, `dial.tsx` (`DialReadout`), `DeviceSighting.tsx` (passes `compassCheck` on). The flow layout's `Readout` says nothing about the compass: Vigia's look is the dial. At the end the package's tests pass: 117 files, 1 358 tests, and the type check, the lint and Prettier are clean.
+    - _Requirements: 13.22, 13.23_

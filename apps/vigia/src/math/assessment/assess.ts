@@ -18,6 +18,7 @@ import {
 } from '@alidade/core';
 import { err, ok, type VigiaResult } from '../../result';
 import { compareIds, type Incident, type SightingEntry } from '../incident/incident-state';
+import { crossingOfPair } from './crossing-behind';
 import { checkParameters, type VigiaParameters } from '../parameters';
 
 export type SetAsideCause =
@@ -33,7 +34,11 @@ export interface SetAsideEntry {
 }
 
 export type CheckLevel = 'none' | 'one' | 'two' | 'three' | 'four_or_more';
-export type Disagreement = 'none' | 'three_disagree' | 'diverging';
+/**
+ * `opens_away`: the solve failed and two used Sightings, from places apart and not nearly
+ * parallel, cross behind both observers: a compass is off (Req 6.13).
+ */
+export type Disagreement = 'none' | 'three_disagree' | 'diverging' | 'opens_away';
 
 export interface Assessment {
   /** Ordered by (Bearing time, Sighting id). */
@@ -66,6 +71,19 @@ function byTimeThenId(a: SightingEntry, b: SightingEntry): number {
     a.sighting.bearing.timeUtcMs - b.sighting.bearing.timeUtcMs ||
     compareIds(a.sighting.sightingId, b.sighting.sightingId)
   );
+}
+
+/** Whether two of the Sightings cross behind both observers (Req 6.13). Order does not matter. */
+function anyPairCrossesBehind(entries: readonly SightingEntry[]): boolean {
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const first = entries[i];
+      const second = entries[j];
+      if (first === undefined || second === undefined) continue;
+      if (crossingOfPair(first.sighting.bearing, second.sighting.bearing) === 'behind') return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -158,6 +176,8 @@ export function assessWith(
     if (largest > OUTLIER_STUDENTISED_RESIDUAL) disagreement = 'three_disagree';
   } else if (used.length >= 3 && fix !== null && !fix.ok && fix.reason === 'diverging_bearings') {
     disagreement = 'diverging';
+  } else if (fix !== null && !fix.ok && anyPairCrossesBehind(used)) {
+    disagreement = 'opens_away';
   }
 
   return ok({ used, setAside, fix, checkLevel: checkLevelOf(used.length), disagreement });

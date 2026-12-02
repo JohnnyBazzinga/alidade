@@ -1,11 +1,11 @@
 // "What leaves this phone" (Req 15.3, design D20, D26.7), rendered from `PRIVACY_TABLE`. The four
 // columns of the requirement's table cannot fit 320 CSS pixels without scrolling sideways, so each
 // row is a card that names its cells, as Mira draws it: the channel as the card's title with its
-// note in a chip ("Requirement 10", "of the link"), then "What leaves the phone", "When" and "Who
+// note in a chip ("of the link"), then "What leaves the phone", "When" and "Who
 // sees it" in small capitals, each over its text. A round Back and the page's title are above.
 
 import { Icon, NUMERIC_FONT_STACK, ROLE_VARS } from '@alidade/ui';
-import { PRIVACY_TABLE } from '../math/privacy-table';
+import { plainText, PRIVACY_TABLE } from '../math/privacy-table';
 import { useHeader } from './header-context';
 import { LOOK } from './look';
 
@@ -39,12 +39,13 @@ export function PrivacyPage({ onBack }: { readonly onBack: () => void }) {
       </h1>
       <ul style={{ ...LOOK.stack, gap: 10, margin: 0, padding: 0 }}>
         {PRIVACY_TABLE.map((row) => {
-          const { name, note } = splitChannel(row.channel);
+          const channel = plainText(row.channel);
+          const { name, note } = splitChannel(channel);
           return (
             <li
               key={row.channel}
               data-testid="privacy-row"
-              aria-label={row.channel}
+              aria-label={channel}
               style={{ ...LOOK.card, padding: 16, borderRadius: 20, listStyle: 'none' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
@@ -66,9 +67,9 @@ export function PrivacyPage({ onBack }: { readonly onBack: () => void }) {
                   </span>
                 )}
               </div>
-              <Cell label="What leaves the phone" text={row.whatLeaves} />
-              <Cell label="When" text={row.when} />
-              <Cell label="Who sees it" text={row.whoSees} />
+              <Cell label="What leaves the phone" text={plainText(row.whatLeaves)} />
+              <Cell label="When" text={plainText(row.when)} />
+              <Cell label="Who sees it" text={plainText(row.whoSees)} />
             </li>
           );
         })}

@@ -40,6 +40,7 @@ import type { Session } from '../math/session/session';
 import type { UiReason } from '../reasons';
 import type { ActionRequest } from '../math/session/session-events';
 import { yawStatus } from '../math/session/yaw-status';
+import { CompassCheckCard } from './CompassCheckCard';
 import { CaptureSummary } from './CaptureSummary';
 import { DOCKED_IMAGE_MIN_HEIGHT_PX, YAW_EXPIRY_WARNING_MS } from '../defaults';
 import { ControlBar, controlStyle, DockedBar, HostedAction, type ControlSpec } from './ControlBar';
@@ -138,6 +139,13 @@ export interface SightingScreenProps {
    * not help. The factor is the screen's own state and is `1×` each time it opens.
    */
   readonly zoomControl?: boolean;
+  /**
+   * The compass check (Req 13.22, 13.23): the caller keeps `done` for the page session. Docked,
+   * in the state `permission`, with `done` false, a card takes the place of the idle image; the
+   * dial readout says "compass not checked" or "compass checked" beside the hand's steadiness.
+   * Absent (the Simulator, Nonius): neither.
+   */
+  readonly compassCheck?: { readonly done: boolean; readonly onDone: () => void };
 }
 
 /** The digital zoom factors, in the order the control cycles through them (Req 12.12). */
@@ -273,6 +281,32 @@ export function SightingScreen(props: SightingScreenProps) {
     bezel.current = null;
   }
   const bezelRad = bezel.current;
+  // Req 13.23: the north word of a bearing readout, and whether it changed from magnetic to true
+  // while this screen was open (the declination was applied and the number jumped).
+  const sawMagnetic = useRef(false);
+  const northWord =
+    session.kind === 'bearing' && session.readout?.azimuth.ok === true
+      ? session.readout.azimuth.value.northReference
+      : null;
+  if (northWord === 'magnetic') sawMagnetic.current = true;
+  else if (northWord === 'relative') sawMagnetic.current = false;
+  const declinationApplied = northWord === 'true' && sawMagnetic.current;
+  const compassState =
+    props.compassCheck === undefined
+      ? undefined
+      : props.compassCheck.done
+        ? 'checked'
+        : 'unchecked';
+  const compassCard =
+    props.compassCheck !== undefined && !props.compassCheck.done && session.kind === 'bearing' ? (
+      <CompassCheckCard
+        onDone={props.compassCheck.onDone}
+        onOtherWays={() => {
+          props.compassCheck?.onDone();
+          setOtherWays(true);
+        }}
+      />
+    ) : null;
   const state = session.state;
   const bearing = session.kind === 'bearing';
   const frozen = state === 'frozen';
@@ -634,7 +668,8 @@ export function SightingScreen(props: SightingScreenProps) {
         >
           <div data-part="middle" style={middleStyle}>
             {props.aim ?? (state === 'live' ? liveHint : null)}
-            {state === 'permission' && props.idleImage !== undefined && (
+            {state === 'permission' && compassCard}
+            {state === 'permission' && compassCard === null && props.idleImage !== undefined && (
               <div
                 data-part="idle-image"
                 aria-hidden="true"
@@ -666,7 +701,14 @@ export function SightingScreen(props: SightingScreenProps) {
                 {surface}
               </DialLens>
             )}
-            {state === 'live' && <DialReadout readout={session.readout} kind={session.kind} />}
+            {state === 'live' && (
+              <DialReadout
+                readout={session.readout}
+                kind={session.kind}
+                compass={compassState}
+                declinationApplied={declinationApplied}
+              />
+            )}
             {frozen && (
               <p
                 data-part="hint"
@@ -735,7 +777,8 @@ export function SightingScreen(props: SightingScreenProps) {
           )}
           {state === 'permission' && props.intro === undefined && limits}
           {state === 'permission' && props.intro}
-          {state === 'permission' && props.idleImage !== undefined && (
+          {state === 'permission' && compassCard}
+          {state === 'permission' && compassCard === null && props.idleImage !== undefined && (
             <div
               data-part="idle-image"
               aria-hidden="true"

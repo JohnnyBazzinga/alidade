@@ -13,6 +13,7 @@ import {
   SCENE_NOTE_TEXT,
   NOT_CALLING_TEXT,
   sightingGuidance,
+  smokeStateCaption,
   sightingStillToSend,
   tooOldText,
   notOpenSmokeText,
@@ -257,5 +258,42 @@ describe('the Inbox\u2019s words of 2026-12-01 (Req 4.19, 4.20)', () => {
   it('never writes a number in exponent form, whatever the retention (P-2.6 counterexample)', () => {
     expect(tooOldText('', Number.MAX_VALUE)).not.toMatch(/e[+-]?\d/);
     expect(tooOldText('', Number.NaN)).toMatch(/kept for 0 hours\.$/);
+  });
+});
+
+// Req 6.15, 6.16, 22.28 (2026-12-02): the state caption counts places and says "rough position".
+describe('smokeStateCaption with places and a rough position (Req 6.15, 6.16, 22.28)', () => {
+  it('keeps the words of before when no detail is given', () => {
+    expect(smokeStateCaption(2, true)).toBe('2 sightings · smoke located');
+    expect(smokeStateCaption(1, false)).toBe('1 of 2 places · smoke not located');
+    expect(smokeStateCaption(3, false)).toBe('3 sightings · smoke not located');
+  });
+
+  it('says how many were used of how many were stored, and from how many places', () => {
+    expect(smokeStateCaption(4, true, { storedCount: 5, placeCount: 2 })).toBe(
+      '4 of 5 sightings used, from 2 places · smoke located',
+    );
+  });
+
+  it('says "from N places" with none set aside, and "1 place" for one', () => {
+    expect(smokeStateCaption(2, true, { storedCount: 2, placeCount: 2 })).toBe(
+      '2 sightings from 2 places · smoke located',
+    );
+    expect(smokeStateCaption(3, true, { storedCount: 3, placeCount: 1 })).toBe(
+      '3 sightings from 1 place · smoke located',
+    );
+  });
+
+  it('says "rough position" in place of "smoke located" when the geometry is poor', () => {
+    expect(smokeStateCaption(2, true, { storedCount: 2, placeCount: 2, rough: true })).toBe(
+      '2 sightings from 2 places · rough position',
+    );
+    expect(smokeStateCaption(2, true, { rough: true })).toBe('2 sightings · rough position');
+  });
+
+  it('says "rough position" only with a Fix', () => {
+    expect(smokeStateCaption(2, false, { storedCount: 2, placeCount: 2, rough: true })).toBe(
+      '2 sightings from 2 places · smoke not located',
+    );
   });
 });

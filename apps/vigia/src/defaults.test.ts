@@ -33,10 +33,12 @@ const EXPECTED = {
   MAX_RESPONSE_BYTES: { value: 1_000_000, unit: 'bytes', basis: 'judgement' },
   REQUEST_TIMEOUT_MS: { value: 10_000, unit: 'ms', basis: 'judgement' },
   SIMULATION_TAP_SIGMA_PX: { value: 3, unit: 'px', basis: 'judgement' },
+  // Added 2026-12-02 by Req 19.6 (a requirement change, not a narrowed test): the places of Req 6.16.
+  PLACE_FLOOR_M: { value: 15, unit: 'm', basis: 'judgement' },
 } as const;
 
 describe('defaults (Req 19.1)', () => {
-  it('exports exactly the 18 constants of the first release, with the values of Req 19.1', () => {
+  it('exports exactly the 19 constants of the first release, with the values of Req 19.1 and 19.6', () => {
     expect(Object.keys(defaults).sort()).toEqual(Object.keys(EXPECTED).sort());
     for (const [name, { value }] of Object.entries(EXPECTED)) {
       expect(Reflect.get(defaults, name), name).toBe(value);

@@ -24,14 +24,19 @@ const THREE_CANNOT_TELL =
 const DIVERGING_FOUR =
   'The lines do not meet in front of the observers, so at least one sighting is off; hide a sighting to see whether the others agree.';
 
+/** The sentence when the lines open away from each other (Req 6.14): it blames the compass, not the place. */
+export const OPENS_AWAY_STATEMENT =
+  'These directions open away from each other, so a compass is off. Wave both phones in a figure of eight, away from cars and metal, aim at the same point, and sight again.';
+
 /**
  * The sentence for a disagreement (Req 5.5), or `null` when there is none or the combination
- * cannot occur: `three_disagree` needs exactly three used, and `diverging` needs three or more.
+ * cannot occur: `opens_away` holds at any count of two or more; `three_disagree` needs exactly three used, and `diverging` needs three or more.
  */
 export function disagreementStatement(
   disagreement: Disagreement,
   level: CheckLevel,
 ): string | null {
+  if (disagreement === 'opens_away') return OPENS_AWAY_STATEMENT;
   if (disagreement === 'three_disagree') return level === 'three' ? THREE_CANNOT_TELL : null;
   if (disagreement === 'diverging') {
     if (level === 'three') return THREE_CANNOT_TELL;

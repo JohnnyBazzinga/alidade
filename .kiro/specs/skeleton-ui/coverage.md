@@ -281,3 +281,6 @@ Criteria no test cites by number are listed with what covers them.
 | 12.12 | math/image-layout.zoom (by hand; fails without the zoom in the layout), math/image-layout.zoom.property (P-12.12), math/image-layout (the factor, refused when not positive), components/ImageSurface (the scale, the layout at the zoom for a tap), components/SightingScreen (the control, its name, the cycle, not a Mark, kept through Freeze, 1× on a new screen), components/DeviceSighting (the same bearing), components/SimulatorPanel (`zoomControl`, `zoomResetKey`) |
 | 23.6 | components/back-history (a popstate that lands on a fragment is not the user's Back; a page with no `fragment()` is as it was) |
 | 23.7 | components/Disclosure (`onOpenChange`; the initial state is not reported; a followed `open` prop) |
+
+| 13.22 | components/SightingScreen.compass-check (the card with Done and "Other ways to set north"; absent without `compassCheck`, live and for an altitude Session; Other ways opens its view when the camera is live), purity |
+| 13.23 | components/SightingScreen.compass-check ("compass not checked", "compass checked", none without `compassCheck`, none for an altitude; "declination applied" after a change seen, not for a screen opened with a true north) |

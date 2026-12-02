@@ -13,6 +13,7 @@ import {
   type TapGuard,
 } from '@alidade/ui';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { buildVersionText } from './components/build-version';
 import { EnvironmentProvider, type NoniusEnvironment } from './components/environment';
 import { FixScreen } from './components/FixScreen';
 import { FROZEN_NOT_SAVED_TEXT, FrozenGuardContext } from './components/frozen-sight';
@@ -177,6 +178,9 @@ function Shell({
     content = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {modeControl}
+        <p data-testid="version" style={{ ...LOOK.dim, fontSize: 13 }}>
+          {buildVersionText()}
+        </p>
         {state.sights.length === 0 && reviewerPath}
         <FixScreen
           onSight={() => setRoute({ kind: 'sight', back: currentTab })}

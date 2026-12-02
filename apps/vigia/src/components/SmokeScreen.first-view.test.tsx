@@ -28,11 +28,18 @@ import {
   postsIncident,
   TARGET,
 } from '../test-support/geometry-fixtures';
-import { offsetFromOrigin, sightingIdOf } from '../test-support/incident-fixtures';
-import { renderScreen, storedWith } from '../test-support/render-screen';
+import {
+  bearingOf,
+  canonicalOf,
+  offsetFromOrigin,
+  sightingIdOf,
+} from '../test-support/incident-fixtures';
+import { allReceived, renderScreen, storedWith } from '../test-support/render-screen';
 import { SmokeScreen, type SmokeScreenProps } from './SmokeScreen';
 
 const DEG = Math.PI / 180;
+/** A second device smoke (not the Simulator's: its id starts with Z). */
+const OTHER_INCIDENT_ID = 'C222222222';
 
 function show(incidents: readonly Incident[], props: Partial<SmokeScreenProps> = {}) {
   const calls: string[] = [];
@@ -169,6 +176,97 @@ describe('the first view with a Fix (Req 6.12)', () => {
     const s = show([postsIncident(['west', 'east', 'side'])]);
     expect(s.firstView()).toContain(checkStatement('three'));
     expect(s.firstView()).not.toContain(checkStatement('four_or_more'));
+  });
+});
+
+// Req 6.15 to 6.18 (added 2026-12-02, after the field test): a rough position says so first, the
+// caption counts places, and repeats from one spot are called what they are.
+describe('a rough position, places and repeats (Req 6.15 to 6.18)', () => {
+  const DEG_ = Math.PI / 180;
+  /** An entry at `eastM`, `northM` that points at the smoke, `errorDeg` degrees off. */
+  const sightedFrom = (n: number, eastM: number, northM: number, errorDeg = 0, hidden = false) =>
+    entryOfBearing(
+      n,
+      pointingAt(sightingIdOf(n), offsetFromOrigin(eastM, northM), TARGET, errorDeg * DEG_),
+      hidden,
+    );
+  const tidy = (el: HTMLElement) => (el.textContent ?? '').replace(/\s+/g, ' ');
+
+  it('poor geometry: "Rough position: poor geometry" comes before the coordinates, and the caption says rough position', () => {
+    const s = show([narrow()]);
+    const rough = s.getByTestId('rough-position');
+    expect(rough.textContent).toBe('Rough position: poor geometry');
+    const headline = s.getByTestId('fix-headline');
+    expect(rough.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tidy(s.getByTestId('smoke-state'))).toMatch(/· rough position$/);
+    // The warning and the sentence stay.
+    expect(s.firstView()).toContain('The sightings cross at a narrow angle');
+    expect(s.firstView()).toContain(geometrySentence('poor'));
+  });
+
+  it('good geometry: no such line, and the caption says smoke located', () => {
+    const s = show([postsIncident(['west', 'east'])]);
+    expect(s.queryByTestId('rough-position')).toBeNull();
+    expect(tidy(s.getByTestId('smoke-state'))).toMatch(/· smoke located$/);
+  });
+
+  it('the caption counts places: two sightings from two places', () => {
+    const s = show([postsIncident(['west', 'east'])]);
+    expect(tidy(s.getByTestId('smoke-state'))).toBe('2 sightings from 2 places · smoke located');
+  });
+
+  it('the caption says how many were used of how many were stored: one hidden', () => {
+    const s = show([
+      incidentOfEntries([
+        sightedFrom(1, -800, 0),
+        sightedFrom(2, 800, 0),
+        sightedFrom(3, 0, 0, 0, true),
+      ]),
+    ]);
+    expect(tidy(s.getByTestId('smoke-state'))).toBe(
+      '2 of 3 sightings used, from 2 places · smoke located',
+    );
+  });
+
+  it('repeats from one spot: three sightings at two places, and the line that they share one compass error', () => {
+    const s = show([
+      incidentOfEntries([sightedFrom(1, -800, 0), sightedFrom(2, 800, 0), sightedFrom(3, 803, 4)]),
+    ]);
+    expect(tidy(s.getByTestId('smoke-state'))).toBe('3 sightings from 2 places · smoke located');
+    expect(s.getByTestId('repeats-note').textContent).toBe(
+      'Several sightings from one place share one compass error: the area may be larger than shown.',
+    );
+    // Under the 95 % sentence: after the headline, in the first view.
+    expect(s.firstView()).toContain('share one compass error');
+  });
+
+  it('no repeats: no such line', () => {
+    const s = show([postsIncident(['west', 'east', 'side'])]);
+    expect(s.queryByTestId('repeats-note')).toBeNull();
+  });
+
+  it('two sightings from one place that differ by 44°: the warning, and Hide is the action', () => {
+    const s = show([
+      incidentOfEntries([
+        sightedFrom(1, -800, 0),
+        sightedFrom(2, 800, 0),
+        sightedFrom(3, 803, 4, 44),
+      ]),
+    ]);
+    expect(s.getByTestId('repeat-disagreement').textContent).toBe(
+      'Two sightings from the same place differ by 44°: a compass changed between them. Hide the one you doubt.',
+    );
+  });
+
+  it('repeats that agree: no warning', () => {
+    const s = show([
+      incidentOfEntries([
+        sightedFrom(1, -800, 0),
+        sightedFrom(2, 800, 0),
+        sightedFrom(3, 803, 4, 1),
+      ]),
+    ]);
+    expect(s.queryByTestId('repeat-disagreement')).toBeNull();
   });
 });
 
@@ -351,6 +449,50 @@ describe('the next step after one sighting (Req 22.18)', () => {
     expect(s.getByTestId('smoke-screen').textContent).not.toContain('Walk or drive sideways first');
     fireEvent.click(first as HTMLButtonElement);
     expect(s.calls).toEqual(['sight']);
+  });
+
+  // Req 4.22 (added 2026-12-02, after the field test): when this phone's position is known (it took
+  // a sighting of another smoke) the line is the measured distances, not "another place".
+  describe('"Sight it from here" with this phone\u2019s position known (Req 4.22)', () => {
+    /** A smoke of this phone's own, 103 m east and 64.5 m north of the origin: where this phone stood. */
+    const ownSmoke = (): Incident => {
+      const { sighting, code } = canonicalOf(
+        7,
+        OTHER_INCIDENT_ID,
+        bearingOf(7, { observer: offsetFromOrigin(103, 64.5) }),
+      );
+      return {
+        ...incidentOfEntries([]),
+        incidentId: OTHER_INCIDENT_ID,
+        entries: [{ sighting, code, hidden: false, shared: [] }],
+      };
+    };
+    /** The other person's sighting: at the origin, 176.9° (the field case of 2026-12-01). */
+    const theirs = (): Incident =>
+      allReceived(
+        incidentOfEntries([
+          entryOfBearing(
+            1,
+            bearingOf(1, { observer: offsetFromOrigin(0, 0), azimuthRad: 176.9 * DEG }),
+          ),
+        ]),
+      );
+
+    it('says how far, and how far to the side of their line, and to move farther when under 200 m', () => {
+      const s = show([theirs(), ownSmoke()]);
+      const [first] = [...s.getByTestId('next-step').querySelectorAll<HTMLButtonElement>('button')];
+      expect(first?.getAttribute('aria-label')).toBe('Sight it from here');
+      expect(first?.textContent).toContain(
+        'You are 120 m from where they stood, 110 m to the side of their line. Move farther to the side: about a third of the smoke\u2019s distance or more.',
+      );
+      expect(first?.textContent).not.toContain('another place');
+    });
+
+    it('with no position known keeps the fixed line', () => {
+      const s = show([theirs()]);
+      const [first] = [...s.getByTestId('next-step').querySelectorAll<HTMLButtonElement>('button')];
+      expect(first?.textContent).toContain('You are at another place: that is what it needs');
+    });
   });
 
   // Req 22.24 (added 2026-12-01, the judges' list part 4, item 2): a phone with no sighting of its

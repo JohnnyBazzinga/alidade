@@ -24,6 +24,7 @@ import { kindLineText } from '../math/texts';
 import { SIMULATION_VALUES_TEXT } from '../math/texts';
 import type { VigiaFailure } from '../result';
 import { ConfirmSmokeDialog, type SmokeAnswer } from './ConfirmSmokeDialog';
+import { markCompassChecked, useCompassChecked } from './compass-checked';
 import { useEnvironment } from './environment';
 import { FailureNotice } from './FailureNotice';
 import { BeforeYouSight, GuidanceBlock } from './GuidanceBlock';
@@ -69,6 +70,7 @@ export function SightScreen({
   windShown = false,
 }: SightScreenProps) {
   const environment = useEnvironment();
+  const compassChecked = useCompassChecked();
   const store = useStore();
   const { open, nowUtcMs } = useVigia();
   const [session, setSession] = useState<Session | null>(null);
@@ -217,6 +219,8 @@ export function SightScreen({
           intro={<HowToCards />}
           idleImage={<IdleScene />}
           controlIcons={CONTROL_ICONS}
+          // Req 3.12: the compass check, for the page session; the Simulator never reaches this branch.
+          compassCheck={{ done: compassChecked, onDone: markCompassChecked }}
           extra={
             noSensorEvent && onTrySimulator !== undefined ? (
               <button

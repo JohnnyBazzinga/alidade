@@ -133,3 +133,10 @@ export const REQUEST_TIMEOUT_MS = 10_000;
  * Unit: px. Basis: judgement (3 CSS pixels, used only in Simulation mode).
  */
 export const SIMULATION_TAP_SIGMA_PX = 3;
+
+/**
+ * The smallest distance under which two observers count as one place, whatever their position
+ * accuracies say: a phone's reported accuracy is often smaller than a step and than the spot where
+ * a person stood (Req 6.16). Unit: m. Basis: judgement (15 m, the lead's instruction of 2026-12-02).
+ */
+export const PLACE_FLOOR_M = 15;

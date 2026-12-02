@@ -144,3 +144,22 @@ describe('a code older than the retention is too old to use (Req 4.20)', () => {
     expect(within(card).getByRole('button', { name: 'Add it' })).toBeTruthy();
   });
 });
+
+// 2026-12-02, after the field test: a link opened in the phone's other browser holds no sightings,
+// and nothing said so.
+describe('where sightings live (2026-12-02)', () => {
+  it('the card says, under the sighting, that sightings live in the browser where they were taken', async () => {
+    const s = show();
+    const held = s.store.getSnapshot().open?.incident.entries[0];
+    if (held === undefined) throw new Error('no entry');
+    await s.paste(held.code);
+    const card = s.getAllByTestId('inbox-card')[0] as HTMLElement;
+    const note = within(card).getByTestId('browser-note');
+    expect(note.textContent).toBe(
+      'Sightings live in the browser where they were taken. If you sighted this smoke already, open the link in that browser.',
+    );
+    // Under the sighting: after the line that says when it was taken.
+    const taken = [...card.querySelectorAll('p')].find((p) => p.textContent?.startsWith('Taken '));
+    expect(taken?.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});

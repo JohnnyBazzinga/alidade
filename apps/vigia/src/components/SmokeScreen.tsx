@@ -42,6 +42,10 @@ import { useBackViews } from './back-history';
 import { AdviceView } from './AdviceView';
 import { DeleteAllDialog } from './DeleteAllDialog';
 import { DeleteSmokeDialog } from './DeleteSmokeDialog';
+import { buildVersionText } from './build-version';
+import { placesOf } from '../math/assessment/places';
+import { PLACE_FLOOR_M } from '../defaults';
+import { sightFromHereLine } from '../math/fix/sight-from-here';
 import { useEnvironment } from './environment';
 import { FailureNotice } from './FailureNotice';
 import { FixWordsView } from './FixWordsView';
@@ -119,17 +123,20 @@ function resultParts({
   const receivedOnly =
     view.incident.entries.length > 0 &&
     view.incident.entries.every((e) => e.sighting.origin === 'received');
+  // Lines that cross behind both observers: a compass is off, so no word about the place (Req 6.14).
+  const opensAway = assessment.disagreement === 'opens_away';
   const showAdvice =
     view.advice !== null &&
+    !opensAway &&
     !(usedCount === 1 && receivedOnly) &&
     (usedCount === 1 || (fix !== null && (fix.ok || MOVE_SIDEWAYS_AFTER.includes(fix.reason))));
-  const diverging = assessment.disagreement === 'diverging';
+  const diverging = assessment.disagreement === 'diverging' || opensAway;
   const level = assessment.checkLevel;
   // With a Fix, the sentence for two or three is the warning that applies; the longer one for
   // four or more is under the disclosure. Without a Fix every sentence is the first view's.
   const checkInFirst = usedCount > 0 && (!fixOk || level === 'two' || level === 'three');
   // With one sighting the sentence is the screen's title (Mira), not a card.
-  const checkCard = checkInFirst && usedCount !== 1;
+  const checkCard = checkInFirst && usedCount !== 1 && !opensAway;
   const advice = showAdvice && view.advice !== null ? <AdviceView advice={view.advice} /> : null;
 
   const first = (
@@ -138,7 +145,7 @@ function resultParts({
         <div style={LOOK.alertPanel}>
           <p data-testid="disagreement" style={LOOK.alertText}>
             <InlineIcon name="warning" colour={ROLE_VARS.warnIcon} />
-            {disagreementStatement('diverging', assessment.checkLevel)}
+            {disagreementStatement(assessment.disagreement, assessment.checkLevel)}
           </p>
         </div>
       )}
@@ -152,7 +159,7 @@ function resultParts({
           parameters={parameters}
         />
       )}
-      {fix !== null && !fix.ok && <FailureNotice failure={fix} />}
+      {fix !== null && !fix.ok && !opensAway && <FailureNotice failure={fix} />}
       {usedCount === 0 && view.incident.entries.length > 0 && (
         <div style={LOOK.statusCard('warning')}>
           <p style={LOOK.alertText}>
@@ -408,6 +415,22 @@ export function SmokeScreen({
     open.assessment.ok &&
     open.assessment.value.fix !== null &&
     open.assessment.value.fix.ok;
+  // Req 6.15, 6.16: the counts of the caption, and whether the position is rough.
+  const captionFix =
+    open !== null && open.assessment.ok && open.assessment.value.fix?.ok === true
+      ? open.assessment.value.fix.value
+      : null;
+  const captionDetail =
+    open !== null && open.assessment.ok
+      ? {
+          storedCount: open.incident.entries.length,
+          placeCount: placesOf(
+            open.assessment.value.used.map((e) => e.sighting.bearing),
+            PLACE_FLOOR_M,
+          ).length,
+          rough: captionFix !== null && captionFix.warnings.includes('poor_geometry'),
+        }
+      : {};
   const parts =
     open !== null && open.assessment.ok
       ? resultParts({
@@ -442,7 +465,26 @@ export function SmokeScreen({
   const sendIsNext = sendIsNextProp && !receivedOnly;
   const asking = !sendIsNext && move === undefined && !receivedOnly;
   const moveTitle = move?.title ?? NEXT_HERE_TITLE;
-  const moveLine = move?.line ?? NEXT_HERE_LINE;
+  // Req 4.22: with this phone's position known, the measured distances to the newest sighting that
+  // was received, instead of the fixed line.
+  const newestReceived =
+    receivedOnly && ownPosition !== null && open !== null
+      ? open.incident.entries
+          .filter((e) => !e.hidden)
+          .reduce<(typeof open.incident.entries)[number] | undefined>(
+            (newest, e) =>
+              newest === undefined ||
+              e.sighting.bearing.timeUtcMs >= newest.sighting.bearing.timeUtcMs
+                ? e
+                : newest,
+            undefined,
+          )
+      : undefined;
+  const measuredLine =
+    newestReceived !== undefined && ownPosition !== null
+      ? sightFromHereLine(ownPosition.position, newestReceived.sighting.bearing)
+      : null;
+  const moveLine = move?.line ?? measuredLine ?? NEXT_HERE_LINE;
   // Req 22.23: a result that holds a sighting received from someone, and a sighting of this phone
   // that was never shared (the newest one, none set aside): the way to send it back.
   const sendBack =
@@ -511,6 +553,9 @@ export function SmokeScreen({
         What leaves this phone
       </button>
       {modeControl}
+      <p data-testid="version" style={{ ...LOOK.dim, fontSize: 13 }}>
+        {buildVersionText()}
+      </p>
     </section>
   );
   const dataTile = (
@@ -636,7 +681,7 @@ export function SmokeScreen({
           {open.assessment.ok && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 6 }}>
               <p data-testid="smoke-state" style={LOOK.caption}>
-                {smokeStateCaption(usedCount, located)}
+                {smokeStateCaption(usedCount, located, captionDetail)}
               </p>
               {/* In the Simulator, once every post has sighted: a post is a phone (Req 22.19 (i)). */}
               {sendIsNext && sendStillToSend && usedCount === 1 && !located && (

@@ -139,6 +139,11 @@ describe('sending the link (Req 10.1)', () => {
     expect(s.fake.navigator.shared).toEqual([`${ADDRESS}#${s.entry.code}`]);
     expect(s.channels()).toEqual(['system_share']);
     expect(s.fake.navigator.written).toEqual([]);
+    // 2026-12-02: a share sheet closing says nothing about whether the app got it.
+    expect(s.getByRole('status').textContent).toBe(
+      'Handed to the app you chose: check that it arrived.',
+    );
+    expect(s.container.textContent).not.toContain('Link shared.');
   });
 
   it('otherwise copies the link, says that it did, and records link', async () => {
@@ -146,7 +151,7 @@ describe('sending the link (Req 10.1)', () => {
     await s.settle(() => fireEvent.click(s.getByRole('button', { name: SEND })));
     expect(s.fake.navigator.written).toEqual([`${ADDRESS}#${s.entry.code}`]);
     expect(s.channels()).toEqual(['link']);
-    expect(s.getByRole('status').textContent).toBe('Link copied.');
+    expect(s.getByRole('status').textContent).toBe('Copied.');
   });
 
   it('a share sheet the user closes is no failure and records nothing', async () => {
@@ -283,7 +288,7 @@ describe('a simulated smoke', () => {
     expect(s.queryByRole('button', { name: 'Copy text' })).toBeNull();
     expect(s.queryByTestId('share-text')).toBeNull();
     expect(s.container.textContent).not.toContain(groupCode(code));
-    expect(s.container.textContent).not.toContain('Text code copied.');
+    expect(s.container.textContent).not.toContain('Copied.');
   });
 });
 

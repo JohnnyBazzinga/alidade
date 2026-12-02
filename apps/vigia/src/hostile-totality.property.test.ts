@@ -7,7 +7,7 @@
 // naming it. Every later task that adds a public Math function adds it to this list in the same
 // task; the completeness test below fails otherwise.
 
-import { validateBearing } from '@alidade/core';
+import { validateBearing, type Bearing } from '@alidade/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createClipboard } from './adapters/clipboard';
@@ -33,6 +33,10 @@ import {
   disagreementStatement,
   incidentStatement,
 } from './math/assessment/statements';
+import { crossingOfPair, signedRangesM } from './math/assessment/crossing-behind';
+import { placesOf, repeatDisagreement, repeatDisagreementText } from './math/assessment/places';
+import { sightFromHereLine } from './math/fix/sight-from-here';
+import { plainText } from './math/privacy-table';
 import { ageText, clockTextUtc } from './math/civil-time';
 import {
   ALPHABET,
@@ -173,6 +177,18 @@ function isTotal(value: unknown): boolean {
     return isTotalResult(value);
   }
   return allFinite(value);
+}
+
+/** A Bearing whose every number is hostile (NaN, infinity, huge, negative, out of range). */
+function hostileBearingOfNumbers(): fc.Arbitrary<Bearing> {
+  return fc.record({
+    id: fc.constant('x'),
+    observer: fc.record({ latRad: hostileNumber(), lonRad: hostileNumber() }),
+    positionAccuracyM: hostileNumber(),
+    timeUtcMs: hostileNumber(),
+    azimuthRad: hostileNumber(),
+    azimuthSigmaRad: hostileNumber(),
+  });
 }
 
 /**
@@ -882,7 +898,12 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
   hostileEntry(
     'disagreementStatement',
     fc.tuple(
-      fc.constantFrom('none' as const, 'three_disagree' as const, 'diverging' as const),
+      fc.constantFrom(
+        'none' as const,
+        'three_disagree' as const,
+        'diverging' as const,
+        'opens_away' as const,
+      ),
       fc.constantFrom(
         'none' as const,
         'one' as const,
@@ -894,6 +915,41 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
     disagreementStatement,
   ),
   hostileEntry('incidentStatement', fc.tuple(), incidentStatement),
+  // Req 6.13: two Bearings of any numbers, NaN and infinity included; the verdict is a word and
+  // the ranges are finite numbers or null.
+  hostileEntry(
+    'crossingOfPair',
+    fc.tuple(hostileBearingOfNumbers(), hostileBearingOfNumbers()),
+    crossingOfPair,
+  ),
+  // Req 6.16, 6.17: lists of hostile Bearings and a hostile floor.
+  hostileEntry(
+    'placesOf',
+    fc.tuple(fc.array(hostileBearingOfNumbers(), { maxLength: 6 }), hostileNumber()),
+    // The groups hold the Bearings given, hostile numbers and all; what is checked is their sizes.
+    (bearings, floorM) => placesOf(bearings, floorM).map((group) => group.length),
+  ),
+  hostileEntry(
+    'repeatDisagreement',
+    fc.tuple(fc.array(hostileBearingOfNumbers(), { maxLength: 6 }), hostileNumber()),
+    repeatDisagreement,
+  ),
+  hostileEntry('repeatDisagreementText', fc.tuple(hostileNumber()), repeatDisagreementText),
+  hostileEntry('plainText', fc.tuple(hostileString()), plainText),
+  // Req 4.22: a hostile position and a hostile Bearing; the line is a sentence or null.
+  hostileEntry(
+    'sightFromHereLine',
+    fc.tuple(
+      fc.record({ latRad: hostileNumber(), lonRad: hostileNumber() }),
+      hostileBearingOfNumbers(),
+    ),
+    sightFromHereLine,
+  ),
+  hostileEntry(
+    'signedRangesM',
+    fc.tuple(hostileBearingOfNumbers(), hostileBearingOfNumbers()),
+    signedRangesM,
+  ),
   // --- the words, the geometry, the advice and the map (task 7) ---
   hostileEntry('lengthText95', fc.tuple(hostileNumber()), lengthText95, ([x], result) => {
     expect(Reflect.get(result as object, 'ok')).toBe(Number.isFinite(x) && x > 0);
@@ -943,7 +999,7 @@ export const HOSTILE_LIST: readonly HostileEntry[] = [
       expect(result).toMatch(/^(Joined|Added|New smoke opened): \d+ sightings?$/);
     },
   ),
-  // --- the Inbox's words of 2026-12-01 (Req 4.19, 4.20) ---
+  // --- the Inbox's words of 2026-12-01 (Req 4.22, 4.20) ---
   hostileEntry(
     'kindLineText',
     fc.tuple(fc.constantFrom('device' as const, 'simulation' as const)),

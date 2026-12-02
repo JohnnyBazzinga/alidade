@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { checkStatement, disagreementStatement, incidentStatement } from './statements';
+import {
+  checkStatement,
+  disagreementStatement,
+  incidentStatement,
+  OPENS_AWAY_STATEMENT,
+} from './statements';
 
 describe('checkStatement (Req 5.4, design §7.7): what can and cannot be checked at each count', () => {
   it('has the sentence of design §7.7 for each level', () => {
@@ -76,5 +81,21 @@ describe('incidentStatement (Req 5.4)', () => {
     expect(incidentStatement()).toBe(
       'Two phones can set different sightings aside when they joined this smoke at different times, so compare them if the places differ.',
     );
+  });
+});
+
+describe('the statement for lines that open away from each other (Req 6.14)', () => {
+  it('is the same sentence at every count and tells how to fix a compass', () => {
+    expect(OPENS_AWAY_STATEMENT).toBe(
+      'These directions open away from each other, so a compass is off. Wave both phones in a figure of eight, away from cars and metal, aim at the same point, and sight again.',
+    );
+    for (const level of ['two', 'three', 'four_or_more'] as const) {
+      expect(disagreementStatement('opens_away', level)).toBe(OPENS_AWAY_STATEMENT);
+    }
+  });
+
+  it('does not send the user to another place', () => {
+    expect(OPENS_AWAY_STATEMENT).not.toContain('different place');
+    expect(OPENS_AWAY_STATEMENT).not.toContain('another place');
   });
 });

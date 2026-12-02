@@ -11,6 +11,7 @@ import { buildCatalogue, defaultSessionParameters } from '@alidade/ui';
 import { fireEvent } from '@testing-library/react';
 import type { SightingSource } from '../components/environment';
 import { BackHistoryProvider } from '../components/back-history';
+import { markCompassChecked, resetCompassChecked } from '../components/compass-checked';
 import { SightScreen } from '../components/SightScreen';
 import { FakeCameraSurface, fixedSize } from './fake-camera';
 import { createFakeEnvironment, type FakeEnvironmentOptions } from './fake-environment';
@@ -39,6 +40,13 @@ export interface DeviceSightOptions {
   readonly onTrySimulator?: () => void;
   /** The screen inside a history over the fake page (Req 22.20); off, as in most tests. */
   readonly withHistory?: boolean;
+  /**
+   * The page session has not done the compass check, so the card is shown (Req 3.12). By default
+   * the check is marked done, so that the tests of the rest of the screen see it as it was.
+   */
+  readonly compassUnchecked?: boolean;
+  /** Leave the compass state as the test set it (to see it kept across two screens). */
+  readonly keepCompassState?: boolean;
 }
 
 /** The device-mode Sighting source on the Simulator and a fake camera, and what drives it. */
@@ -65,6 +73,10 @@ export function deviceSource(relative = false) {
 }
 
 export function mountDeviceSight(options: DeviceSightOptions = {}) {
+  if (options.keepCompassState !== true) {
+    if (options.compassUnchecked === true) resetCompassChecked();
+    else markCompassChecked();
+  }
   const { script, sensors, camera, sighting } = deviceSource(options.relative === true);
   const fake = createFakeEnvironment({
     ...options.extra,

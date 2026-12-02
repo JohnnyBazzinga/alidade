@@ -186,9 +186,7 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
           <button
             type="button"
             onClick={() =>
-              act('text', 'text', 'Text code copied.', () =>
-                environment.clipboard.copyText(grouped),
-              )
+              act('text', 'text', 'Copied.', () => environment.clipboard.copyText(grouped))
             }
             style={LOOK.button}
           >
@@ -306,14 +304,16 @@ export function ShareSheet({ sightingId, onClose, onPrivacy, onGoToPeer }: Share
             data-choice="true"
             onClick={() =>
               environment.clipboard.canShare
-                ? act('link', 'system_share', 'Link shared.', () =>
-                    forwarded
-                      ? environment.clipboard.shareLink(link.value, SHARE_FORWARD_TEXT)
-                      : environment.clipboard.shareLink(link.value),
+                ? act(
+                    'link',
+                    'system_share',
+                    'Handed to the app you chose: check that it arrived.',
+                    () =>
+                      forwarded
+                        ? environment.clipboard.shareLink(link.value, SHARE_FORWARD_TEXT)
+                        : environment.clipboard.shareLink(link.value),
                   )
-                : act('link', 'link', 'Link copied.', () =>
-                    environment.clipboard.copyText(link.value),
-                  )
+                : act('link', 'link', 'Copied.', () => environment.clipboard.copyText(link.value))
             }
             aria-label={SHARE_SEND_LABEL}
             style={{ ...LOOK.optionButton, minHeight: 84 }}

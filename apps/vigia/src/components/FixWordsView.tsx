@@ -10,6 +10,13 @@
 import type { Fix } from '@alidade/core';
 import { useMemo } from 'react';
 import type { Assessment } from '../math/assessment/assess';
+import {
+  placesOf,
+  repeatDisagreement,
+  repeatDisagreementText,
+  REPEATS_SHARE_ERROR_TEXT,
+} from '../math/assessment/places';
+import { PLACE_FLOOR_M } from '../defaults';
 import { fixWords } from '../math/fix/fix-words';
 import { fromYouWords } from '../math/fix/from-you';
 import { geometryClass } from '../math/fix/geometry-class';
@@ -49,7 +56,13 @@ export function FixWordsView({
   if (!words.ok) return part === 'first' ? <FailureNotice failure={words} /> : null;
   const w = words.value;
   const poor = geometry.ok && geometry.value === 'poor';
+  // Req 6.15: the crossing angle under Core's limit, which Core says with `poor_geometry`.
+  const rough = fix.warnings.includes('poor_geometry');
   const used = assessment.used.length;
+  // Req 6.17, 6.18: the places of the used sightings, and two from one place that disagree.
+  const usedBearings = assessment.used.map((e) => e.sighting.bearing);
+  const repeated = placesOf(usedBearings, PLACE_FLOOR_M).some((place) => place.length > 1);
+  const repeatsDisagree = repeatDisagreement(usedBearings, PLACE_FLOOR_M);
   if (part === 'first') {
     return (
       <>
@@ -64,6 +77,15 @@ export function FixWordsView({
         {/* The Fix card (Req 22.6): the position with its 95 % radius and how many it rests on. */}
         <section data-testid="fix-words" style={LOOK.card}>
           <IconRow icon="pin">
+            {/* Req 6.15: a poor geometry says so before the coordinates. */}
+            {rough && (
+              <p
+                data-testid="rough-position"
+                style={{ ...LOOK.readout, fontWeight: 800, marginBottom: 4 }}
+              >
+                Rough position: poor geometry
+              </p>
+            )}
             <p data-testid="fix-headline" style={{ ...LOOK.readout, fontWeight: 700 }}>
               {w.headline}
             </p>
@@ -83,7 +105,20 @@ export function FixWordsView({
               {`Based on ${used} ${used === 1 ? 'sighting' : 'sightings'}.`}
             </p>
           </IconRow>
+          {repeated && (
+            <p data-testid="repeats-note" style={LOOK.dim}>
+              {REPEATS_SHARE_ERROR_TEXT}
+            </p>
+          )}
         </section>
+        {repeatsDisagree !== null && (
+          <div style={LOOK.statusCard('warning')}>
+            <p data-testid="repeat-disagreement" style={LOOK.alertText}>
+              <InlineIcon name="warning" colour={ROLE_VARS.warnIcon} />
+              {repeatDisagreementText(repeatsDisagree.differenceRad)}
+            </p>
+          </div>
+        )}
         {w.warnings.map((warning) => (
           <div key={warning} style={LOOK.statusCard('warning')}>
             <p data-part="warning" style={LOOK.alertText}>

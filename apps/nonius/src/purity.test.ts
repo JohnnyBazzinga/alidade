@@ -93,6 +93,7 @@ const SOURCES: readonly string[] = [
   // task group 8
   'src/math/sight/calibration-difference.ts',
   'src/components/ask-location.ts',
+  'src/components/build-version.ts',
   'src/adapters/storage.ts',
   'src/math/fix/comparison.ts',
   'src/math/fix/fix-words.ts',

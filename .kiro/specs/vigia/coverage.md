@@ -262,3 +262,23 @@ The reviewers' flow audit (2026-12-02, task group 31):
 | 22.21 (c) | components/App.back-views (Cancel and Back are the same) |
 
 The reviewers' flow audit (2026-12-02, task group 31) added the rows above. `App.test.tsx` changed three tests of 22.20 because the requirement did (a tab is a view; Close on the Share sheet returns to a tab that has its own entry).
+
+## The field test of 2026-12-01 (task group 32, 2026-12-02)
+
+| Criterion | Tests (relative to `apps/vigia/src`, without `.test`) |
+|---|---|
+| 3.12 | components/SightScreen.compass-check (the card before Start, Done, kept for the page session, never in the Simulator, "compass not checked" then "compass checked"), skeleton-ui components/SightingScreen.compass-check |
+| 4.22 | math/fix/sight-from-here (the field case, both sides, the 200 m limit, a position that cannot be used), components/SmokeScreen.first-view (the line with the position known and unknown), hostile-totality.property |
+| 4.23 | components/InboxSheet.notices (`browser-note` under the line "Taken …") |
+| 6.13 | math/assessment/crossing-behind (forward, the field case with 176.9° and 143.4° or 146.0°, near parallel, one place, the swap), math/assessment/crossing-behind.property (P-6.13), math/assessment/assess (the verdict through `assess`) |
+| 6.14 | math/assessment/statements (the sentence; no "different place"), components/SmokeScreen (the sentence, none of the three words that blame the place) |
+| 6.15 | components/SmokeScreen.first-view (the line before the coordinates; the caption; absent with good geometry) |
+| 6.16 | math/assessment/places, math/assessment/places.property (P-6.16), math/texts (the caption), components/SmokeScreen.first-view |
+| 6.17 | math/assessment/places (44°, the limit `3 · hypot(σ₁, σ₂)`, across north, two places), math/assessment/places.property (P-6.17), components/SmokeScreen.first-view |
+| 6.18 | components/SmokeScreen.first-view (the line with repeats, none without) |
+| 10.15 | components/ShareSheet ("Handed to the app you chose: check that it arrived."; "Copied.") |
+| 15.10 | math/privacy-table (`plainText`), components/PrivacyPage (no label of the specs on the page) |
+| 19.5 | math/assessment/crossing-behind (the limit is Core's `POOR_GEOMETRY_CROSSING_RAD`) |
+| 19.6 | defaults (19 constants, `PLACE_FLOOR_M` with its unit and basis), math/assessment/places |
+| 22.28 | math/texts (the caption), components/SmokeScreen.first-view |
+| 22.29 | components/build-version, components/SmokeScreen |

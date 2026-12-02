@@ -73,6 +73,7 @@ const SOURCES = [
   'src/adapters/page/page-history.ts',
   'src/components/CameraImage.tsx',
   'src/components/CaptureSummary.tsx',
+  'src/components/CompassCheckCard.tsx',
   'src/components/DeviceSighting.tsx',
   'src/components/Disclosure.tsx',
   'src/components/back-history.tsx',

@@ -680,3 +680,67 @@ describe('assess: what it refuses', () => {
     });
   });
 });
+
+// Req 6.13, 6.14 (2026-12-02): two sightings from places apart whose lines cross behind both
+// observers are `opens_away`: the compass is off, not the place. The field case of 2026-12-01.
+describe('assess: lines that cross behind (Req 6.13, 6.14)', () => {
+  const deg = (d: number) => (d * Math.PI) / 180;
+  const sighted = (n: number, eastM: number, northM: number, azimuthDeg: number, accuracyM = 8) =>
+    entryOfBearing(
+      n,
+      pointingAt(sightingIdOf(n), offsetFromOrigin(eastM, northM), TARGET, 0, {
+        azimuthRad: deg(azimuthDeg),
+        positionAccuracyM: accuracyM,
+        timeUtcMs: snap(NOW_UTC_MS - 60_000),
+      }),
+    );
+
+  it('the field case: 176.9° from the origin and 143.4° from 103 m east, 64.5 m north', () => {
+    const a = assessed(created([sighted(1, 0, 0, 176.9), sighted(2, 103, 64.5, 143.4)]));
+    expect(a.used).toHaveLength(2);
+    expect(a.fix?.ok).toBe(false);
+    expect(a.disagreement).toBe('opens_away');
+  });
+
+  it('the first field sighting from B, 146.0°, gives the same verdict', () => {
+    const a = assessed(created([sighted(1, 0, 0, 176.9), sighted(2, 103, 64.5, 146.0)]));
+    expect(a.disagreement).toBe('opens_away');
+  });
+
+  it('a forward crossing: a Fix, and no such verdict', () => {
+    const a = assessed(
+      created([entry(1, 'west', NOW_UTC_MS - 60_000), entry(2, 'east', NOW_UTC_MS - 60_000)]),
+    );
+    expect(a.fix?.ok).toBe(true);
+    expect(a.disagreement).toBe('none');
+  });
+
+  it('a near-parallel pair that fails is not blamed on the compass', () => {
+    // 10° apart, 300 m apart.
+    const a = assessed(created([sighted(1, 0, 0, 180), sighted(2, 300, 0, 190)]));
+    expect(a.disagreement).toBe('none');
+  });
+
+  it('a pair from one place that fails is not blamed on the compass', () => {
+    const a = assessed(created([sighted(1, 0, 0, 176.9), sighted(2, 3, 4, 143.4)]));
+    expect(a.disagreement).toBe('none');
+  });
+
+  it('swapping the two sightings (their ids and their order) never changes the verdict', () => {
+    const one = assessed(created([sighted(1, 0, 0, 176.9), sighted(2, 103, 64.5, 143.4)]));
+    const other = assessed(created([sighted(1, 103, 64.5, 143.4), sighted(2, 0, 0, 176.9)]));
+    expect(other.disagreement).toBe(one.disagreement);
+  });
+
+  it('with three used and a pair that crosses behind, a failed solve is opens_away too', () => {
+    const a = assessed(
+      created([
+        sighted(1, 0, 0, 176.9),
+        sighted(2, 103, 64.5, 143.4),
+        sighted(3, 103, 64.5, 146.0),
+      ]),
+    );
+    expect(a.fix?.ok).toBe(false);
+    expect(['opens_away', 'diverging']).toContain(a.disagreement);
+  });
+});

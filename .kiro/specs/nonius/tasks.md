@@ -162,3 +162,7 @@ Vigia's working rules (`.kiro/specs/vigia/tasks.md`, "Working rules for every ta
     - _Requirements: 17.5_
   - [x] 18.3 Item 3: no zoom here. `components/simulation/no-zoom.integration.test.tsx` (the Sight screen and the Index error screen). At the end the package's tests pass: 105 files, 997 tests, and the type check, the lint and Prettier are clean.
     - _Requirements: 13.12, 17.5_
+
+- [x] 19. The version line (2026-12-02; Vigia task group 32)
+  - [x] 19.1 `components/build-version.test.ts` and `components/Root.test.tsx` (the line on the first screen in both modes), seen to fail; then `components/build-version.ts`, `App.tsx`, `vite.config.ts` (`define`). At the end the package's tests pass: 106 files, 1 002 tests, and the type check, the lint and Prettier are clean.
+    - _Requirements: 16.6_

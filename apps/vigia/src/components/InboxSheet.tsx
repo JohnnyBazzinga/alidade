@@ -24,6 +24,7 @@ import {
   JOIN_CONFIRM_TITLE,
   JOIN_CONFIRM_YES,
   JOIN_HIDE_TEXT,
+  BROWSER_NOTE_TEXT,
   NO_PROOF_TEXT,
   NOTHING_ADDED_TEXT,
   notOpenSmokeText,
@@ -136,6 +137,9 @@ function Card({
       <p style={LOOK.text}>
         Taken {ageText(nowUtcMs - bearing.timeUtcMs)}
         {accuracy.ok && <>. Observer position known to {accuracy.value}</>}
+      </p>
+      <p data-testid="browser-note" style={LOOK.dim}>
+        {BROWSER_NOTE_TEXT}
       </p>
       {!startsSmoke && (
         <p style={{ ...LOOK.text, fontWeight: 700 }}>{smokeText(item, state, inbox)}</p>

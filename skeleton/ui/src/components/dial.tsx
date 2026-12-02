@@ -267,9 +267,18 @@ export function DialReadout({
   readout,
   kind,
   sidePx = 20,
+  compass,
+  declinationApplied = false,
 }: {
   readonly readout: LiveReadout | null;
   readonly kind: 'bearing' | 'altitude';
+  /**
+   * Req 13.23: what the line says about the compass, for a bearing: `unchecked` ("compass not
+   * checked") or `checked` ("compass checked"). Absent: nothing.
+   */
+  readonly compass?: 'checked' | 'unchecked';
+  /** Req 13.23: the north changed from magnetic to true while the screen was open. */
+  readonly declinationApplied?: boolean;
   /** The side margin: `20` in the docked column, `0` in a flow that its parent pads. */
   readonly sidePx?: number;
 }) {
@@ -311,7 +320,14 @@ export function DialReadout({
       )}
       <p data-part="steadiness" style={CAPTION_STYLE}>
         {numeral !== null ? `${word} · ` : ''}
-        {`${STEADINESS_WORD[readout.steadiness]} hand · ${shake}`}
+        {numeral !== null && kind === 'bearing' && declinationApplied
+          ? 'declination applied · '
+          : ''}
+        {`${STEADINESS_WORD[readout.steadiness]} hand · `}
+        {kind === 'bearing' && compass !== undefined
+          ? `compass ${compass === 'checked' ? 'checked' : 'not checked'} · `
+          : ''}
+        {shake}
       </p>
       {staleMessage !== null && (
         <p

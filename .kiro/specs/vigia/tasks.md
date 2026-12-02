@@ -905,3 +905,17 @@ _Note of the lead, 2026-11-21._ The ticks of 1.2, 1.7, the mutation checks of 6.
     - _Requirements: 3.11_
   - [x] 31.4 The registries: `purity.test.ts` (`simulator-session.ts`), `hostile-totality.property.test.ts` (`createSessionKeeper`, `createMemorySessionKeeper`, `createSessionKeeperFromHost`, `createInboxKeep`). At the end the package's tests pass: 264 files, 3 487 tests (3 skipped, as before), and the type check, the lint and Prettier are clean.
     - _Requirements: 2.1_
+
+- [x] 32. The field test of 2026-12-01 (2026-12-02; skeleton-ui task group 42, Nonius task group 19)
+  - [x] 32.1 Lines that cross behind (item 1). Tests first, seen to fail: `math/assessment/crossing-behind.test.ts` (a forward crossing, the field case, a near-parallel pair, a pair from one place, the swap), `crossing-behind.property.test.ts` (P-6.13), `assess.test.ts`, `statements.test.ts`, `SmokeScreen.test.tsx`. Then `crossing-behind.ts`, `assess.ts` (`opens_away`), `statements.ts`, `SmokeScreen.tsx`. Core is unchanged. Checkpoint: the package's tests pass.
+    - _Requirements: 6.13, 6.14, 19.5_
+  - [x] 32.2 The compass check (item 2). Tests first, seen to fail: UI `SightingScreen.compass-check.test.tsx` and Vigia `SightScreen.compass-check.test.tsx` (the card, Done, once per page session, never in the Simulator, "compass not checked", "declination applied"). Then `CompassCheckCard.tsx`, `SightingScreen.tsx`, `dial.tsx`, `DeviceSighting.tsx`, `compass-checked.ts`, `SightScreen.tsx`; `mountDeviceSight` marks the check done unless a test asks for the card.
+    - _Requirements: 3.12_
+  - [x] 32.3 Places too close (item 3). `math/fix/sight-from-here.test.ts` and `SmokeScreen.first-view.test.tsx` (the field case's numbers; the line "Rough position: poor geometry"; the caption "rough position"), then `sight-from-here.ts`, `FixWordsView.tsx`, `SmokeScreen.tsx`, `texts.ts`.
+    - _Requirements: 4.22, 6.15, 22.28_
+  - [x] 32.4 Repeats from one spot (item 4). `math/assessment/places.test.ts`, `places.property.test.ts` (P-6.16, P-6.17), `texts.test.ts` (the caption), `SmokeScreen.first-view.test.tsx`; then `places.ts`, `defaults.ts` (`PLACE_FLOOR_M`; `defaults.test.ts` counts 19 constants: a requirement change), `FixWordsView.tsx`, `SmokeScreen.tsx`. Core's weighting is not changed.
+    - _Requirements: 6.16, 6.17, 6.18, 19.5, 19.6_
+  - [x] 32.5 The small ones (item 5). `components/build-version.test.ts`, `SmokeScreen.test.tsx` (the version in "Data and mode"), `math/privacy-table.test.ts` and `PrivacyPage.test.tsx` (`plainText`; the page test compares with it: a requirement change), `ShareSheet.test.tsx` (the new words), `InboxSheet.notices.test.tsx` (`browser-note`).
+    - _Requirements: 4.23, 10.15, 15.10, 22.29_
+  - [x] 32.6 The registries: `purity.test.ts` (`crossing-behind.ts`, `places.ts`, `sight-from-here.ts`, `compass-checked.ts`, `build-version.ts`), `hostile-totality.property.test.ts` (`crossingOfPair`, `signedRangesM`, `placesOf`, `repeatDisagreement`, `repeatDisagreementText`, `sightFromHereLine`, `plainText`, and `opens_away` in `disagreementStatement`). At the end the package's tests pass: 278 files, 3 643 tests (3 skipped, as before), and the type check, the lint and Prettier are clean.
+    - _Requirements: 2.1_

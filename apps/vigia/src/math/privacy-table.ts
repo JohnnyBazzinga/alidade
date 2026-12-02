@@ -73,3 +73,14 @@ export const PRIVACY_TABLE: readonly PrivacyRow[] = Object.freeze([
     'wherever the user pastes or sends it',
   ),
 ]);
+
+/**
+ * The text of a cell as the screen shows it: without the labels that point into the specs
+ * ("(Requirement 10)", ", Open question O1", ", Device check V1"). The table keeps them: they are
+ * the requirement's own words and `docs/privacy.md` holds the same table (2026-12-02).
+ */
+export function plainText(text: string): string {
+  return text
+    .replace(/ \(Requirement \d+\)/g, '')
+    .replace(/, (?:Open question|Device check) [A-Z]\d+(?=\))/g, '');
+}

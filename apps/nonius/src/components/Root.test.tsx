@@ -10,6 +10,7 @@ import { fixedSize } from '../test-support/fixed-size';
 import { FakeMapLibre } from '../test-support/fake-maplibre';
 import { SENSOR_OPTIONS } from '../test-support/simulation-driver';
 import { testEnvironment } from '../test-support/test-environment';
+import { buildVersionText } from './build-version';
 import { initialMode, Root } from './Root';
 import { defaultSessionParameters } from '@alidade/ui';
 
@@ -91,5 +92,15 @@ describe('Root', () => {
     expect(m.q.getByTestId('simulation-banner')).toBeTruthy();
     fireEvent.click(m.q.getByRole('button', { name: 'This phone' }));
     expect(m.q.queryByTestId('simulation-banner')).toBeNull();
+  });
+
+  // 2026-12-02: the build's date and time on the first screen, in both modes, so that two phones
+  // can be compared before a test.
+  it('shows the version line of the build on the first screen, in both modes', () => {
+    for (const hasDeviceOrientation of [true, false]) {
+      const m = mount(hasDeviceOrientation);
+      expect(m.q.getByTestId('version').textContent).toBe(buildVersionText());
+      m.unmount();
+    }
   });
 });

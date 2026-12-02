@@ -75,6 +75,9 @@ const SOURCES: readonly string[] = [
   'src/defaults.ts',
   'src/math/civil-time.ts',
   'src/math/assessment/assess.ts',
+  'src/math/assessment/crossing-behind.ts',
+  'src/math/assessment/places.ts',
+  'src/math/fix/sight-from-here.ts',
   'src/math/assessment/statements.ts',
   'src/math/code/alphabet.ts',
   'src/math/code/code-link.ts',
@@ -104,6 +107,8 @@ const SOURCES: readonly string[] = [
   'src/result.ts',
   // task 13.1
   'src/components/environment.ts',
+  'src/components/compass-checked.ts',
+  'src/components/build-version.ts',
   'src/components/FailureNotice.tsx',
   'src/components/Disclosure.tsx',
   'src/components/GuidanceBlock.tsx',

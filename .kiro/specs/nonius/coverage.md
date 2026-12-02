@@ -160,3 +160,5 @@ a band there and 2 000 in `test:deep`, where their bounds are applied).
 | 17.4 | components/App.back (Simulation mode pushes nothing) |
 | 12.1 (2026-12-02), 13.12 | components/simulation/scene-work.integration (a reload; the Sight time; a change of scene deletes nothing; a slot that cannot be read), components/simulation/scene-work |
 | 17.5 | components/simulation/frozen-notice.integration (Next sight time; Cancel on the Index error screen), components/App.back (the phone's Back on it) |
+
+| 16.6 | components/build-version (the format, UTC, "Version unknown"), components/Root (the line on the first screen, in both modes) |

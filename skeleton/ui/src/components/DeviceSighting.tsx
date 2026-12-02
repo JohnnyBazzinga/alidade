@@ -65,6 +65,8 @@ export interface DeviceSightingProps {
   readonly actionHost?: HTMLElement | null;
   /** The digital zoom control of the screen (Req 12.12); off by default. */
   readonly zoomControl?: boolean;
+  /** The compass check of the screen (Req 13.22, 13.23); passed on as it is. */
+  readonly compassCheck?: { readonly done: boolean; readonly onDone: () => void };
   /** The application's icon for a control, by its id. */
   readonly controlIcons?: Readonly<Partial<Record<string, IconName>>>;
 }
@@ -150,6 +152,7 @@ export function DeviceSighting(props: DeviceSightingProps) {
       {...(props.actionHost === undefined ? {} : { actionHost: props.actionHost })}
       {...(props.zoomControl === true ? { zoomControl: true } : {})}
       {...(props.controlIcons === undefined ? {} : { controlIcons: props.controlIcons })}
+      {...(props.compassCheck === undefined ? {} : { compassCheck: props.compassCheck })}
       renderImage={(_layout, frozen) => <CameraImage stream={stream} frozen={frozen} fit="cover" />}
     />
   );

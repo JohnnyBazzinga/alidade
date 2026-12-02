@@ -8,8 +8,10 @@ import {
   checkStatement,
   disagreementStatement,
   incidentStatement,
+  OPENS_AWAY_STATEMENT,
 } from '../math/assessment/statements';
 import { messageFor } from '../math/messages';
+import { buildVersionText } from './build-version';
 import { NOT_CALLING_LINE_TEXT, HOME_LEAD, HOME_TITLE } from '../math/texts';
 import {
   entryOfBearing,
@@ -65,12 +67,32 @@ function inLine(): Incident {
   );
 }
 
+/** The field case of 2026-12-01: A at the origin with 176.9°, B 103 m east and 64.5 m north with 143.4°. */
+function crossingBehind(): Incident {
+  const sighted = (n: number, eastM: number, northM: number, azimuthDeg: number) =>
+    entryOfBearing(
+      n,
+      pointingAt(sightingIdOf(n), offsetFromOrigin(eastM, northM), TARGET, 0, {
+        azimuthRad: azimuthDeg * DEG,
+      }),
+    );
+  return incidentOfEntries([sighted(1, 0, 0, 176.9), sighted(2, 103, 64.5, 143.4)]);
+}
+
 const messageText = (reason: Parameters<typeof messageFor>[0]['reason']) => {
   const m = messageFor({ ok: false, reason });
   return `${m.whatHappened} ${m.whatToDo}`;
 };
 
 describe('SmokeScreen in every state (design §9)', () => {
+  // 2026-12-02: the build's date and time in "Data and mode", so that two phones can be compared.
+  it('shows the version of the build in "Data and mode"', () => {
+    const s = show();
+    expect(within(s.getByTestId('data-and-mode')).getByTestId('version').textContent).toBe(
+      buildVersionText(),
+    );
+  });
+
   // Task 21.3: the primary action is the screen's last control, which the App puts in its row
   // above the tabs (App.test.tsx); it was the first in the scrolling part.
   it('no smoke: the not-calling line, how to start, and Sight the smoke as the primary control', () => {
@@ -154,6 +176,18 @@ describe('SmokeScreen in every state (design §9)', () => {
     expect(s.queryByTestId('fix-headline')).toBeNull();
     expect(s.getByTestId('advice').textContent).toContain('a third');
     expect(s.text()).toContain(incidentStatement());
+  });
+
+  // Req 6.14 (2026-12-02): lines that cross behind both observers blame the compass, not the place.
+  it('lines that cross behind: the compass sentence, no "different place", no "always cross somewhere"', () => {
+    const s = show([crossingBehind()]);
+    expect(s.getByTestId('disagreement').textContent).toBe(OPENS_AWAY_STATEMENT);
+    expect(s.text()).not.toContain('different place');
+    expect(s.text()).not.toContain(messageText('not_converged'));
+    expect(s.text()).not.toContain(messageText('singular_geometry'));
+    expect(s.text()).not.toContain('always cross somewhere');
+    expect(s.queryByTestId('advice')).toBeNull();
+    expect(s.queryByTestId('fix-headline')).toBeNull();
   });
 
   it('a Fix with the phone\u2019s position known: the distance from you with its interval', () => {

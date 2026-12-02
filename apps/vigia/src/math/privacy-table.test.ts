@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOST_LIST, WIND_ENTRY } from './network/host-list';
-import { PRIVACY_TABLE } from './privacy-table';
+import { plainText, PRIVACY_TABLE } from './privacy-table';
 
 /** `docs/privacy.md` at the repository root, read as text (task 16.1). */
 const PRIVACY_MD = Object.values(
@@ -183,5 +183,35 @@ describe('docs/privacy.md (Req 15.3, design D20)', () => {
     expect(wind).toContain('0.1');
     expect(wind).toContain('no identifier');
     expect(wind).toMatch(/never[^.]*on a timer/);
+  });
+});
+
+// 2026-12-02: the screen shows no internal label ("Requirement 10", "Device check V1", "Open question
+// O1"). The table, `docs/privacy.md` and Req 15.3 keep them: `plainText` strips them for the screen.
+describe('plainText: the table without its internal labels', () => {
+  it('strips each of the three labels of the table, and nothing else', () => {
+    expect(plainText('Link (Requirement 10)')).toBe('Link');
+    expect(plainText('Relay (if chosen, Open question O1)')).toBe('Relay (if chosen)');
+    expect(
+      plainText(
+        'whatever that application does with the address (it may look the address up; Vigia cannot control it, Device check V1); then the app',
+      ),
+    ).toBe(
+      'whatever that application does with the address (it may look the address up; Vigia cannot control it); then the app',
+    );
+    expect(plainText('QR code (of the link)')).toBe('QR code (of the link)');
+    expect(plainText('Hotspots (second release)')).toBe('Hotspots (second release)');
+  });
+
+  it('leaves no cell of any row with a label of the specs', () => {
+    for (const row of PRIVACY_TABLE) {
+      for (const text of [row.channel, row.whatLeaves, row.when, row.whoSees]) {
+        expect(plainText(text)).not.toMatch(/Requirement|Device check|Open question|Req \d/);
+      }
+    }
+  });
+
+  it('keeps the table itself as the requirement words it (the docs and Req 15.3 hold the labels)', () => {
+    expect(PRIVACY_TABLE[0]?.channel).toBe('Link (Requirement 10)');
   });
 });
